@@ -25,6 +25,7 @@ import 'package:vctcrypt/crypto/vendor/mlkem/mlkem.dart';
 
 import 'package:vctcrypt/crypto/vct_crypto.dart' as crypto;
 import 'package:vctcrypt/crypto/vct_keys.dart' as keys;
+import 'package:vctcrypt/i18n/strings.dart';
 import 'package:vctcrypt/widgets/password_strength.dart';
 
 const _katAsset = 'test/mlkem768_kat.json';
@@ -1064,6 +1065,24 @@ void main() {
       expect(dec.error, 'OUTPUT_SAME_AS_INPUT');
       // The container must still be intact.
       expect(detectFormatOf(enc.outputPath!), crypto.fmtV4);
+    });
+  });
+
+  group('v2.7.6 i18n', () {
+    test('Vietnamese resolves exact and templated strings', () {
+      const vi = AppStrings(AppLanguage.vietnamese);
+      expect(vi.lang.code, 'vi');
+      expect(vi.settingsTitle, 'Cài đặt');
+      expect(vi.updateAvailableBody('v2.7.6', 'v2.7.5'),
+          'VCTCrypt v2.7.6 đã có. Bạn đang dùng v2.7.5.');
+      expect(vi.aboutLocalNote, startsWith('VCTCrypt không có hoạt động mạng'));
+    });
+
+    test('English is unchanged', () {
+      const en = AppStrings(AppLanguage.english);
+      expect(en.settingsTitle, 'Settings');
+      expect(en.updateAvailableBody('v2.7.6', 'v2.7.5'),
+          'VCTCrypt v2.7.6 is available. You have v2.7.5.');
     });
   });
 }
