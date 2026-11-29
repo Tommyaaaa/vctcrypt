@@ -984,6 +984,9 @@ void main() {
     });
 
     test('X-05: decoy partition is verified before shredding', () async {
+      // Encrypt-with-shred now re-decrypts the real and decoy partitions
+      // (two extra 600K PBKDF2 runs), then the test opens both again.
+      // On a 2-core CI runner this exceeds the default 30 s limit.
       final src = _tmpFile('x05_real.bin', utf8.encode('real data here'));
       final decoy =
           _tmpFile('x05_decoy.bin', utf8.encode('decoy data here'));
@@ -1008,7 +1011,7 @@ void main() {
           await crypto.decryptFile(enc.outputPath!, 'x05-decoy-2026', null);
       expect(fake.success, isTrue, reason: fake.error ?? '');
       expect(fake.isDecoy, isTrue);
-    });
+    }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('N-06 / N-08: leaked and near-repeated passwords score low', () {
       expect(PasswordStrength.estimateBits('P@ssw0rd1'), 0);
