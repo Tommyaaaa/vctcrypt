@@ -1,7 +1,7 @@
 name: vctcrypt
 description: VCTCrypt - VCT File Encryption Tool with triple AES-256-GCM encryption.
 publish_to: "none"
-version: 2.7.5+26
+version: 2.7.6+27
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -25,6 +25,10 @@ dependencies:
   path: ^1.9.0
   path_provider: ^2.1.0
   share_plus: ^7.2.2
+  # v2.7.6: in-app update check (only when the user taps "Check for
+  # updates") and opening the download page in the system browser.
+  http: ^1.2.0
+  url_launcher: ^6.2.5
   # v1.6.0: ML-KEM-768 (FIPS 203) is vendored under lib/crypto/vendor/mlkem/
   # (MIT, pqcrypto 0.4.1, unmodified algorithm code). Vendored because the
   # published package needs Dart 3.10 while CI builds on Flutter 3.24/Dart 3.5.
@@ -52,18 +56,10 @@ flutter:
   # OFL). Bundling a CJK font fixes inconsistent Chinese glyph
   # rendering on Windows, where Flutter would otherwise fall back to
   # whatever fonts the OS happens to have (YaHei / SimSun / ...).
-  # v2.2.1: TH-Feon (天珩全字庫, ©沈天珩, freeware, cheonhyeong.com)
-  # is bundled as the supplementary CJK font: it covers Han-Nom
-  # (Chữ Nôm) and the extended Unicode CJK blocks (Ext B-F) that
-  # Noto Sans SC lacks, and it renders them in a solid, heavy style.
-  # TH-Feon intentionally contains no basic Latin or common Hanzi
-  # (it is a supplementary font by design), so Noto Sans SC remains
-  # the base font for English / 中文 / Français / Deutsch text; the
-  # theme bumps weights two steps so Chinese reads bolder.
+  # v2.7.6: the bundled TH-Feon (Chữ Nôm) font was removed together with
+  # the Han-Nom locale. Noto Sans SC covers Latin (including Vietnamese
+  # diacritics) and common Hanzi, so it is the only bundled font now.
   fonts:
     - family: Noto Sans SC
       fonts:
         - asset: assets/fonts/NotoSansSC.ttf
-    - family: TH-Feon
-      fonts:
-        - asset: assets/fonts/TH-Feon.ttf

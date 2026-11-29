@@ -104,167 +104,62 @@ class _ChangelogCard extends StatelessWidget {
 }
 
 List<_Entry> _entries(AppStrings s) {
-  if (s.lang == AppLanguage.hannom) {
+  if (s.lang == AppLanguage.vietnamese) {
     return [
-      const _Entry(
-          '2.7.5',
-          [
-            '修保密（審計 X-01）：V3 解碼今空信明文 flags——雙通道皆無條件試，翻該字節空復改結果、空復使集信永解不開',
-            '名清（X-02／X-10）：解碼名吧 .vctpub 名今皆清 bidi／零寬／控制字、空名補位、過長截，界面空復顯「photoexe.jpg」之偽；收件人對話明言「名非簽，唯信指紋」',
-            '集信信息（X-03）今正顯 V3／V4，空復誤作「V1 經典」；V4 亦顯可否認之提示',
-            '碎前確認（X-05／X-06／X-21）：有誘餌則連誘餌分區一併試解，無誘餌則驗其長度比例；另比對解出之明文與原文；確認失敗則除壞產物、原信空除',
-            '雜項：密鎖對話今響恐慌鎖（X-04）；強度估法得「P@ssw0rd1」吧「aaaaaaaa1」（N-06／N-08）；40 位破解時正為約 3.5 年（N-07）；密口生成空出過短之串（X-09）；舊 V 鍵比對兩路同工（X-11）；網頁暫名加 128 位隨機（X-12）；寫碟暫名亦隨機（X-14）；V1-old 場頭長正為 127（X-22）；名長越界即拒（X-19）；出路徑等入徑即拒（X-20）',
-          ]),
-      const _Entry(
-          '2.7.2',
-          [
-            '修保密（審計 C-S-2／fix-02）：碎原信前，今全試解新集層層，空只驗場頭 HMAC——集損或截短則留原信空碎',
-            '記註（A-S-1／A-S-2）：自鎖今又清所書之文吧㐌解之記；「留成集信」前須確認，蓋其本為明文；「空寫出碟」之誤言今正',
-            '密口強度（A-S-5／fix-03）：全應用一估法——黑榜洩密口、leet 歸一、重複單元吧長序列皆計；弱包裹密口須再確認',
-            '破解時（N-01）今按每秒萬猜實算：40 位約 3.5 年，空復言「數月」；CI 構建須過分析與測試（E-S-1）；統計「空」今含解碼字節（N-04）',
-          ]),
-      const _Entry(
-          '2.7.1',
-          [
-            '修保密（審計 N-01）：數計偽裝／脅迫／碎信空只藏，今盡除——於網頁乃明文 localStorage，「duressFired」即告觀者脅迫密口曾存吧曾用；各端起時自清舊數計',
-            '造鎖今察包裹密口：若只用一類字（純數字／純字母／純符號）則顯警，純八位數月內可破',
-            '網頁 CSP 之 connect-src 補 blob:，容拖放集信；其餘安全頭與離線分發不變',
-          ]),
-      const _Entry(
-          '2.7.0',
-          [
-            '網頁版：全瀏覽器移植（Flutter Web），同用 Material Design 3 界面；碼化、解碼、記註、鎖、設置五頁皆備',
-            '高級保復：分區偽裝與脅迫密口復於網頁——脅迫命中與錯密口全同（只報 Wrong password），空露下載吧空露脅迫',
-            '鎖認收 ML-KEM-768 適於網頁：造對、下載 .vctpub／.vctkey、碼化朱公鎖、以私鎖解碼；私鎖以密口包裹留於 localStorage，可下載備份',
-            '網頁安全頭：CSP、X-Frame-Options、Referrer-Policy、Permissions-Policy；CanvasKit 本地分發、空註冊 Service Worker；脅迫碎空仍只於端原生',
-          ],
-          major: true),
-      const _Entry(
-          '2.6.0',
-          [
-            '修正保密自審計 v2.5.0：場頭 V4 今又認證槽位分區、字節版本／標誌於碟吧槽脅——換槽真／偽或移槽脅自集信別皆得拒',
-            '[V-03] 碼化朱 .vctpub 前今顯指紋鎖吧須確認；集信鎖私今認證名內吧拒密口包短於 8 字符',
-            '[V-04/V-05] 暫文記註保密今居目 0700 私、名隨機 128 位（O_EXCL）；名集信碼化隨機（vct-<32 hex>.VCT），名原空仍露自目錄',
-            '[V-06/V-08/V-13/V-16] 通道 ML-KEM 今同界大小；密口計碼點 Unicode 吧須 ≥8；IO 碎脅空仍隨大小集信；符雙向／零寬得除自名解碼',
-            '集信造自 v2.5.0（V4 layout 0x01）吧舊開如常；集信新用 layout 0x02',
-          ],
-          major: true),
-      const _Entry(
-          '2.5.0',
-          [
-            '格式集信陞爲 V4：場頭（magic、版本、標誌、長度、鹽、nonce）得入認證 AES-GCM 如 AAD——每改一字節皆得檢出，空仍轉解碼朱支差',
-            '鑰鎖分拆：沛次 PBKDF2 得主鎖，再憑 HKDF 分 k1/k2/k3/vk——碼化吧解碼快約三倍，費力猜密口空減',
-            '[H3] 頁設置空仍顯計數偽／脅／碎；[H4] 機檢查空仍露通道解鎖固',
-            '[M1] 臨文記註保密得覆寫而空只刪；[M5] 言碎今明界（SSD／寫時複製空保）；[M6] 指紋鎖 64 位',
-            '[M2] 集信過 64 MB 得通報明；[M4] 加測試驗收偽／脅／V1；[L2/L4/L5] Linux 加固（RELRO、AppImage zsync、提示空有顯示）',
-            '集信舊（V1 / V2 / V3）開如常；集信 V4 新空得開於版本舊',
-          ],
-          major: true),
-      const _Entry(
-          '2.4.0',
-          [
-            '[H1] 修正保密：名集信解碼今得淨化（只留段末，除 .. 吧分隔符，避名設備 Windows），吧加底目錄——集信 .VCT 巧造空仍得寫出外目錄',
-            '[H2] 修正保密：空用偽時，分區填今同量級與分區真（±20%），體積集信空仍露固設偽或密口脅空',
-            '端桌面加增名（name (1)），空仍默覆集信固',
-            '加測試驗收 H1 / H2；集信自版本舊開如常',
-          ],
-          major: true),
-      const _Entry(
-          '2.3.1',
-          [
-            '界面吧政策𡨸喃㐌改寫為真正之𡨸喃：語法吧詞序㗂越，得造來憑 API 譯免費，非以𡨸中文逐字譯',
-            '政策吧條款（隱私政策、使用條款）於𡨸喃㐌得重譯完全',
-            '包兼工具碼檢查吧政策五言語自 v2.3.0',
-          ],
-          major: true),
-      const _Entry(
-          '2.3.0',
-          [
-            '工具總檢新：算 SHA-256 / SHA-512 / SHA-3-256 之不分集信那（處理隨流，能集信大空包時盈記憶）吧比較與價值豫見抵核明原完',
-            '政策吧條款今固於法語、德語吧𡨸喃——全文於畢五種界面言語',
-          ],
-          major: true),
-      const _Entry(
-          '2.2.5',
-          [
-            '界面𡨸喃㐌改寫為真正之𡨸喃：語法吧詞序㗂越（㐌／空／之…），非繁體中文',
-            '列表撰言語今羅縱——每名言語，含𡨸喃，得讀橫完全',
-            '集信自畢版本舊（1.x / 2.0.x / 2.1.0 / 2.2.1）常得扶助完全',
-          ],
-          major: true),
-      const _Entry(
-          '2.2.1',
-          [
-            '言語界面新：法語、德語吧𡨸喃——共五言語界面',
-            '字庫天珩內置（TH-Feon）顯𡨸喃吧字形中日韓擴展（Ext B-F）完全',
-            '文本界面中文今加兩級粗，顯更清楚',
-            '集信自畢版本舊（1.x / 2.0.x / 2.1.0）常得扶助完全',
-          ],
-          major: true),
-      const _Entry(
-          '2.1.0',
-          [
-            '加固保密：鎖核口令吧鎖碼化共得 60 萬次 PBKDF2，猜密口離線空固捷徑',
-            '提速碼化：於移動得開碼化原生之平台，引出鎖吧碼化空占線界面',
-            '字形更粗、更清楚（Inter + 思源黑體排拉丁／中日韓）',
-            '許可得改正自 MIT 朱 AGPL-3.0',
-            '集信造自版本舊（1.x / 2.0.0）常合完全憑自退舊式',
-          ],
-          major: true),
-      const _Entry(
-          '2.0.0',
-          [
-            '版塊「別」新：介紹（圖標、網頁、作者、許可）、擁護（支付寶 QR）、政策與條款（隱私政策吧使用條款）、更新誌',
-            '倉裡加許可（LICENSE）',
-            '里程碑大：功能系趨完全，號版本升朱 2.0',
-          ],
-          major: true),
-      const _Entry('1.6.0', [
-        '碼化後量子隨選：鎖𠊛認 ML-KEM-768（NIST FIPS 203）',
-        '頁「鎖」新：造／入／分／刪鎖公開 .vctpub 吧鎖私 .vctkey',
-        '頁碼化得撰鎖公開𠊛認，密口變隨選——雙通道（密口或鎖）或只鎖集信（V3 格式）',
-        '頁解碼得開集信碼化𠊛認憑 .vctkey + 密口保護之',
-        'ML-KEM 純 Dart 得對證與庫標準之 Go 憑向量 KAT 內置',
+      const _Entry('2.7.6', [
+        'Kiểm tra cập nhật trong ứng dụng: chỉ chạy khi bạn bấm, gọi một lần api.github.com, không tải hay cài đặt tự động',
+        'Bỏ Hán Nôm, chuyển sang Tiếng Việt (quốc ngữ); xóa font TH-Feon đi kèm (~25 MB mỗi bản dựng)',
+        'Sửa Y-01: tệp nhỏ không còn bị từ chối sai khi bật xóa an toàn; Y-04: giới hạn tên khóa thống nhất; Y-19: so sánh V1 cùng khối lượng; Y-03: bắt chuỗi lặp ở tiền tố/giữa; Y-06: chặn đường dẫn trùng; Y-02: V3 luôn ghi cờ 0x03; Y-08/Y-18: xác minh bản rõ mồi và không xóa khi lỗi I/O',
+        'Sửa Y-10/Y-14/Y-15/Y-16/Y-17/Y-20: ghi tệp an toàn hơn, chia sẻ QR không qua tệp tạm, tài liệu và chính sách cập nhật',
       ]),
-      const _Entry('1.5.0', [
-        '記註保密：文本碼化為集信 .VCT 標準，明文空包時觸碟',
-        '計強度密口',
-        '捷徑電腦 Ctrl+1..5（頁）吧 Ctrl+L（急鎖）',
-        '鈕分全寬於牌結果移動',
+      const _Entry('2.7.5', [
+        'Bảo mật (X-01): giải mã V3 không tin byte cờ dạng rõ; cả hai kênh đều được thử',
+        'Làm sạch tên (X-02/X-10), thông tin tệp V3/V4 (X-03)',
+        'Xác minh phân vùng mồi và so sánh bản rõ trước khi xóa (X-05/X-06/X-21)',
+        'Sửa độ mạnh mật khẩu, khóa hoảng loạn và các lỗi nhỏ khác',
       ]),
-      const _Entry('1.4.0', [
-        '正顯於 App 集信 iOS：寫原子（集信暫 + 改名）',
-        '板分／留於移動',
-        '圖標應用新（盾黑上白）吧名統一 VCTCrypt',
+      const _Entry('2.7.2', [
+        'Trước khi xóa tệp gốc, giải mã thử đầy đủ từng lớp vùng chứa mới (C-S-2)',
+        'Tự khóa xóa cả ghi chú và văn bản đã giải mã; Lưu thành tệp xác nhận bản sao là văn bản rõ',
+        'Dùng chung một bộ ước lượng độ mạnh mật khẩu cho mọi trường',
       ]),
-      const _Entry('1.3.0', [
-        '引導始用吧中心幫助（FAQ）',
-        '碼化批量憑結果每集信',
-        '自清板暫如式 KeePass',
-        '個性化：8 色按、偏頁啟',
+      const _Entry('2.7.1', [
+        'Loại bỏ hoàn toàn bộ đếm mồi/ép buộc/xóa; xóa bộ đếm cũ khi khởi động',
+        'Cảnh báo mật khẩu bọc khóa yếu; CSP web cho phép blob:',
       ]),
-      const _Entry('1.2.0', [
-        '生器密口（CSPRNG + 估強度）',
-        '器查集信 .VCT 空密口',
-        '統計使用局步（只數，空名／塘引）',
-        '急鎖：清每框密口一并',
+      const _Entry('2.7.0', [
+        'Bản web đầy đủ: mã hóa, giải mã, ghi chú, khóa, cài đặt',
+        'Phân vùng mồi và mật khẩu ép buộc trên web (bị từ chối y như mật khẩu sai)',
+        'Khóa người nhận ML-KEM-768 trên web; khóa riêng được bọc mật khẩu trong localStorage',
       ]),
-      const _Entry('1.1.0', [
-        '分區偽：密口二出集信偽無害',
-        '密口脅迫：入它時解碼永久碎集信',
-        '可辭憑設計：每集信 V2 常含畢三槽',
-        '碎安吧自鎖',
+      const _Entry('2.6.0', [
+        'Tiêu đề V4 xác thực vị trí phân vùng, byte phiên bản/cờ và vị trí ép buộc',
+        'Hiện và xác nhận vân tay người nhận trước khi mã hóa tới .vctpub',
+        'Mật khẩu đếm theo điểm mã Unicode, tối thiểu 8',
       ]),
-      const _Entry('1.0.x', [
-        '重寫 Flutter（Win32 GUI → Material 3）',
-        '構建 CI 五平台（Windows / macOS / Linux / Android / iOS）',
-        '合字節與格式 V1 / CLI',
+      const _Entry('2.5.0', [
+        'Định dạng V4: tiêu đề được xác thực + tách khóa HKDF',
+        'Giới hạn kích thước tệp và bộ nhớ',
+      ]),
+      const _Entry('1.x', [
+        'Bản GUI Flutter, CI năm nền tảng, tương thích định dạng V1/CLI',
+        'Phân vùng mồi, mật khẩu ép buộc, ghi chú bảo mật, tạo mật khẩu, xóa an toàn',
+        'Lịch sử đầy đủ các bản cũ xem trong changelog tiếng Anh.',
       ]),
     ];
   }
+
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.7.6',
+          [
+            '应用内检查更新：仅在你点击时运行一次，读取 api.github.com 的最新版本；不发送标识信息，不自动下载或安装',
+            '取消汉喃文，改为越南语（国语字）；移除随包的天珩字库 TH-Feon，每份构建约减少 25 MB，网页首屏也更快',
+            '安全修复：Y-01 小文件开启安全粉碎不再被误拒；Y-04 统一名称长度上限；Y-19 V1 校验等量计算；Y-03 识别前缀/中部重复串；Y-06 加密与解密都拦截同路径；Y-02 V3 固定写 0x03；Y-08/Y-18 校验诱饵明文且 I/O 错误不删产物',
+            '其他：Y-10 落盘失败不再丢两份数据；Y-14 文档格式说明；Y-15 生成工具过滤控制字符；Y-16 二维码分享不再经临时文件；Y-17 可否认性文案；Y-20 时间说明；隐私政策与帮助同步披露可选的更新检查',
+          ]),
       const _Entry(
           '2.7.5',
           [
@@ -422,6 +317,14 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '2.7.6',
+        [
+          'In-app update check: runs only when you tap it, reads the latest tag from api.github.com, and sends no identifiers; nothing is downloaded or installed automatically',
+          'The Chữ Nôm locale is replaced by Vietnamese (quốc ngữ), and the bundled TH-Feon font is gone - builds shrink by about 25 MB and the web first paint gets faster',
+          'Security: Y-01 no longer falsely rejects tiny files with shred enabled; Y-04 unifies the name-length cap; Y-19 equal-work V1 verification; Y-03 catches prefix/middle repeats; Y-06 blocks same-path output on encrypt and decrypt; Y-02 always writes V3 flags 0x03; Y-08/Y-18 verify the decoy plaintext and keep the output on I/O errors',
+          'Misc: Y-10 no longer loses both copies on a failed write; Y-14 README format table; Y-15 generator strips control characters; Y-16 QR sharing avoids temp files; Y-17 deniability note; Y-20 timing comment; privacy policy and help now disclose the optional update check',
+        ]),
     const _Entry(
         '2.7.5',
         [

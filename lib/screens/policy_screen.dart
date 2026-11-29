@@ -92,7 +92,7 @@ List<_Section> _privacySections(AppStrings s) {
     case AppLanguage.english:
       return [
         _Section('Data collection: none', [
-          'VCTCrypt does not collect, transmit or store any user data. There is no networking code in the app: no telemetry, no analytics, no ads, no crash reporting, no account system.',
+          'VCTCrypt does not collect, transmit or store any user data. There is no background networking in the app: no telemetry, no analytics, no ads, no crash reporting, no account system. The only network request is the optional update check that you trigger yourself.',
           'The developer cannot learn what files you encrypt, which passwords you use, or which keys you generate. All encryption and decryption runs 100% on your device.',
         ]),
         _Section('Data stored on your device', [
@@ -105,6 +105,7 @@ List<_Section> _privacySections(AppStrings s) {
         ]),
         _Section('Third parties and the cloud', [
           'No third-party analytics, advertising or cloud service is used, and no web views are embedded.',
+          'The optional "Check for updates" action sends one GET to api.github.com for the latest release tag; it carries no identifiers and nothing is downloaded or installed automatically.',
           'The QR image on the Donate page ships inside the app bundle; it is not fetched from the network.',
         ]),
         _Section('Changes to this policy', [
@@ -114,7 +115,7 @@ List<_Section> _privacySections(AppStrings s) {
     case AppLanguage.french:
       return [
         _Section('Collecte de données : aucune', [
-          'VCTCrypt ne collecte, ne transmet ou ne stocke aucune donnée utilisateur. Il n\'y a pas de code réseau dans l\'application : pas de télémétrie, pas d\'analyse, pas de publicité, pas de rapport de panne, pas de système de compte.',
+          'VCTCrypt ne collecte, ne transmet ou ne stocke aucune donnée utilisateur. Il n\'y a aucun trafic réseau en arrière-plan : pas de télémétrie, pas d\'analyse, pas de publicité, pas de rapport de panne, pas de système de compte. La seule requête réseau est la vérification de mise à jour que vous déclenchez vous-même.',
           'Le développeur ne peut pas savoir quels fichiers vous cryptez, quels mots de passe vous utilisez ou quelles clés vous générez. Tout le chiffrement et le déchiffrement s\'exécutent à 100 % sur votre appareil.',
         ]),
         _Section('Données stockées sur votre appareil', [
@@ -127,6 +128,7 @@ List<_Section> _privacySections(AppStrings s) {
         ]),
         _Section('Les tiers et le cloud', [
           'Aucun service d\'analyse, de publicité ou de cloud tiers n\'est utilisé et aucune vue Web n\'est intégrée.',
+          'L\'action facultative « Vérifier les mises à jour » envoie une requête GET à api.github.com pour connaître la dernière version ; elle ne porte aucun identifiant et rien n\'est téléchargé ou installé automatiquement.',
           'L\'image QR sur la page Faire un don est expédiée à l\'intérieur de l\'ensemble d\'applications ; elle n\'est pas récupérée du réseau.',
         ]),
         _Section('Modifications de la présente politique', [
@@ -136,7 +138,7 @@ List<_Section> _privacySections(AppStrings s) {
     case AppLanguage.german:
       return [
         _Section('Datenerhebung: keine', [
-          'VCTCrypt erhebt, überträgt oder speichert keine Benutzerdaten. Es gibt keinen Netzwerkcode in der App: keine Telemetrie, keine Analysen, keine Werbung, keine Absturzberichte, kein Kontosystem.',
+          'VCTCrypt erhebt, überträgt oder speichert keine Benutzerdaten. Es gibt keinen Hintergrund-Netzwerkverkehr: keine Telemetrie, keine Analysen, keine Werbung, keine Absturzberichte, kein Kontosystem. Die einzige Netzwerkanfrage ist die optionale Update-Prüfung, die Sie selbst auslösen.',
           'Der Entwickler kann nicht erfahren, welche Dateien Sie verschlüsseln, welche Passwörter Sie verwenden oder welche Schlüssel Sie generieren. Alle Ver- und Entschlüsselungen laufen zu 100 % auf Ihrem Gerät.',
         ]),
         _Section('Auf Ihrem Gerät gespeicherte Daten', [
@@ -149,38 +151,40 @@ List<_Section> _privacySections(AppStrings s) {
         ]),
         _Section('Dritte und die Cloud', [
           'Es werden keine Analysen, Werbung oder Cloud-Dienste von Drittanbietern verwendet und keine Webansichten eingebettet.',
+          'Die optionale Aktion „Nach Updates suchen“ sendet eine GET-Anfrage an api.github.com, um die neueste Version zu lesen; sie enthält keine Kennungen und nichts wird automatisch geladen oder installiert.',
           'Das QR-Bild auf der Spendenseite wird innerhalb des App-Pakets geliefert; es wird nicht aus dem Netzwerk abgerufen.',
         ]),
         _Section('Änderungen dieser Richtlinie', [
           'Wenn eine zukünftige Version diese Richtlinie ändert, wird dies im Änderungsprotokoll explizit angegeben und diese Seite wird mit der Version aktualisiert.',
         ]),
         ];
-    case AppLanguage.hannom:
+    case AppLanguage.vietnamese:
       return [
-        _Section('收集資料：空', [
-          'VCTCrypt 空收集、傳或留貯不分資料𠊛用那。空固碼網於應用：空遙測、空分析、空廣告、空報告事故、空固系統賬戶。',
-          '家發展空體別伴碼化仍集信那、用密口那、或造鎖那。每碼化吧解碼行 100% 上設備之伴。',
+        _Section('Thu thập dữ liệu: không', [
+          'VCTCrypt không thu thập, truyền hay lưu bất kỳ dữ liệu người dùng nào. Không có telemetry, phân tích, quảng cáo, báo cáo sự cố hay hệ thống tài khoản.',
+          'Nhà phát triển không thể biết bạn mã hóa tệp nào, dùng mật khẩu nào hay tạo khóa nào. Mọi mã hóa và giải mã chạy 100% trên thiết bị của bạn.',
         ]),
-        _Section('資料留貯上設備之伴', [
-          '該設應用（言語、主題、曠自鎖、云云）得留於倉隨撰系統只抵復回隨撰界面之伴。',
-          '統計使用（數量集信碼化／解碼吧總數字節）只羅部點局步：空名集信、空塘引、空跡時間、空包時離設備，吧固體置來不分時那自該設。',
+        _Section('Dữ liệu lưu trên thiết bị', [
+          'Cài đặt ứng dụng (ngôn ngữ, giao diện, thời gian tự khóa, v.v.) được giữ trong kho tùy chọn hệ thống chỉ để khôi phục giao diện của bạn.',
+          'Thống kê sử dụng (số tệp mã hóa/giải mã và tổng byte) chỉ là bộ đếm cục bộ: không tên tệp, không đường dẫn, không dấu thời gian, không rời khỏi thiết bị và có thể đặt lại bất cứ lúc nào trong Cài đặt.',
         ]),
-        _Section('集信吧權', [
-          'VCTCrypt 只讀𠬠集信期伴撰它昭昭；頭出得記入位置伴撰或入書目材料之應用。',
-          '.vctpub / .vctkey 羅仍集信鎖平常下完全控制之伴——分、留抄吧刪奴行如不分集信系統那。鎖私得留貯包密口，吧密口妸空包時得留於不分兜。',
+        _Section('Tệp và quyền', [
+          'VCTCrypt chỉ đọc tệp khi bạn chủ động chọn; đầu ra được ghi vào vị trí bạn chọn hoặc thư mục Documents của ứng dụng.',
+          'Tệp khóa .vctpub / .vctkey là tệp thường do bạn toàn quyền quản lý — chia sẻ, sao lưu và xóa giống mọi tệp hệ thống. Khóa riêng được lưu dưới dạng bọc mật khẩu, và mật khẩu đó không bao giờ được lưu ở đâu.',
         ]),
-        _Section('邊第三吧雲', [
-          '空分析、廣告咳服務雲之邊第三那得使用，吧空固視圖網絡那得嵌入。',
-          '形影 QR 上張捐納得包入內包應用；奴空得拉自網。',
+        _Section('Bên thứ ba và đám mây', [
+          'Không dùng dịch vụ phân tích, quảng cáo hay đám mây của bên thứ ba, và không nhúng chế độ xem web nào.',
+          'Tính năng Kiểm tra cập nhật chỉ chạy khi bạn bấm: nó gửi một yêu cầu GET tới api.github.com để đọc bản phát hành mới nhất, không gửi định danh, không tải hay cài đặt gì tự động.',
+          'Hình QR trên trang Ủng hộ nằm trong gói ứng dụng; không được lấy từ mạng.',
         ]),
-        _Section('改換政策尼', [
-          '若𠬠版本將來改換政策尼，日記改換㑹昭吧張尼㑹得更新與版本。',
+        _Section('Thay đổi chính sách này', [
+          'Nếu phiên bản tương lai thay đổi chính sách này, lịch sử thay đổi sẽ nêu rõ và trang này được cập nhật theo phiên bản.',
         ]),
         ];
     default:
       return [
         _Section('数据收集：无', [
-          'VCTCrypt 不收集、不传输、不存储任何用户数据。应用内不存在网络代码：没有遥测、没有分析、没有广告、没有崩溃报告、没有账号系统。',
+          'VCTCrypt 不收集、不传输、不存储任何用户数据。应用没有后台网络活动：没有遥测、没有分析、没有广告、没有崩溃报告、没有账号系统。唯一的网络请求是你主动点击“检查更新”时发出的。',
           '开发者无法得知你加密了什么文件、用了什么密码、生成了什么密钥。所有加解密运算 100% 在你的设备上完成。',
         ]),
         _Section('存储在本机的数据', [
@@ -193,6 +197,7 @@ List<_Section> _privacySections(AppStrings s) {
         ]),
         _Section('第三方与云端', [
           '不使用任何第三方分析、广告或云服务，也未嵌入任何网页组件。',
+          '唯一联网行为是你在设置中主动点击“检查更新”时向 api.github.com 读取最新版本号；不发送标识信息，也不会自动下载或安装。',
           '捐赠页面展示的收款码图片打包在应用内部，不联网获取。',
         ]),
         _Section('隐私政策变更', [
@@ -266,24 +271,24 @@ List<_Section> _termsSections(AppStrings s) {
           'Spenden sind völlig freiwillig, schalten keine Funktionen frei und begründen keinen Servicevertrag oder eine Supportverpflichtung.',
         ]),
         ];
-    case AppLanguage.hannom:
+    case AppLanguage.vietnamese:
       return [
-        _Section('執認', [
-          '憑分使用 VCTCrypt，伴同意與各條款尼。若伴空同意，丐停使用吧刪應用。',
+        _Section('Chấp nhận', [
+          'Khi dùng VCTCrypt, bạn đồng ý với các điều khoản này. Nếu không đồng ý, hãy ngừng dùng và xóa ứng dụng.',
         ]),
-        _Section('免費吧源開', [
-          'VCTCrypt 得發行隨許可 AGPL-3.0——免費吧空廣告。伴得自由使用、研究、修改吧分派來奴；各版本修改沛得發行隨共一許可，吧若伴供給奴如𠬠服務網，伴沛供給碼源朱仍𠊛用妸。看集信 LICENSE 於書目根之倉貯。',
+        _Section('Miễn phí và mã nguồn mở', [
+          'VCTCrypt được phát hành theo giấy phép AGPL-3.0 — miễn phí và không quảng cáo. Bạn được tự do dùng, nghiên cứu, sửa đổi và phân phối lại; bản sửa đổi phải phát hành theo cùng giấy phép, và nếu cung cấp như dịch vụ mạng thì phải công bố mã nguồn cho người dùng đó. Xem tệp LICENSE ở gốc kho lưu trữ.',
         ]),
-        _Section('空保修；宣辭責任', [
-          '分軟得供給「原狀」，空保擔下不分形式那、昭昭咳寓意，包兼仍空界限於各保擔回可能商賣、事符合朱𠬠目的具體吧空違犯。',
-          '可能空體復回羅一分之設計保密：若伴唅密口或失鎖私 .vctkey，空埃——計奇作者——固體復回內容集信。留抄密口吧鎖昭謹慎。',
-          '伴自定畢後果之役使用刪強逼、分區偽吧功能安碎。作者空受責任朱不分損失資料直接咳間接那。',
+        _Section('Không bảo hành; miễn trừ trách nhiệm', [
+          'Phần mềm được cung cấp "nguyên trạng", không kèm bảo hành nào, dù rõ ràng hay ngụ ý, bao gồm nhưng không giới hạn bảo hành về khả năng thương mại, phù hợp cho một mục đích cụ thể và không xâm phạm quyền.',
+          'Không thể khôi phục là một phần của thiết kế bảo mật: nếu bạn quên mật khẩu hoặc mất khóa riêng .vctkey, không ai — kể cả tác giả — có thể khôi phục nội dung tệp. Hãy sao lưu mật khẩu và khóa cẩn thận.',
+          'Bạn tự chịu mọi hậu quả khi dùng tính năng xóa do ép buộc, phân vùng mồi và xóa an toàn. Tác giả không chịu trách nhiệm cho bất kỳ mất mát dữ liệu trực tiếp hay gián tiếp nào.',
         ]),
-        _Section('通報遵守', [
-          '𠬠數區域法律限制役所有、使用或出口分軟碼化。伴固責任核明吧遵守律法現行在坭伴生𤯩。',
+        _Section('Thông báo tuân thủ', [
+          'Một số khu vực pháp lý hạn chế việc sở hữu, sử dụng hoặc xuất khẩu phần mềm mã hóa. Bạn có trách nhiệm kiểm tra và tuân thủ luật áp dụng tại nơi bạn sống.',
         ]),
-        _Section('捐納', [
-          '各款捐納羅完全自願，空開鎖功能那，吧空造出合同服務咳義務輔助。',
+        _Section('Ủng hộ', [
+          'Ủng hộ là hoàn toàn tự nguyện, không mở khóa tính năng nào và không tạo hợp đồng dịch vụ hay nghĩa vụ hỗ trợ.',
         ]),
         ];
     default:

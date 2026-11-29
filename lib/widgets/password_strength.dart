@@ -97,27 +97,41 @@ class PasswordStrength extends StatelessWidget {
   /// Length of the repeating unit when [pw] is (mostly) a repetition.
   /// "abcabcabcabc" -> 3, "aaaaaaaa1" -> 1, "abcd" -> null.
   ///
-  /// v2.7.5 (audit N-08): the old version required an exact full-string
-  /// repetition, so one different trailing character ("aaaaaaaa1") escaped
-  /// and scored 46.5 bits. Coverage of at least 80% now counts.
+  /// v2.7.6 (audit Y-03): the v2.7.5 version only looked at a repetition
+  /// starting at index 0 and capped the unit at 8 characters, so
+  /// "1aaaaaaaa" and "aaaa1aaaa" still scored 42 bits and a long unit like
+  /// "abcdefghij"x3 regressed from fair to strong (141 bits). Scan from any
+  /// offset, allow units up to n/2, and also treat one dominant character
+  /// (>=80% of the string) as a repeat.
   static int? repeatedUnitLength(List<int> runes) {
     final n = runes.length;
     if (n < 3) return null;
-    for (var p = 1; p <= n ~/ 3 && p <= 8; p++) {
-      var reps = 0;
-      for (var i = 0; i + p <= n; i += p) {
-        var ok = true;
-        for (var j = 0; j < p; j++) {
-          if (runes[i + j] != runes[j]) {
-            ok = false;
-            break;
+    for (var p = 1; p <= n ~/ 2 && p <= 32; p++) {
+      for (var start = 0; start + p * 3 <= n; start++) {
+        var reps = 1;
+        while (start + (reps + 1) * p <= n) {
+          var ok = true;
+          for (var j = 0; j < p; j++) {
+            if (runes[start + reps * p + j] != runes[start + j]) {
+              ok = false;
+              break;
+            }
           }
+          if (!ok) break;
+          reps++;
         }
-        if (!ok) break;
-        reps++;
+        if (reps >= 3 && reps * p * 5 >= n * 4) return p;
       }
-      if (reps >= 3 && reps * p * 5 >= n * 4) return p;
     }
+    final counts = <int, int>{};
+    for (final r in runes) {
+      counts[r] = (counts[r] ?? 0) + 1;
+    }
+    var maxCount = 0;
+    for (final c in counts.values) {
+      if (c > maxCount) maxCount = c;
+    }
+    if (maxCount * 5 >= n * 4) return 1;
     return null;
   }
 

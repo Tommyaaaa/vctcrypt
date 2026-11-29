@@ -19,6 +19,11 @@ const String _lsPrefix = 'vctcrypt.key.';
 final Map<String, Uint8List> _store = _hydrateKeys();
 final Random _rng = Random.secure();
 
+/// v2.7.6 (audit Y-06): web paths are simple names inside the in-memory
+/// store, but normalise anyway so "./foo" and "foo" cannot both exist.
+bool samePath(String a, String b) =>
+    p.normalize(a).toLowerCase() == p.normalize(b).toLowerCase();
+
 /// v2.7.2 (audit A-S-12): a failed localStorage write is no longer
 /// swallowed. The UI checks this after generating a key so it can offer a
 /// backup download instead of silently losing the key on reload.

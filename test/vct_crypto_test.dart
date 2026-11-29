@@ -1016,4 +1016,54 @@ void main() {
       expect(PasswordStrength.estimateBits('abcd1234'), lessThan(40));
     });
   });
+
+  // ============================================================
+  // 12. v2.7.6 - Y-01 / Y-03 / Y-06 regressions
+  // ============================================================
+  group('v2.7.6 audit regressions', () {
+    test('Y-01: tiny file with shredOriginal is not falsely rejected',
+        () async {
+      final src = _tmpFile('y01_tiny.bin', List<int>.filled(8, 0x41));
+      final enc = await crypto.encryptFile(
+        src.path,
+        'y01-pass-2026',
+        null,
+        options: const crypto.EncryptOptions(shredOriginal: true),
+      );
+      expect(enc.success, isTrue, reason: enc.error ?? '');
+      expect(File(src.path).existsSync(), isFalse);
+      expect(File(enc.outputPath!).existsSync(), isTrue);
+      final dec =
+          await crypto.decryptFile(enc.outputPath!, 'y01-pass-2026', null);
+      expect(dec.success, isTrue, reason: dec.error ?? '');
+      expect(File(dec.outputPath!).lengthSync(), 8);
+    });
+
+    test('Y-03: prefix/middle repeats and long units are caught', () {
+      expect(PasswordStrength.estimateBits('1aaaaaaaa'), lessThan(40));
+      expect(PasswordStrength.estimateBits('aaaa1aaaa'), lessThan(40));
+      final long = 'abcdefghij' * 3;
+      expect(PasswordStrength.estimateBits(long), lessThan(80));
+    });
+
+    test('Y-06: decrypt output equal to the container is rejected', () async {
+      final src = _tmpFile('y06.bin', utf8.encode('same path guard'));
+      final enc = await crypto.encryptFile(src.path, 'y06-pass-2026', null);
+      expect(enc.success, isTrue, reason: enc.error ?? '');
+
+      final dec = await crypto.decryptFile(
+        enc.outputPath!,
+        'y06-pass-2026',
+        null,
+        outputPath: enc.outputPath,
+      );
+      expect(dec.success, isFalse);
+      expect(dec.error, 'OUTPUT_SAME_AS_INPUT');
+      // The container must still be intact.
+      expect(detectFormatOf(enc.outputPath!), crypto.fmtV4);
+    });
+  });
 }
+
+int detectFormatOf(String path) =>
+    crypto.detectFormat(File(path).readAsBytesSync());

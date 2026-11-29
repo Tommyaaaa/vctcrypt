@@ -139,7 +139,9 @@ class _KeysScreenState extends State<KeysScreen> {
     // the other screens obey. Clear both fields when it fires.
     final lockPulse = VCTCryptApp.of(context).lockPulse;
     StateSetter? dialogSetState;
+    var dialogOpen = true;
     void onLock() {
+      if (!dialogOpen || !mounted) return;
       pwCtl.clear();
       pw2Ctl.clear();
       dialogSetState?.call(() {});
@@ -308,6 +310,7 @@ class _KeysScreenState extends State<KeysScreen> {
         ),
       );
     } finally {
+      dialogOpen = false;
       lockPulse.removeListener(onLock);
     }
     nameCtl.dispose();

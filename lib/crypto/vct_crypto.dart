@@ -945,9 +945,11 @@ Future<_InternalResult> _decryptBody(
 
     // Parse payload: [name_len 2B LE] [name] [file_data]
     final nameLen = payload[0] | (payload[1] << 8);
-    // v2.7.5 (audit X-19): the writer caps names at _maxFname, so a larger
-    // length is corrupt - reject instead of silently truncating it.
-    if (nameLen > _maxFname || 2 + nameLen > payload.length) {
+    // v2.7.5 (audit X-19 / v2.7.6 Y-04): the writer caps at 0xFFFF, so the
+    // reader must accept the same range. A 512-byte cap here rejected files
+    // written by older versions (which preserved the payload but truncated
+    // only the *display* name).
+    if (2 + nameLen > payload.length) {
       return _InternalResult(success: false, error: 'PAYLOAD_CORRUPT');
     }
 
@@ -1161,7 +1163,7 @@ Future<EncryptResult> encryptFile(
     }
     // v2.7.5 (audit X-20): an explicit output path equal to the input used
     // to overwrite the plaintext and then shred the ciphertext, losing both.
-    if (outputPath != null && p.equals(outputPath, filePath)) {
+    if (outputPath != null && vfs.samePath(outputPath, filePath)) {
       return EncryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
     }
 
@@ -1244,6 +1246,7 @@ Future<EncryptResult> encryptFile(
 
     // ---- Decoy partition (random filler when disabled) ----
     _Partition decoyPart;
+    List<int>? decoyPlain;
     if (decoyPw != null && decoyPw.isNotEmpty) {
       final decoyData = _readFile(decoyPath!);
       if (decoyData.isEmpty) {
@@ -1252,6 +1255,7 @@ Future<EncryptResult> encryptFile(
       if (decoyData.length > _maxFileBytes) {
         return EncryptResult(success: false, error: 'FILE_TOO_LARGE');
       }
+      decoyPlain = decoyData;
       final decoyPayload = _buildPayload(decoyPath, decoyData);
       decoyPart = await _encryptPartitionV4(
         decoyPw,
@@ -1305,14 +1309,17 @@ Future<EncryptResult> encryptFile(
         password,
         decoyPw: (decoyPw != null && decoyPw.isNotEmpty) ? decoyPw : null,
         expected: fileData,
+        expectedDecoy: decoyPlain,
       );
-      if (!outputOk) {
+      if (outputOk != true) {
         // NEVER destroy the original unless the output is provably valid.
-        // v2.7.5 (audit X-06): also remove the damaged output so the user
-        // is not left with a broken .VCT that no screen told them about.
-        try {
-          vfs.deleteAt(outPath);
-        } catch (_) {}
+        // v2.7.6 (Y-18): only a definite verification failure (false)
+        // deletes the output; null means "could not read it back".
+        if (outputOk == false) {
+          try {
+            vfs.deleteAt(outPath);
+          } catch (_) {}
+        }
         return EncryptResult(
           success: false,
           error: 'SHRED_VERIFY_FAILED',
@@ -1345,8 +1352,8 @@ Future<EncryptResult> encryptFile(
 /// the way the decryptor does - header length against the real byte
 /// count, the decoy slot present, full GCM tag check on every layer and
 /// the inner payload structure - and returns false on any mismatch.
-Future<bool> _verifyWrittenV4(String outPath, String password,
-    {String? decoyPw, List<int>? expected}) async {
+Future<bool?> _verifyWrittenV4(String outPath, String password,
+    {String? decoyPw, List<int>? expected, List<int>? expectedDecoy}) async {
   try {
     final data = _readFile(outPath);
     if (detectFormat(data) != fmtV4) return false;
@@ -1446,16 +1453,27 @@ Future<bool> _verifyWrittenV4(String outPath, String password,
       final dInternal =
           await _decryptBody(dKeys, dN1, dN2, dN3, decoyCt, decoyTag, aad: dAad);
       if (!dInternal.success) return false;
+      // v2.7.6 (audit Y-08): compare the recovered decoy plaintext too, not
+      // just that its GCM tag verified.
+      if (expectedDecoy != null &&
+          !_constantTimeEq(dInternal.fileBytes!, expectedDecoy)) {
+        return false;
+      }
     } else {
-      // No decoy configured: the filler is sized to the real partition
-      // (+/- 20%), so a wildly different decoy length is a write error.
+      // v2.7.6 (audit Y-01): do NOT re-check a +/-20% ratio here. The
+      // filler has a 240-byte floor (_randomPartition), so for small files
+      // the ratio legitimately exceeds 1.2 - the old check rejected a
+      // perfectly written container and X-06 then deleted it. The bytes
+      // were just written by us; only a zero/negative real length is
+      // structurally impossible.
       if (realCtLen <= 0) return false;
-      final ratio = decoyCt.length / realCtLen;
-      if (ratio < 0.8 || ratio > 1.2) return false;
     }
     return true;
   } catch (_) {
-    return false;
+    // v2.7.6 (audit Y-18): an I/O error is not proof that the output is
+    // corrupt. Return null ("cannot verify") so the caller keeps the file
+    // instead of deleting a possibly good container.
+    return null;
   }
 }
 
@@ -1583,11 +1601,11 @@ Future<Uint8List> _v3Assemble({
     pwTag = await _secureRandom(_tagSize);
   }
 
-  // Kept for byte-compatibility with older readers. v2.7.5 (X-01): our own
-  // decryptor no longer trusts this byte - see _decryptV3WithKey/Password.
-  var flags = 0;
-  if (usePassword) flags |= _v3FlagPassword;
-  if (useKem) flags |= _v3FlagKem;
+  // v2.7.6 (audit Y-02): always declare BOTH channels (0x03). Older readers
+  // treated the bits as advisory and will still open the channel that
+  // actually exists; writing 0x00/0x01/0x02 leaked which channels a file
+  // had to anyone with the bytes. Now all V3 files look identical.
+  const flags = _v3FlagPassword | _v3FlagKem;
 
   final out = BytesBuilder();
   out.add(utf8.encode(_magicV3));
@@ -1620,7 +1638,7 @@ final _kem768 = PqcKem.kyber768;
 ///
 /// v2.7.2 (audit C-S-2 / fix-02): the HMAC alone accepted a truncated
 /// body, so a short write could pass and the plaintext was then wiped.
-Future<bool> _verifyWrittenV3(String outPath, List<int> cek,
+Future<bool?> _verifyWrittenV3(String outPath, List<int> cek,
     {List<int>? expected}) async {
   try {
     final data = _readFile(outPath);
@@ -1659,7 +1677,10 @@ Future<bool> _verifyWrittenV3(String outPath, List<int> cek,
     }
     return true;
   } catch (_) {
-    return false;
+    // v2.7.6 (audit Y-18): an I/O error is not proof that the output is
+    // corrupt. Return null ("cannot verify") so the caller keeps the file
+    // instead of deleting a possibly good container.
+    return null;
   }
 }
 
@@ -1684,7 +1705,7 @@ Future<EncryptResult> encryptFileHybrid(
       return EncryptResult(success: false, error: 'PASSWORD_TOO_SHORT');
     }
     // v2.7.5 (audit X-20): same-input/output guard as encryptFile.
-    if (outputPath != null && p.equals(outputPath, filePath)) {
+    if (outputPath != null && vfs.samePath(outputPath, filePath)) {
       return EncryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
     }
 
@@ -1737,11 +1758,14 @@ Future<EncryptResult> encryptFileHybrid(
     if (options.shredOriginal) {
       onProgress?.call('SHREDDING');
       final ok = await _verifyWrittenV3(outPath, cek, expected: fileData);
-      if (!ok) {
-        // v2.7.5 (audit X-06): drop the damaged output, keep the original.
-        try {
-          vfs.deleteAt(outPath);
-        } catch (_) {}
+      if (ok != true) {
+        // v2.7.6 (Y-18): delete only on a definite failure, not on an I/O
+        // error; the original is never shredded either way.
+        if (ok == false) {
+          try {
+            vfs.deleteAt(outPath);
+          } catch (_) {}
+        }
         return EncryptResult(
           success: false,
           error: 'SHRED_VERIFY_FAILED',
@@ -1889,6 +1913,11 @@ Future<DecryptResult> decryptFileWithKey(
   String? outputPath,
 }) async {
   try {
+    // v2.7.6 (audit Y-06): decrypt had no same-path guard at all, so an
+    // explicit output equal to the .VCT overwrote the container itself.
+    if (outputPath != null && vfs.samePath(outputPath, filePath)) {
+      return DecryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
+    }
     // v2.6.0 (V-06): same ceiling as the password decrypt path.
     try {
       final srcLen = vfs.lengthOf(filePath);
@@ -2239,15 +2268,16 @@ Future<DecryptResult> _decryptV1(
     ..add(n2)
     ..add(n3);
   final hb = hData.toBytes();
-  var vkOk = _constantTimeEq(
-    await _hmacSha256(vk, hb),
-    storedHmac,
-  );
-  if (!vkOk) {
-    final legacyVk =
-        await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
-    vkOk = _constantTimeEq(await _hmacSha256(legacyVk, hb), storedHmac);
-  }
+  // v2.7.6 (audit Y-19): v2.7.5 fixed the two standalone verify helpers but
+  // missed this inline copy, so a V1 hit still stopped after 600K
+  // iterations while a miss cost 610K. Always run both derivations and OR
+  // the constant-time results.
+  final computed = await _hmacSha256(vk, hb);
+  final legacyVk =
+      await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
+  final legacyComputed = await _hmacSha256(legacyVk, hb);
+  final vkOk = _constantTimeEq(computed, storedHmac) ||
+      _constantTimeEq(legacyComputed, storedHmac);
   if (!vkOk) {
     return DecryptResult(success: false, error: 'WRONG_PASSWORD');
   }
@@ -2270,6 +2300,10 @@ Future<DecryptResult> decryptFile(
   String? outputPath,
 }) async {
   try {
+    // v2.7.6 (audit Y-06): same-path guard on the password path too.
+    if (outputPath != null && vfs.samePath(outputPath, filePath)) {
+      return DecryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
+    }
     // v2.5.0 (M2): refuse a container that cannot fit comfortably in memory.
     try {
       if (vfs.lengthOf(filePath) > _maxVctBytes) {

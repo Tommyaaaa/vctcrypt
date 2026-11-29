@@ -119,6 +119,11 @@ class VctPublicKey {
       throw const KeyFileException(errUnsupportedKeyParams);
     }
     final nameLen = data[_magicLen + 2] | (data[_magicLen + 3] << 8);
+    // v2.7.6 (audit Y-04): this is what X-19 originally reported - the
+    // container parser accepted up to 64 KB of display name.
+    if (nameLen == 0 || nameLen > _maxName) {
+      throw const KeyFileException(errBadKeyFile);
+    }
     final nameEnd = _magicLen + 4 + nameLen;
     if (nameEnd + _ekLen != data.length) {
       throw const KeyFileException(errBadKeyFile);
@@ -163,7 +168,20 @@ String _safeKeyName(String raw) {
   }
   var name = out.toString().trim();
   if (name.isEmpty || name == '.' || name == '..') name = 'key';
-  if (name.length > 120) name = name.substring(0, 120);
+  // v2.7.6 (audit Y-07): serialise() limits the name to _maxName UTF-8
+  // BYTES, not UTF-16 code units. Truncating 120 code units let 120 Han
+  // characters (360 bytes) through, so re-exporting threw BAD_KEY_FILE,
+  // and "…emoji" could be cut into a lone high surrogate.
+  final buf = StringBuffer();
+  var used = 0;
+  for (final r in name.runes) {
+    final bytes = utf8.encode(String.fromCharCode(r)).length;
+    if (used + bytes > _maxName) break;
+    buf.writeCharCode(r);
+    used += bytes;
+  }
+  name = buf.toString();
+  if (name.isEmpty) name = 'key';
   return name;
 }
 
@@ -228,6 +246,10 @@ class VctPrivateKey {
       Uint8List data, String password) async {
     final kpar = _checkContainerHeader(data, keyTypePrivate);
     final nameLen = data[_magicLen + 2] | (data[_magicLen + 3] << 8);
+    // v2.7.6 (audit Y-04): same cap as the public container.
+    if (nameLen == 0 || nameLen > _maxName) {
+      throw const KeyFileException(errBadKeyFile);
+    }
     final bodyStart = _magicLen + 4 + nameLen;
     if (bodyStart + _saltLen + _nonceLen + _dkLen + _tagLen != data.length) {
       throw const KeyFileException(errBadKeyFile);

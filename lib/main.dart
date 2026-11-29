@@ -80,9 +80,9 @@ AppLanguage _langFromCode(String code) {
       return AppLanguage.french;
     case 'de':
       return AppLanguage.german;
-    case 'vi-Hani':
-      // Han-Nom is not shipped in the browser build.
-      return kIsWeb ? AppLanguage.english : AppLanguage.hannom;
+    case 'vi':
+    case 'vi-Hani': // legacy Chữ Nôm preference -> Tiếng Việt
+      return AppLanguage.vietnamese;
     default:
       return AppLanguage.english;
   }
@@ -275,18 +275,14 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       brightness: Brightness.dark,
     );
 
-    // v2.2.1 typography: Noto Sans SC is the base font (covers Latin
-    // for English / Français / Deutsch plus common Hanzi), with the
-    // bundled TH-Feon (天珩全字庫) as the fallback that supplies
-    // Han-Nom (Chữ Nôm) and extended CJK glyphs. Weights are bumped
-    // two steps below so Chinese reads visibly bolder.
+    // v2.7.6 typography: Noto Sans SC is the base font (covers Latin for
+    // English / Français / Deutsch / Tiếng Việt plus common Hanzi). The
+    // bundled TH-Feon fallback was removed together with the Chữ Nôm
+    // locale, which also cut ~25 MB from every build.
     final lightTheme = ThemeData(
       useMaterial3: true,
       colorScheme: lightScheme,
       fontFamily: 'Noto Sans SC',
-      // TH-Feon only ships in the native bundles (Han-Nom UI is not
-      // offered on the web build), so skip it as a web fallback.
-      fontFamilyFallback: kIsWeb ? null : const ['TH-Feon'],
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: lightScheme.surface,
@@ -313,7 +309,6 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       useMaterial3: true,
       colorScheme: darkScheme,
       fontFamily: 'Noto Sans SC',
-      fontFamilyFallback: kIsWeb ? null : const ['TH-Feon'],
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: darkScheme.surface,

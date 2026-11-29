@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 
 import '../i18n/strings.dart';
 import '../main.dart';
-import '../platform/vfs.dart';
 import '../utils/usage_stats.dart';
+import '../utils/update_checker.dart';
 import '../widgets/onboarding.dart';
 import 'about_screen.dart';
 import 'changelog_screen.dart';
@@ -46,31 +46,29 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 // v2.2.5: vertical list - every language name reads in
-                // full horizontally (𡨸喃 included), no cramped pill row.
+                // full horizontally, no cramped pill row.
                 Card(
                   margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
                   child: Column(
                     children: [
-                      for (final lang in AppLanguage.values)
-                        // The web build ships without the Han-Nom locale.
-                        if (!isWebPlatform || lang != AppLanguage.hannom) ...[
-                          if (lang != AppLanguage.values.first)
-                            const Divider(height: 1, indent: 56),
-                          RadioListTile<AppLanguage>(
-                            value: lang,
-                            groupValue: appState.lang,
-                            onChanged: (value) =>
-                                appState.changeLanguage(value!),
-                            secondary: Text(
-                              lang.code.toUpperCase(),
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
+                      for (final lang in AppLanguage.values) ...[
+                        if (lang != AppLanguage.values.first)
+                          const Divider(height: 1, indent: 56),
+                        RadioListTile<AppLanguage>(
+                          value: lang,
+                          groupValue: appState.lang,
+                          onChanged: (value) =>
+                              appState.changeLanguage(value!),
+                          secondary: Text(
+                            lang.code.toUpperCase(),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            title: Text(lang.displayName),
                           ),
-                        ],
+                          title: Text(lang.displayName),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -441,6 +439,9 @@ class SettingsScreen extends StatelessWidget {
                               builder: (_) => const ChangelogScreen()),
                         ),
                       ),
+                      const Divider(height: 1),
+                      // 5. In-app update check (v2.7.6)
+                      _UpdateTile(strings: strings),
                     ],
                   ),
                 ),
@@ -526,6 +527,105 @@ class _SeedSwatch extends StatelessWidget {
             ? const Icon(Icons.check, color: Colors.white, size: 20)
             : null,
       ),
+    );
+  }
+}
+
+/// v2.7.6: explicit, user-initiated update check. Nothing runs in the
+/// background; the only network call is a single GET to the public
+/// GitHub Releases API (see update_checker.dart).
+class _UpdateTile extends StatefulWidget {
+  final AppStrings strings;
+
+  const _UpdateTile({required this.strings});
+
+  @override
+  State<_UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<_UpdateTile> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final s = widget.strings;
+    try {
+      final info = await UpdateChecker.check(s.appVersion);
+      if (!mounted) return;
+      if (info == null) {
+        _info(s.updateUpToDate);
+        return;
+      }
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.system_update),
+          title: Text(s.updateAvailableTitle),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(s.updateAvailableBody(info.tag, s.appVersion)),
+                if (info.body.trim().isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    info.body.length > 1200
+                        ? '${info.body.substring(0, 1200)}…'
+                        : info.body,
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(s.updateLater),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              icon: const Icon(Icons.download_outlined),
+              label: Text(s.updateDownload),
+            ),
+          ],
+        ),
+      );
+      if (go == true) {
+        await UpdateChecker.open(info.assetUrl ?? info.pageUrl);
+      }
+    } catch (_) {
+      if (mounted) _info(s.updateFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _info(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    final theme = Theme.of(context);
+    return ListTile(
+      leading: Icon(
+        Icons.system_update_alt,
+        color: theme.colorScheme.primary,
+      ),
+      title: Text(s.updateEntry),
+      subtitle: Text(s.updatePrivacy),
+      trailing: _busy
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : const Icon(Icons.refresh),
+      onTap: _busy ? null : _check,
     );
   }
 }

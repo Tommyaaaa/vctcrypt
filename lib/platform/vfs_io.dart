@@ -14,6 +14,35 @@ Future<String?> importDroppedFile(String path, String name) async =>
 
 Uint8List readBytes(String path) => File(path).readAsBytesSync();
 
+/// v2.7.6 (audit Y-06): true when [a] and [b] refer to the same file.
+/// `p.equals` only normalises separators, so "/tmp/foo" vs "./foo",
+/// Windows case folding, trailing dots/spaces and symlinks all slipped
+/// past the X-20 guard and could overwrite the plaintext before shredding
+/// the ciphertext.
+bool samePath(String a, String b) {
+  String norm(String s) {
+    var v = p.absolute(s);
+    if (Platform.isWindows) {
+      v = v.replaceAll(RegExp(r'[. ]+$'), '').toLowerCase();
+    }
+    return p.normalize(v);
+  }
+
+  try {
+    final fa = File(a);
+    final fb = File(b);
+    if (fa.existsSync() && fb.existsSync()) {
+      final ra = fa.resolveSymbolicLinksSync();
+      final rb = fb.resolveSymbolicLinksSync();
+      if (Platform.isWindows) {
+        return ra.toLowerCase() == rb.toLowerCase();
+      }
+      return ra == rb;
+    }
+  } catch (_) {/* fall through to lexical comparison */}
+  return norm(a) == norm(b);
+}
+
 /// Chunked read used by the checksum screen so large files are never
 /// loaded into memory on native builds.
 Stream<List<int>> readChunks(String path) => File(path).openRead();
@@ -49,26 +78,24 @@ void writeBytes(String path, List<int> data) {
     tmp.writeAsBytesSync(data, flush: true);
     tmp.renameSync(path);
   } on FileSystemException {
-    // Windows refuses rename onto an existing target. Try the same
-    // flush-then-rename discipline by removing the old file first; if even
-    // that fails, fall back to a direct write but at least flush it.
-    if (tmp.existsSync()) {
-      try {
-        if (f.existsSync()) f.deleteSync();
-        tmp.renameSync(path);
-        return;
-      } catch (_) {
-        try {
-          tmp.deleteSync();
-        } catch (_) {}
-      }
-    }
-    final raf = f.openSync(mode: FileMode.write);
+    // v2.7.6 (audit Y-10): never delete the target before the rename has
+    // succeeded, and never delete the only complete copy (tmp) until the
+    // direct write below has succeeded. The old order could leave neither
+    // the target nor the temp file on disk if both steps failed.
     try {
-      raf.writeFromSync(data);
-      raf.flushSync();
-    } finally {
-      raf.closeSync();
+      final raf = f.openSync(mode: FileMode.write);
+      try {
+        raf.writeFromSync(data);
+        raf.flushSync();
+      } finally {
+        raf.closeSync();
+      }
+      try {
+        tmp.deleteSync();
+      } catch (_) {}
+    } catch (e) {
+      // Direct write failed too: leave tmp in place so the data is not lost.
+      rethrow;
     }
   }
 }

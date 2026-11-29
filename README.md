@@ -6,12 +6,11 @@ Triple AES-256-GCM file encryption with a modern Flutter (Material Design 3) UI 
 
 ## Features
 
-- **Genuine Chữ Nôm UI & policies** (v2.3.1): the Han-Nom (𡸨喃) interface and the Han-Nom Privacy Policy / Terms are written in real Chữ Nôm — Vietnamese grammar and word order, generated through a free translation API instead of a word-for-word Chinese rendering
 - **Checksum / hash tool** (v2.3.0): compute SHA-256 / SHA-512 / SHA-3-256 of any file — streamed, so huge files work without filling memory — and compare it against an expected value to verify integrity
 - **Multilingual policies** (v2.3.0): Privacy Policy and Terms of Use are fully translated into all five UI languages
-- **Five UI languages** (v2.2.5): English, 简体中文, Français, Deutsch and 𡸨喃 (Chữ Nôm / Han-Nom) — switchable in Settings; the Han-Nom UI is genuine Chữ Nôm with Vietnamese grammar and word order, not Traditional Chinese
-- **Vertical language picker** (v2.2.5): the Settings language selector is a vertical list, so every language name — 𡸨喃 included — reads in full horizontally
-- **Tianheng font bundled** (v2.2.1): TH-Feon (天珩全字庫, freeware) ships inside the app and renders Han-Nom and extended CJK glyphs (Unicode Ext B–F) that regular fonts lack; Chinese text is bumped two weight steps bolder for a clearer display
+- **Five UI languages** (English / 简体中文 / Français / Deutsch / Tiếng Việt) · v2.7.6 replaced the Chữ Nôm locale with Vietnamese and removed the bundled TH-Feon font (~25 MB smaller builds)
+- **Vertical language picker** (v2.2.5): the Settings language selector is a vertical list, so every language name reads in full horizontally
+- **In-app update check** (v2.7.6): Settings → Check for updates queries the latest GitHub release and shows the version, notes and a download link; it is the only network request the app ever makes, and only when you tap it
 - **Verification-key hardening** (v2.1.0): the password verification key now uses the same 600K PBKDF2 iterations as the encryption keys, so offline password guessing is no easier than attacking the files themselves; files written by older versions remain fully compatible via automatic legacy fallback
 - **Faster crypto on mobile** (v2.1.0): platform-native acceleration — Android gets native PBKDF2 and AES-GCM, iOS/macOS get native AES-GCM, desktop moves crypto off the UI thread. Same algorithms, same output
 - **Triple AES-256-GCM** (`VCT-Crypt`): three independent key layers, PBKDF2-SHA256 with 600,000 iterations
@@ -31,8 +30,8 @@ Triple AES-256-GCM file encryption with a modern Flutter (Material Design 3) UI 
 - **Personalization** (v1.3.0): 8 accent colors, choice of start page, bilingual UI
 - **iOS Files app fix + share sheet** (v1.4.0): outputs now use atomic writes (temp file + rename) so iOS's Files app reliably shows them in *On My iPhone → VCTCrypt*; a share/save button on the result cards stores files anywhere via the system sheet
 - **App icon & name** (v1.4.0): Material Design shield, black on white; display name unified to VCTCrypt on all platforms
-- **Other section** (v2.0.0): About (icon, name, website, author, AGPL-3.0 license), Donate (bundled Alipay QR — "free, open-source, ad-free; donate to support development"), Policies & Terms (offline privacy policy and terms of use), and a full Changelog — all bundled, zero network
-- **Multilingual UI** (v2.2.5): English · 简体中文 · Français · Deutsch · 𡸨喃, light / dark / system themes
+- **Other section** (v2.0.0): About (icon, name, website, author, AGPL-3.0 license), Donate (bundled Alipay QR — "free, open-source, ad-free; donate to support development"), Policies & Terms (bundled privacy policy and terms of use), and a full Changelog
+- **Multilingual UI** (v2.2.5): English · 简体中文 · Français · Deutsch · Tiếng Việt (v2.7.6), light / dark / system themes
 - **Desktop & mobile layouts**: NavigationRail on wide screens, NavigationBar on phones; drag-and-drop on desktop
 
 ## File format
@@ -44,9 +43,9 @@ Triple AES-256-GCM file encryption with a modern Flutter (Material Design 3) UI 
 | V3 | `VCTCRYPT3\0\0\0` | Hybrid envelope: random CEK wrapped by password and/or ML-KEM-768 recipient key (1394-byte header) |
 | V4 | `VCTCRYPT4\0\0\0` | Authenticated header + HKDF key split; current default (334-byte header) |
 
-The V1 and V2 formats are fully interoperable: VCTCrypt decrypts both; files encrypted without advanced options keep using V1 for maximum compatibility. V3 is produced only when you encrypt to a recipient key; it is opened with the recipient private key (and optionally the password).
+The V1 and V2 formats are fully interoperable: VCTCrypt decrypts both. Since v2.5.0 every file is written as **V4**; V3 is produced only when you encrypt to a recipient key and is opened with the recipient private key (and optionally the password).
 
-The **runtime is fully offline** (the web CSP allows only `'self'` and `blob:`). Only the maintainer build tools under `tool/` contact the MyMemory / Google translation endpoints, and only when regenerating the bundled policy translations (audit X-18).
+The **runtime performs no background network requests**. The only request is the optional *Check for updates* action (v2.7.6), which you trigger yourself and which contacts `https://api.github.com`; the web CSP allows only `'self'`, `blob:` and that host. The old translation tooling that contacted MyMemory / Google was removed in v2.7.6.
 
 ## Testing
 
@@ -74,6 +73,7 @@ flutter run          # or: flutter run -d windows / macos / linux / chrome
 
 ## Version history
 
+- **2.7.6** — **Vietnamese UI & policies** replace the Chữ Nôm locale; the bundled TH-Feon font is gone (~25 MB smaller builds, no extra font download) · **in-app update check** (Settings → Check for updates) queries the latest GitHub release on demand and links to the download — still no background networking · security fixes from the v2.7.5 re-test: **Y-01** shred verification no longer rejects valid small files · **Y-02** V3 always writes the same flags byte, so the ciphertext does not reveal which unlock channel exists · **Y-03** near-repeat passwords (`1aaaaaaaa`) are no longer rated strong · **Y-04** key-file name length is validated by UTF-8 bytes · **Y-06** encryption/decryption refuse an output path that resolves to the input (including symlinks) · **Y-07** key names truncate on a UTF-8 boundary · **Y-08** decoy shred verification compares the recovered plaintext · **Y-09** the key-generation dialog respects panic lock · **Y-10** atomic writes never delete the target before the new file is in place · **Y-16** the donate QR is shared from memory instead of a temp file · **Y-18** I/O errors during verification no longer delete the output · **Y-19** the V1 tag comparison is constant-time · removed the old translation tooling under `tool/` · fully backward compatible
 - **2.6.0** — Security fixes from the v2.5.0 audit: **V-01/V-02/V-10** the V4 header now also authenticates the partition slot, the on-disk version/flags bytes and the duress slot (layout 0x02), so slot swaps and grafted duress slots are rejected · **V-03** recipient fingerprint must be confirmed before encrypting to a `.vctpub` · **V-04/V-05** Secure Note temp files moved to a private 0700 directory with random O_EXCL names and encrypted outputs are named `vct-<32 hex>.VCT` · **V-06** ML-KEM paths enforce size ceilings · **V-08** passwords are counted in Unicode code points with an 8-character minimum · **V-13** duress shred I/O no longer scales with file size · **V-14** private-key containers authenticate the embedded key name and require an 8-character wrap password · **V-16** bidi/zero-width characters stripped from decrypted names · files written by v2.5.0 (layout 0x01) and older still open
 - **2.5.0** — New **V4 format**: header fields are authenticated as AES-GCM AAD (**H5**), so tampering with length/flags/salt is detected · **M3** one PBKDF2 + HKDF key split makes encryption/decryption ~3× faster with unchanged attacker cost · **H3** settings no longer display decoy/duress/shred counters · **H4** inspector no longer reveals unlock channels · **M6** 64-bit key fingerprints · **M1/M5** honest shredding (overwrite + unlink, documented limits) · **M2** 64 MB input ceiling with a clear message · **M4** decoy/duress/V1 tests · **L2/L4/L5** Linux RELRO/BIND_NOW, AppImage zsync info + SHA-256 + optional signature, no-display message · older V1/V2/V3 files still open; new V4 files are not readable by older releases
 - **2.4.0** — Security: **H1** decrypted file names are sanitized to a safe basename with a directory guard, closing the Zip Slip / CWE-73 arbitrary-write path · Security: **H2** the filler partition is now sized like the real one (±20%), so file size no longer reveals whether a decoy or duress password is set · desktop no longer silently overwrites existing files · fully backward compatible (files without a decoy are now ~2× larger)

@@ -33,19 +33,17 @@ class DonateScreen extends StatelessWidget {
         await saveBytes('VCTCrypt-Donate-QR.png', bytes);
         return;
       }
-      final tmp = tempPath(
-        'vctcrypt_donate_${DateTime.now().millisecondsSinceEpoch}.png',
-      );
-      try {
-        writeBytes(tmp, bytes);
-        await Share.shareXFiles([XFile(tmp)], text: strings.appName);
-      } finally {
-        // v2.7.5 (audit X-17c): the exported QR used to stay in the
-        // private temp directory after every tap.
-        try {
-          deleteAt(tmp);
-        } catch (_) {}
-      }
+      // v2.7.6 (audit Y-16): share the bytes directly instead of a temp
+      // file. Android's share sheet reads the file asynchronously through
+      // FileProvider, so deleting it right after shareXFiles() returned
+      // could hand the receiver an empty image.
+      await Share.shareXFiles([
+        XFile.fromData(
+          bytes,
+          mimeType: 'image/png',
+          name: 'VCTCrypt-Donate-QR.png',
+        ),
+      ], text: strings.appName);
     } catch (_) {
       // Share sheet unavailable (desktop edge cases) - silently ignore;
       // the QR is still visible on screen for direct scanning.

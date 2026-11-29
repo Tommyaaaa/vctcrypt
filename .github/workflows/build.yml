@@ -546,6 +546,16 @@ jobs:
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
 
+            ### What's New in v2.7.6
+            - 🇻🇳 **Vietnamese instead of Chữ Nôm**: the fifth UI language is now Tiếng Việt (quốc ngữ) across the whole app, the Privacy Policy and the Terms; the bundled TH-Feon font was removed, so builds are ~25 MB smaller and no font is downloaded at runtime
+            - ⬆️ **In-app update check**: Settings → Check for updates queries the latest GitHub release on demand and shows the version, notes and a download link. It is the only network request the app makes; there is still no background networking, telemetry or analytics
+            - 🧨 **Y-01 - shred verification**: the ±20% length heuristic was removed, so a valid 8-byte file is no longer rejected and deleted after encryption
+            - 🏷️ **Y-02 - V3 flags**: V3 always writes the same flags byte (password + KEM), so the ciphertext no longer reveals which unlock channel exists; decryption already tried both channels
+            - 💪 **Y-03 / Y-09 - strength & panic**: near-repeat passwords such as `1aaaaaaaa` no longer score as strong, and the key-generation dialog is cleared by panic lock
+            - 🛡️ **Y-04 / Y-06 / Y-07 - path & name guards**: key-file names are validated and truncated on a UTF-8 byte boundary, and encryption/decryption refuse an output that resolves to the input file (symlinks included)
+            - 🧾 **Y-08 / Y-18 - verification**: the decoy partition is re-decrypted and compared with the expected plaintext; an I/O error during verification no longer deletes the output
+            - 💾 **Y-10 / Y-16 / Y-19 - durability**: atomic writes never unlink the target before the new file is in place, the donate QR is shared from memory instead of a temp file, and the V1 tag comparison is constant-time
+
             ### What's New in v2.7.5
             - 🔒 **X-01 - V3 flags no longer trusted**: password and KEM channels are both tried unconditionally; flipping the plaintext flags byte cannot change the result or permanently lock the file
             - 🏷️ **X-02 / X-10 - name hygiene**: decrypted names and .vctpub names are stripped of bidi / zero-width / control characters; the recipient dialog states that the name is not signed
@@ -607,7 +617,7 @@ jobs:
             - ♻️ **Backward compatible**: files created by all older versions (1.x / 2.0.x / 2.1.0) open unchanged
             - All previous features (ML-KEM-768 recipient keys, Secure Notes, decoy/duress, batch, shred, auto-lock, password generator) included
 
-            100% offline. No analytics, no ads, no network code - keys never leave your device.
+            No background networking. No analytics, no ads, no telemetry - keys never leave your device. The only network request is the optional Check for updates action (api.github.com), triggered by you.
 
             ### Algorithm
             VCT-Crypt v1.2: Triple AES-256-GCM + PBKDF2 (600K iterations), optional ML-KEM-768 (FIPS 203) hybrid envelope
