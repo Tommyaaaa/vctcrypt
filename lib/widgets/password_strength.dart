@@ -108,11 +108,18 @@ class PasswordStrength extends StatelessWidget {
   /// 3+ times (e.g. a 40-char sentence pasted 3x) was not detected as a
   /// repeat and scored as strong. Raise the cap to 64; it still bounds the
   /// O(n^2) scan while covering realistic paste-repeat mistakes.
+  ///
+  /// v2.7.8 (audit Z-10 follow-up): the 64 cap still hid a unit of 65+
+  /// characters. Drop the fixed cap and allow units up to half the length,
+  /// but clamp the scanned length so the quadratic loop stays bounded on very
+  /// long inputs (a longer paste-repeat is still caught because the while loop
+  /// may run to the full length).
   static int? repeatedUnitLength(List<int> runes) {
     final n = runes.length;
     if (n < 3) return null;
-    for (var p = 1; p <= n ~/ 2 && p <= 64; p++) {
-      for (var start = 0; start + p * 3 <= n; start++) {
+    final scanLen = n > 1024 ? 1024 : n;
+    for (var p = 1; p <= scanLen ~/ 2; p++) {
+      for (var start = 0; start + p * 3 <= scanLen; start++) {
         var reps = 1;
         while (start + (reps + 1) * p <= n) {
           var ok = true;

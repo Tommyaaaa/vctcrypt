@@ -557,7 +557,8 @@ class _UpdateTileState extends State<_UpdateTile> {
         _info(s.updateUpToDate);
         return;
       }
-      final go = await showDialog<bool>(
+      // 0 = later, 1 = GitHub / releases page, 2 = gh.dpik.top mirror.
+      final choice = await showDialog<int>(
         context: context,
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.system_update),
@@ -575,8 +576,7 @@ class _UpdateTileState extends State<_UpdateTile> {
                     style: Theme.of(ctx).textTheme.bodySmall,
                   ),
                 ],
-                if ((info.assetUrl ?? info.pageUrl).isNotEmpty &&
-                    (info.sha256 ?? '').isNotEmpty) ...[
+                if ((info.sha256 ?? '').isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
                     s.updateSha256Label,
@@ -591,24 +591,41 @@ class _UpdateTileState extends State<_UpdateTile> {
                         ),
                   ),
                 ],
+                if (info.mirrorUrl != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    s.updateMirrorHint,
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
               ],
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
+              onPressed: () => Navigator.of(ctx).pop(0),
               child: Text(s.updateLater),
             ),
+            if (info.mirrorUrl != null)
+              TextButton.icon(
+                onPressed: () => Navigator.of(ctx).pop(2),
+                icon: const Icon(Icons.cloud_download_outlined),
+                label: Text(s.updateMirror),
+              ),
             FilledButton.icon(
-              onPressed: () => Navigator.of(ctx).pop(true),
+              onPressed: () => Navigator.of(ctx).pop(1),
               icon: const Icon(Icons.download_outlined),
               label: Text(s.updateDownload),
             ),
           ],
         ),
       );
-      if (go == true) {
+      if (choice == 1) {
         await UpdateChecker.open(info.assetUrl ?? info.pageUrl);
+      } else if (choice == 2 && info.mirrorUrl != null) {
+        await UpdateChecker.open(info.mirrorUrl!);
       }
     } on UpdateCheckException catch (e) {
       if (!mounted) return;

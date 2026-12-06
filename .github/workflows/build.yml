@@ -564,6 +564,12 @@ jobs:
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
 
+            ### What's New in v2.7.8
+            - 🧾 **Checksum display now works (AA-01 / AA-02 / AA-04)**: the expected SHA-256 is read from the release notes the app already fetched, so it shows on every platform (web included) with no extra request — the "one GET to api.github.com" promise holds again, and the separate SHA256SUMS fetch that redirect/CSP rules blocked is gone
+            - 🇨🇳 **GitHub mirror download (new)**: when GitHub is slow or blocked, the update dialog offers a `gh.dpik.top` mirror of the same asset; the mirror host is allow-listed and opened only when you tap it — the app itself never contacts it
+            - 🐞 **Web same-path guard truly fixed (Z-12 follow-up)**: the comparison is now case-sensitive, matching the case-sensitive in-memory store, so "Foo" and "foo" are no longer rejected as the same file
+            - 📝 **Update-dialog polish (AA-03 / AA-05 / AA-06 / Z-10 / AA-08)**: release notes keep their line breaks; the URL allow-list resolves ".." and uses exact prefixes; the response is read as a size-capped stream so the 1 MiB limit really bounds memory; a long paste-repeat is detected beyond 64 characters; the web download button disables after a successful download instead of silently failing on a second tap
+
             ### What's New in v2.7.7
             - 🛡️ **Update-check hardening (Z-01 / Z-02 / Z-08)**: the web dialog no longer offers an Android APK and falls back to the releases page; every URL taken from the GitHub response (page and download) is validated against an allow-list of scheme/host/repo path before opening; native builds disable HTTP redirects and re-check the response host, so a 3xx cannot hand the response to another host
             - 🧹 **Response-text hygiene (Z-04 / NEW-05)**: release tag and notes are stripped of bidi / zero-width / control characters and truncated by runes (no surrogate-pair splitting), and the response body is size-capped before parsing
@@ -664,3 +670,39 @@ jobs:
             artifacts/*/*.AppImage.sha256
             SHA256SUMS.txt
           fail_on_unmatched_files: false
+
+      # v2.7.8 (AA-01): embed the checksums INSIDE the release body so the
+      # in-app update check can show the expected SHA-256 from the release JSON
+      # it already fetched - no extra request, works on web and native alike.
+      # The block is an HTML comment, so it stays hidden on the release page.
+      - name: Embed checksums in release body
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request
+          tag = os.environ['TAG']
+          tok = os.environ['GH_TOKEN']
+          repo = os.environ['GITHUB_REPOSITORY']
+          api = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
+          hdr = {'Authorization': f'Bearer {tok}',
+                 'Accept': 'application/vnd.github+json'}
+          rel = json.load(urllib.request.urlopen(
+              urllib.request.Request(api, headers=hdr)))
+          body = rel.get('body') or ''
+          with open('SHA256SUMS.txt') as f:
+              sums = f.read().strip()
+          if '<!--SHA256SUMS' in body:
+              print('checksum block already present')
+          else:
+              block = '\n\n<!--SHA256SUMS\n' + sums + '\n-->\n'
+              new_body = body + block
+              patch = urllib.request.Request(
+                  api, method='PATCH',
+                  data=json.dumps({'body': new_body}).encode(),
+                  headers={**hdr, 'Content-Type': 'application/json'})
+              urllib.request.urlopen(patch)
+              print('checksums embedded in release body')
+          PY
+

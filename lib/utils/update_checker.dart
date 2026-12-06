@@ -1,4 +1,4 @@
-/// VCTCrypt - in-app update check (v2.7.6, hardened in v2.7.7)
+/// VCTCrypt - in-app update check (v2.7.6, hardened in v2.7.7 / v2.7.8)
 ///
 /// This is the ONLY runtime code path that touches the network. It runs
 /// only when the user taps "Check for updates" in Settings, sends a plain
@@ -13,17 +13,32 @@
 ///     is validated against an allow-list of schemes/hosts/repo paths before
 ///     it is shown or opened — a poisoned field cannot redirect the user to
 ///     an arbitrary "update";
-///   * the response body is size-capped before it is parsed, so a hostile
-///     endpoint cannot exhaust memory with a multi-GB `body`;
 ///   * all attacker-controlled text reaching the UI (`tag`, `body`) is
 ///     stripped of bidi / zero-width / control characters and truncated by
 ///     runes, so it cannot spoof the displayed version or inject control
 ///     sequences (closes the same class X-02 fixed for file names);
 ///   * web has no platform-specific binary, so the update dialog falls back
-///     to the releases page instead of offering an Android APK;
-///   * when the release ships a `SHA256SUMS` file, the expected checksum of
-///     the offered asset is shown so the user can verify the download.
+///     to the releases page instead of offering an Android APK.
+///
+/// v2.7.8 hardening (audit AA-01/02/03/04/05/06):
+///   * the expected SHA-256 is now parsed from the release BODY (CI embeds a
+///     `<!--SHA256SUMS ... -->` block). v2.7.7 fetched a separate
+///     SHA256SUMS.txt asset, but that request was blocked everywhere: native
+///     had redirects disabled (GitHub answers with a 302 to its CDN), web CSP
+///     only allows api.github.com, and the CDN host was not on the allow-list.
+///     Reading it from the body the app already fetched makes the checksum
+///     display actually work on every platform, needs NO extra request (so
+///     the "one GET to api.github.com" privacy promise is true again), and
+///     drops the second HTTP client entirely (AA-01/02/04);
+///   * the response is read as a size-capped stream instead of buffering the
+///     whole `bodyBytes` first, so the 1 MiB ceiling truly bounds memory
+///     (AA-06);
+///   * display sanitisation preserves `\n` / `\t`, so multi-line release
+///     notes no longer collapse onto one line (AA-03);
+///   * allow-list checks normalise the path (`..` cannot escape the prefix)
+///     and use `startsWith` on the resolved path (AA-05).
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -35,14 +50,20 @@ import 'http_client.dart';
 /// this owner/repo before it is trusted.
 const _owner = 'Tommyaaaa';
 const _repo = 'vctcrypt';
-const _fallbackPage =
-    'https://github.com/$_owner/$_repo/releases/latest';
+const _fallbackPage = 'https://github.com/$_owner/$_repo/releases/latest';
+
+/// GitHub release-download accelerator. A downloadable asset reached through
+/// `https://gh.dpik.top/<full github url>` is proxied by the mirror; the app
+/// itself never contacts it — the user's browser does, only when the "mirror"
+/// button is chosen.
+const _mirrorHost = 'gh.dpik.top';
 
 class UpdateInfo {
-  final String tag; // e.g. v2.7.7 (already display-sanitised)
+  final String tag; // e.g. v2.8.0 (already display-sanitised)
   final String pageUrl;
   final String body; // display-sanitised, rune-truncated
-  final String? assetUrl;
+  final String? assetUrl; // canonical github.com download URL
+  final String? mirrorUrl; // same asset via the gh.dpik.top mirror
   final String? sha256; // expected checksum of [assetUrl], if published
 
   const UpdateInfo({
@@ -50,6 +71,7 @@ class UpdateInfo {
     required this.pageUrl,
     required this.body,
     this.assetUrl,
+    this.mirrorUrl,
     this.sha256,
   });
 }
@@ -73,10 +95,12 @@ class UpdateCheckException implements Exception {
 }
 
 class UpdateChecker {
-  static const _api = 'https://api.github.com/repos/$_owner/$_repo/releases/latest';
+  static const _api =
+      'https://api.github.com/repos/$_owner/$_repo/releases/latest';
 
   /// GitHub release JSON is well under 200 KB in practice; reject anything
-  /// larger before jsonDecode pulls it all into memory (NEW-05).
+  /// larger while streaming, before jsonDecode can pull it all into memory
+  /// (AA-06).
   static const _maxResponseBytes = 1 << 20; // 1 MiB
 
   static const _maxBodyRunes = 1200;
@@ -86,12 +110,27 @@ class UpdateChecker {
   /// so the caller can show the right message.
   static Future<UpdateInfo?> check(String currentTag) async {
     final client = newHttpClient();
-    http.Response res;
+    List<int> bytes;
+    int status;
+    Uri? responseUrl;
     try {
-      res = await client
-          .get(Uri.parse(_api),
-              headers: {'Accept': 'application/vnd.github+json'})
-          .timeout(const Duration(seconds: 15));
+      final req = http.Request('GET', Uri.parse(_api))
+        ..headers['Accept'] = 'application/vnd.github+json';
+      final streamed =
+          await client.send(req).timeout(const Duration(seconds: 15));
+      status = streamed.statusCode;
+      responseUrl = streamed.request?.url;
+      // Read with a hard ceiling so a hostile endpoint cannot exhaust memory.
+      final buf = BytesBuilder(copy: false);
+      await for (final chunk
+          in streamed.stream.timeout(const Duration(seconds: 15))) {
+        buf.add(chunk);
+        if (buf.length > _maxResponseBytes) {
+          throw UpdateCheckException(
+              UpdateFailure.tooLarge, '${buf.length}+ bytes');
+        }
+      }
+      bytes = buf.takeBytes();
     } on UpdateCheckException {
       rethrow;
     } catch (e) {
@@ -101,29 +140,24 @@ class UpdateChecker {
     }
 
     // Defense in depth: confirm the response actually came from the API host.
-    final host = res.request?.url.host;
+    final host = responseUrl?.host;
     if (host != null && host != 'api.github.com') {
       throw UpdateCheckException(
           UpdateFailure.invalidResponse, 'response host is $host');
     }
     // We disabled redirects; a 3xx here means the API tried to send us
     // elsewhere — treat it as a failure rather than following.
-    if (res.statusCode ~/ 100 == 3) {
+    if (status ~/ 100 == 3) {
       throw UpdateCheckException(
-          UpdateFailure.http, 'unexpected redirect ${res.statusCode}');
+          UpdateFailure.http, 'unexpected redirect $status');
     }
-    if (res.statusCode != 200) {
-      throw UpdateCheckException(
-          UpdateFailure.http, 'HTTP ${res.statusCode}');
-    }
-    if (res.bodyBytes.length > _maxResponseBytes) {
-      throw UpdateCheckException(
-          UpdateFailure.tooLarge, '${res.bodyBytes.length} bytes');
+    if (status != 200) {
+      throw UpdateCheckException(UpdateFailure.http, 'HTTP $status');
     }
 
     Map<String, dynamic> j;
     try {
-      j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      j = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
     } catch (e) {
       throw UpdateCheckException(UpdateFailure.parse, e.toString());
     }
@@ -136,13 +170,17 @@ class UpdateChecker {
     final rawPage = j['html_url'] as String?;
     final pageUrl = _isAllowedPageUrl(rawPage) ? rawPage! : _fallbackPage;
 
-    final assets = (j['assets'] as List?) ?? const [];
-    final sums = await _readChecksums(assets);
+    final rawBody = (j['body'] as String?) ?? '';
+    // CI appends the checksums to the release body, so no second request is
+    // needed and the checksum is available on web and native alike (AA-01).
+    final sums = _parseChecksumsFromBody(rawBody);
 
     String? assetUrl;
+    String? mirrorUrl;
     String? sha256;
     final want = _assetSuffix();
     if (want != null) {
+      final assets = (j['assets'] as List?) ?? const [];
       for (final a in assets) {
         final m = a as Map<String, dynamic>;
         final name = (m['name'] as String? ?? '');
@@ -150,6 +188,7 @@ class UpdateChecker {
         final url = m['browser_download_url'] as String?;
         if (_isAllowedAssetUrl(url)) {
           assetUrl = url;
+          mirrorUrl = 'https://$_mirrorHost/$url';
           sha256 = sums[name];
         }
         break;
@@ -157,13 +196,15 @@ class UpdateChecker {
     }
 
     final body =
-        _displaySanitize((j['body'] as String?) ?? '', maxRunes: _maxBodyRunes);
+        _displaySanitize(_stripChecksumBlock(rawBody),
+            maxRunes: _maxBodyRunes);
 
     return UpdateInfo(
       tag: tag,
       pageUrl: pageUrl,
       body: body,
       assetUrl: assetUrl,
+      mirrorUrl: mirrorUrl,
       sha256: sha256,
     );
   }
@@ -217,79 +258,85 @@ class UpdateChecker {
     );
   }
 
-  /// Validate a page URL taken from the response (Z-02 / NEW-01): it must be
-  /// https on github.com under our releases path.
+  /// Validate a page URL taken from the response (Z-02 / AA-05): it must be
+  /// https on github.com under our releases path, with `..` segments
+  /// resolved before the prefix check.
   static bool _isAllowedPageUrl(String? url) {
     if (url == null) return false;
     final u = Uri.tryParse(url);
-    if (u == null || u.scheme != 'https') return false;
-    if (u.host != 'github.com') return false;
-    return u.path.startsWith('/$_owner/$_repo/releases/');
+    if (u == null || u.scheme != 'https' || u.host != 'github.com') {
+      return false;
+    }
+    if (u.hasPort) return false;
+    final path = u.normalizePath().path;
+    return path.startsWith('/$_owner/$_repo/releases/');
   }
 
-  /// Validate a binary download URL (Z-02 / NEW-01): https on github.com
-  /// under our releases/download path, or on GitHub's asset CDN.
+  /// Validate a binary download URL (Z-02 / AA-05): https on github.com under
+  /// our releases/download path. The CDN host is intentionally NOT accepted —
+  /// the app never fetches assets, only hands this URL to the browser.
   static bool _isAllowedAssetUrl(String? url) {
     if (url == null) return false;
     final u = Uri.tryParse(url);
-    if (u == null || u.scheme != 'https') return false;
-    if (u.host == 'objects.githubusercontent.com') return true;
-    if (u.host == 'github.com') {
-      return u.path.contains('/$_owner/$_repo/releases/download/');
+    if (u == null || u.scheme != 'https' || u.host != 'github.com') {
+      return false;
     }
-    return false;
+    if (u.hasPort) return false;
+    final path = u.normalizePath().path;
+    return path.startsWith('/$_owner/$_repo/releases/download/');
   }
 
-  /// Parse an optional `SHA256SUMS*` asset into a name -> hash map.
-  /// Best-effort: any failure returns an empty map and the dialog simply
-  /// omits the checksum line; it never blocks the update check.
-  static Future<Map<String, String>> _readChecksums(List assets) async {
-    // Prefer an all-asset checksum file (e.g. SHA256SUMS.txt) so the
-    // expected checksum is available for every platform; fall back to a
-    // per-file .sha256 (currently only published for the Linux AppImage).
-    for (final wantSums in const [true, false]) {
-      for (final a in assets) {
-        final m = a as Map<String, dynamic>;
-        final name = (m['name'] as String? ?? '').toLowerCase();
-        if (!name.contains('sha256') || name.endsWith('.zsync')) continue;
-        final isSums = name.contains('sums');
-        if (isSums != wantSums) continue;
-        final url = m['browser_download_url'] as String?;
-        if (!_isAllowedAssetUrl(url)) continue;
-        try {
-          final client = newHttpClient();
-          final res = await client
-              .get(Uri.parse(url!))
-              .timeout(const Duration(seconds: 15));
-          client.close();
-          if (res.statusCode != 200 ||
-              res.bodyBytes.length > _maxResponseBytes) {
-            continue;
-          }
-          final out = <String, String>{};
-          for (final line in utf8.decode(res.bodyBytes).split('\n')) {
-            final parts = line.trim().split(RegExp(r'\s+'));
-            if (parts.length >= 2 &&
-                RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(parts.first)) {
-              out[parts.last] = parts.first.toLowerCase();
-            }
-          }
-          if (out.isNotEmpty) return out;
-        } catch (_) {
-          // try the next candidate on this pass
-        }
+  /// Validate a mirror URL (v2.7.8): https on the pinned mirror host, wrapping
+  /// our own release-download URL.
+  static bool _isAllowedMirrorUrl(String? url) {
+    if (url == null) return false;
+    final u = Uri.tryParse(url);
+    if (u == null || u.scheme != 'https' || u.host != _mirrorHost) {
+      return false;
+    }
+    if (u.hasPort) return false;
+    return u.path.contains('github.com/$_owner/$_repo/releases/download/');
+  }
+
+  /// Parse the `<!--SHA256SUMS ... -->` block CI embeds in the release body
+  /// into a name -> hash map. Best-effort: a missing/odd block yields an
+  /// empty map and the dialog simply omits the checksum line.
+  static Map<String, String> _parseChecksumsFromBody(String body) {
+    const marker = '<!--SHA256SUMS';
+    final start = body.indexOf(marker);
+    if (start < 0) return const {};
+    final end = body.indexOf('-->', start);
+    if (end < 0) return const {};
+    final block = body.substring(start + marker.length, end);
+    final out = <String, String>{};
+    for (final line in block.split('\n')) {
+      final parts = line.trim().split(RegExp(r'\s+'));
+      if (parts.length >= 2 &&
+          RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(parts.first)) {
+        out[parts.last] = parts.first.toLowerCase();
       }
     }
-    return const {};
+    return out;
+  }
+
+  /// Remove the embedded checksum block from the text shown to the user.
+  static String _stripChecksumBlock(String body) {
+    const marker = '<!--SHA256SUMS';
+    final start = body.indexOf(marker);
+    if (start < 0) return body;
+    final end = body.indexOf('-->', start);
+    if (end < 0) return body;
+    return (body.substring(0, start) + body.substring(end + 3)).trimRight();
   }
 
   /// Open [url] in the system browser. Only https URLs on the allow-listed
-  /// hosts are ever launched (Z-02); anything else falls back to the known
-  /// releases page.
+  /// hosts (GitHub page / GitHub asset / the pinned mirror) are ever launched
+  /// (Z-02 / AA-05); anything else falls back to the known releases page.
   static Future<bool> open(String url) async {
-    final target = (_isAllowedPageUrl(url) || _isAllowedAssetUrl(url))
-        ? url
-        : _fallbackPage;
+    final ok = _isAllowedPageUrl(url) ||
+        _isAllowedAssetUrl(url) ||
+        _isAllowedMirrorUrl(url);
+    final target = ok ? url : _fallbackPage;
     try {
       return await launchUrl(Uri.parse(target),
           mode: LaunchMode.externalApplication);
@@ -300,10 +347,12 @@ class UpdateChecker {
 
   /// Strip bidi / zero-width / control characters and truncate by runes so
   /// attacker-controlled response text cannot spoof the UI or split a
-  /// surrogate pair (Z-04 / NEW-05).
+  /// surrogate pair (Z-04 / NEW-05). Newlines and tabs are kept so multi-line
+  /// release notes stay readable (AA-03).
   static String _displaySanitize(String raw, {required int maxRunes}) {
-    var s = raw;
-    s = s.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '');
+    var s = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    // Keep \t (0x09) and \n (0x0a); drop the remaining C0 controls and DEL.
+    s = s.replaceAll(RegExp(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]'), '');
     s = s.replaceAll(RegExp(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '');
     final runes = s.runes.toList();
     if (runes.length > maxRunes) {

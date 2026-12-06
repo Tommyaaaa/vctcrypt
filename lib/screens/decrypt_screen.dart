@@ -38,6 +38,10 @@ class _DecryptScreenState extends State<DecryptScreen> {
   String? _outputPath;
   String? _originalName;
   int? _outputSize;
+  // v2.7.8 (audit AA-08): web downloadFile zeroizes and drops the stored
+  // plaintext after the first download, so a second tap would silently fail.
+  // Track it and disable the button instead.
+  bool _webDownloaded = false;
   bool _lockBound = false;
   ValueNotifier<int>? _lockPulse;
 
@@ -196,6 +200,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
         _outputPath = result.outputPath;
         _originalName = result.originalName;
         _outputSize = result.outputSize;
+        _webDownloaded = false;
         _keyPwController.clear();
       } else {
         _resultText = _strings.errorMessage(result.error ?? '');
@@ -248,6 +253,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
         _outputPath = result.outputPath;
         _originalName = result.originalName;
         _outputSize = result.outputSize;
+        _webDownloaded = false;
         _pwController.clear();
       } else {
         _resultText = _strings.errorMessage(result.error ?? '');
@@ -561,8 +567,16 @@ class _DecryptScreenState extends State<DecryptScreen> {
                               SizedBox(
                                 width: double.infinity,
                                 child: FilledButton.tonalIcon(
-                                  onPressed: () =>
-                                      downloadFile(_outputPath!, name: _originalName),
+                                  onPressed: _webDownloaded
+                                      ? null
+                                      : () async {
+                                          final ok = await downloadFile(
+                                              _outputPath!,
+                                              name: _originalName);
+                                          if (ok && mounted) {
+                                            setState(() => _webDownloaded = true);
+                                          }
+                                        },
                                   icon: const Icon(Icons.download_outlined),
                                   label: Text(strings.downloadBtn),
                                 ),

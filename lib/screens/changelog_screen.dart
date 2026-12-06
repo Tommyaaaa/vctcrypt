@@ -106,6 +106,12 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('2.7.8', [
+        'Hiển thị SHA-256 giờ thực sự hoạt động (AA-01/AA-02/AA-04): mã băm mong đợi được đọc từ ghi chú phát hành mà ứng dụng đã lấy, nên hiện trên mọi nền tảng (kể cả web) mà không cần thêm yêu cầu — lời hứa "một GET tới api.github.com" lại đúng, và yêu cầu SHA256SUMS riêng từng bị chặn bởi chuyển hướng/CSP đã bị bỏ',
+        'Tải qua gương GitHub (mới): khi GitHub chậm hoặc bị chặn, hộp thoại cập nhật cung cấp gương gh.dpik.top cho cùng tệp; máy chủ gương nằm trong danh sách cho phép, chỉ mở khi bạn bấm và ứng dụng không bao giờ tự liên hệ',
+        'Sửa thật sự so sánh cùng đường dẫn trên web (Z-12 tiếp theo): phép so sánh giờ phân biệt hoa thường, khớp với kho lưu trong bộ nhớ phân biệt hoa thường, nên "Foo" và "foo" không còn bị coi là cùng một tệp',
+        'Ghi chú phát hành giữ xuống dòng (AA-03); danh sách cho phép URL cập nhật phân giải ".." và dùng tiền tố chính xác (AA-05); phản hồi được đọc theo luồng có giới hạn nên mức 1 MiB thực sự chặn bộ nhớ (AA-06); chuỗi lặp dài hơn 64 ký tự cũng được phát hiện (Z-10); nút tải trên web bị vô hiệu sau khi tải thành công thay vì lặng lẽ thất bại ở lần bấm thứ hai (AA-08)',
+      ]),
       const _Entry('2.7.7', [
         'Củng cố kiểm tra cập nhật (Z-01/Z-02/Z-08): hộp thoại web không còn đề xuất APK Android mà quay về trang phát hành; mọi URL từ phản hồi GitHub được kiểm tra trong danh sách cho phép trước khi mở; bản gốc tắt chuyển hướng HTTP và kiểm tra lại máy chủ phản hồi',
         'Vệ sinh văn bản phản hồi (Z-04/NEW-05): thẻ và ghi chú phát hành bị loại ký tự bidi/không rộng/điều khiển và cắt theo rune; phần thân phản hồi bị giới hạn kích thước',
@@ -160,6 +166,14 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.7.8',
+          [
+            '校验和显示真正可用（AA-01／AA-02／AA-04）：预期 SHA-256 改为从应用已获取的发布说明中解析，因此各平台（含网页）都能显示，且不再发出额外请求——「只访问一次 api.github.com」的承诺重新成立，因重定向／CSP 被拦截的独立 SHA256SUMS 请求已移除',
+            '「GitHub 镜像下载」新选项：当 GitHub 缓慢或被屏蔽时，更新对话框提供 gh.dpik.top 同一文件的镜像；镜像主机已加入白名单，仅在你点击时由浏览器打开，应用本身从不访问它',
+            '网页同路径判断真正修复（Z-12 后续）：比较改为区分大小写，与大小写敏感的内存存储一致，Foo 与 foo 不再被误判为同一文件',
+            '发布说明保留换行（AA-03）；更新 URL 白名单先解析「..」再用精确前缀（AA-05）；响应改为带大小上限的流式读取，1 MiB 上限真正约束内存（AA-06）；超过 64 字符的长片段重复也能识别（Z-10）；网页下载按钮成功后禁用，而非第二次点击静默失败（AA-08）',
+          ]),
       const _Entry(
           '2.7.7',
           [
@@ -335,6 +349,14 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '2.7.8',
+        [
+          'Checksum display now actually works (AA-01 / AA-02 / AA-04): the expected SHA-256 is read from the release notes the app already fetched, so it shows on every platform (web included) with no extra request - the "one GET to api.github.com" promise holds again, and the separate SHA256SUMS fetch that redirect/CSP rules blocked is gone',
+          'GitHub mirror download (new): if GitHub is slow or blocked, the update dialog offers a gh.dpik.top mirror of the same asset; the mirror host is allow-listed, opened only when you tap it and never contacted by the app itself',
+          'Web same-path guard truly fixed (Z-12 follow-up): the comparison is now case-sensitive, matching the case-sensitive in-memory store, so "Foo" and "foo" are no longer rejected as the same file',
+          'Release notes keep their line breaks (AA-03); the update URL allow-list resolves ".." and uses exact prefixes (AA-05); the response is read as a size-capped stream so the 1 MiB limit really bounds memory (AA-06); a long paste-repeat is detected beyond 64 characters (Z-10); the web download button disables after a successful download instead of silently failing on a second tap (AA-08)',
+        ]),
     const _Entry(
         '2.7.7',
         [

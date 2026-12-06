@@ -21,11 +21,16 @@ final Random _rng = Random.secure();
 
 /// v2.7.6 (audit Y-06): web paths are simple names inside the in-memory
 /// store, but normalise anyway so "./foo" and "foo" cannot both exist.
-/// v2.7.7 (Z-12): also strip trailing dots/spaces before comparing, matching
-/// the native side, so "note.txt" and "note.txt. " can't bypass the guard.
+/// v2.7.7 (Z-12): strip trailing dots/spaces before comparing, matching the
+/// native side, so "note.txt" and "note.txt. " can't bypass the guard.
+///
+/// v2.7.8 (audit Z-12 follow-up): the store is a case-SENSITIVE
+/// `Map<String, Uint8List>`, so the comparison must be case-sensitive too.
+/// Lower-casing here (as v2.7.7 still did, despite the release notes claiming
+/// otherwise) made "Foo" and "foo" collide and falsely reject a legitimate
+/// second file. Keep the trailing dot/space strip, drop the toLowerCase.
 bool samePath(String a, String b) {
-  String norm(String s) =>
-      p.normalize(s).replaceAll(RegExp(r'[. ]+$'), '').toLowerCase();
+  String norm(String s) => p.normalize(s).replaceAll(RegExp(r'[. ]+$'), '');
   return norm(a) == norm(b);
 }
 
