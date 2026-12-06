@@ -685,11 +685,13 @@ jobs:
           tag = os.environ['TAG']
           tok = os.environ['GH_TOKEN']
           repo = os.environ['GITHUB_REPOSITORY']
-          api = f"https://api.github.com/repos/{repo}/releases/tags/{tag}"
+          base = f"https://api.github.com/repos/{repo}"
           hdr = {'Authorization': f'Bearer {tok}',
                  'Accept': 'application/vnd.github+json'}
+          # GET works on the tags path; PATCH (edit) requires the numeric id.
           rel = json.load(urllib.request.urlopen(
-              urllib.request.Request(api, headers=hdr)))
+              urllib.request.Request(f"{base}/releases/tags/{tag}", headers=hdr)))
+          rid = rel['id']
           body = rel.get('body') or ''
           with open('SHA256SUMS.txt') as f:
               sums = f.read().strip()
@@ -699,7 +701,7 @@ jobs:
               block = '\n\n<!--SHA256SUMS\n' + sums + '\n-->\n'
               new_body = body + block
               patch = urllib.request.Request(
-                  api, method='PATCH',
+                  f"{base}/releases/{rid}", method='PATCH',
                   data=json.dumps({'body': new_body}).encode(),
                   headers={**hdr, 'Content-Type': 'application/json'})
               urllib.request.urlopen(patch)
