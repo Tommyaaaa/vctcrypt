@@ -103,10 +103,15 @@ class PasswordStrength extends StatelessWidget {
   /// "abcdefghij"x3 regressed from fair to strong (141 bits). Scan from any
   /// offset, allow units up to n/2, and also treat one dominant character
   /// (>=80% of the string) as a repeat.
+  ///
+  /// v2.7.7 (audit Z-10): the unit cap was 32, so a >32-char block repeated
+  /// 3+ times (e.g. a 40-char sentence pasted 3x) was not detected as a
+  /// repeat and scored as strong. Raise the cap to 64; it still bounds the
+  /// O(n^2) scan while covering realistic paste-repeat mistakes.
   static int? repeatedUnitLength(List<int> runes) {
     final n = runes.length;
     if (n < 3) return null;
-    for (var p = 1; p <= n ~/ 2 && p <= 32; p++) {
+    for (var p = 1; p <= n ~/ 2 && p <= 64; p++) {
       for (var start = 0; start + p * 3 <= n; start++) {
         var reps = 1;
         while (start + (reps + 1) * p <= n) {

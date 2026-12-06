@@ -1314,15 +1314,22 @@ Future<EncryptResult> encryptFile(
       if (outputOk != true) {
         // NEVER destroy the original unless the output is provably valid.
         // v2.7.6 (Y-18): only a definite verification failure (false)
-        // deletes the output; null means "could not read it back".
+        // deletes the output; null means "could not read it back" -> keep
+        // the output and report a distinct I/O error so the caller can tell
+        // "verification failed" from "disk read failed" (Z-09).
         if (outputOk == false) {
           try {
             vfs.deleteAt(outPath);
           } catch (_) {}
+          return EncryptResult(
+            success: false,
+            error: 'SHRED_VERIFY_FAILED',
+            outputPath: outPath,
+          );
         }
         return EncryptResult(
           success: false,
-          error: 'SHRED_VERIFY_FAILED',
+          error: 'VERIFY_IO_ERROR',
           outputPath: outPath,
         );
       }
@@ -1760,15 +1767,21 @@ Future<EncryptResult> encryptFileHybrid(
       final ok = await _verifyWrittenV3(outPath, cek, expected: fileData);
       if (ok != true) {
         // v2.7.6 (Y-18): delete only on a definite failure, not on an I/O
-        // error; the original is never shredded either way.
+        // error; the original is never shredded either way. Distinguish the
+        // two to the caller (Z-09).
         if (ok == false) {
           try {
             vfs.deleteAt(outPath);
           } catch (_) {}
+          return EncryptResult(
+            success: false,
+            error: 'SHRED_VERIFY_FAILED',
+            outputPath: outPath,
+          );
         }
         return EncryptResult(
           success: false,
-          error: 'SHRED_VERIFY_FAILED',
+          error: 'VERIFY_IO_ERROR',
           outputPath: outPath,
         );
       }
@@ -2224,7 +2237,50 @@ Future<DecryptResult> _decryptV4(
   return DecryptResult(success: false, error: 'WRONG_PASSWORD');
 }
 
+/// Pure V1 password verification (no decrypt) for [magicLen] (12 or 11).
+///
+/// Always runs both the current (600K) and legacy (10K) PBKDF2 iteration
+/// counts and ORs the constant-time results, exactly as [_decryptV1] used
+/// to inline. Returns false on any size/structure problem or a password
+/// miss. The V1 branch of [decryptFile] calls this for BOTH offsets before
+/// deciding which to decrypt, so a correct and a wrong password do the
+/// same PBKDF2 work — the old retry pattern ran a second full verify only
+/// on a miss, leaking correct-vs-wrong by ~2x (finding NEW-02).
+Future<bool> _verifyV1(Uint8List fileData, String password, int magicLen) async {
+  final minSize = magicLen + _saltSize + _nonceSize * 3 + _hmacSize + _tagSize;
+  if (fileData.length < minSize) return false;
+  var pos = magicLen;
+  final salt = fileData.sublist(pos, pos + _saltSize);
+  pos += _saltSize;
+  final n1 = fileData.sublist(pos, pos + _nonceSize);
+  pos += _nonceSize;
+  final n2 = fileData.sublist(pos, pos + _nonceSize);
+  pos += _nonceSize;
+  final n3 = fileData.sublist(pos, pos + _nonceSize);
+  pos += _nonceSize;
+  final storedHmac = fileData.sublist(pos, pos + _hmacSize);
+  pos += _hmacSize;
+  if (fileData.length - pos - _tagSize <= 0) return false;
+
+  final vk = await _pbkdf2('$password::V', salt, _pbkdf2VIters, 32);
+  final hb = BytesBuilder()
+    ..add(salt)
+    ..add(n1)
+    ..add(n2)
+    ..add(n3);
+  final computed = await _hmacSha256(vk, hb.toBytes());
+  final legacyVk =
+      await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
+  final legacyComputed = await _hmacSha256(legacyVk, hb.toBytes());
+  return _constantTimeEq(computed, storedHmac) ||
+      _constantTimeEq(legacyComputed, storedHmac);
+}
+
 /// Decrypt a V1 file (12-byte magic, or 11-byte buggy-old format).
+///
+/// When [preVerified] is true the caller has already confirmed the
+/// password against [magicLen] via [_verifyV1], so the PBKDF2 verify is
+/// skipped here. See the V1 branch in [decryptFile] for why (NEW-02).
 Future<DecryptResult> _decryptV1(
   Uint8List fileData,
   String filePath,
@@ -2232,6 +2288,7 @@ Future<DecryptResult> _decryptV1(
   int magicLen,
   ProgressCallback? onProgress, {
   String? outputPath,
+  bool preVerified = false,
 }) async {
   final minSize = magicLen + _saltSize + _nonceSize * 3 + _hmacSize + _tagSize;
   if (fileData.length < minSize) {
@@ -2247,7 +2304,8 @@ Future<DecryptResult> _decryptV1(
   pos += _nonceSize;
   final n3 = fileData.sublist(pos, pos + _nonceSize);
   pos += _nonceSize;
-  final storedHmac = fileData.sublist(pos, pos + _hmacSize);
+  // Skip the header HMAC: it is verified (against the derived key) inside
+  // _verifyV1, which reads its own copy at this same offset.
   pos += _hmacSize;
 
   final l3CtLen = fileData.length - pos - _tagSize;
@@ -2257,29 +2315,14 @@ Future<DecryptResult> _decryptV1(
   final l3Ct = fileData.sublist(pos, pos + l3CtLen);
   final t3 = fileData.sublist(pos + l3CtLen, pos + l3CtLen + _tagSize);
 
-  onProgress?.call('VERIFYING');
-
-  // v2.1.0 (P0 fix): verify at full iteration count, then fall back to
-  // the legacy 10k count so files written before 2.1.0 still open.
-  final vk = await _pbkdf2('$password::V', salt, _pbkdf2VIters, 32);
-  final hData = BytesBuilder()
-    ..add(salt)
-    ..add(n1)
-    ..add(n2)
-    ..add(n3);
-  final hb = hData.toBytes();
-  // v2.7.6 (audit Y-19): v2.7.5 fixed the two standalone verify helpers but
-  // missed this inline copy, so a V1 hit still stopped after 600K
-  // iterations while a miss cost 610K. Always run both derivations and OR
-  // the constant-time results.
-  final computed = await _hmacSha256(vk, hb);
-  final legacyVk =
-      await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
-  final legacyComputed = await _hmacSha256(legacyVk, hb);
-  final vkOk = _constantTimeEq(computed, storedHmac) ||
-      _constantTimeEq(legacyComputed, storedHmac);
-  if (!vkOk) {
-    return DecryptResult(success: false, error: 'WRONG_PASSWORD');
+  // v2.7.7 (finding NEW-02): the verify logic lives in [_verifyV1]; when
+  // the caller already verified both magicLen offsets (to keep hit/miss
+  // work equal), skip the redundant PBKDF2 round here.
+  if (!preVerified) {
+    onProgress?.call('VERIFYING');
+    if (!await _verifyV1(fileData, password, magicLen)) {
+      return DecryptResult(success: false, error: 'WRONG_PASSWORD');
+    }
   }
 
   onProgress?.call('VERIFIED');
@@ -2341,25 +2384,25 @@ Future<DecryptResult> decryptFile(
           outputPath: outputPath);
     }
 
-    if (format == fmtV1) {
-      final result = await _decryptV1(
-          fileData, filePath, password, 12, onProgress,
-          outputPath: outputPath);
-      // Edge case: old buggy file where salt[0] happened to be 0x00.
-      // The 12-byte magic check passes (false positive), but data is
-      // shifted - retry with the 11-byte offset.
-      if (!result.success && result.error == 'WRONG_PASSWORD') {
-        final result11 = await _decryptV1(
-            fileData, filePath, password, 11, onProgress,
-            outputPath: outputPath);
-        if (result11.success) return result11;
+    if (format == fmtV1 || format == fmtV1Old) {
+      // NEW-02: verify BOTH magicLen offsets before deciding. The old code
+      // tried 12 first and only retried 11 on a WRONG_PASSWORD miss, so a
+      // miss did ~2x the PBKDF2 work of a hit — a correct-vs-wrong timing
+      // leak on V1 (the only format with this retry). Running both verifies
+      // unconditionally makes hit and miss do identical work.
+      final ok12 = await _verifyV1(fileData, password, 12);
+      final ok11 = await _verifyV1(fileData, password, 11);
+      if (!ok12 && !ok11) {
+        return DecryptResult(success: false, error: 'WRONG_PASSWORD');
       }
-      return result;
+      final magicLen = ok12 ? 12 : 11;
+      return await _decryptV1(
+          fileData, filePath, password, magicLen, onProgress,
+          outputPath: outputPath, preVerified: true);
     }
 
-    // fmtV1Old: 11-byte buggy magic
-    return await _decryptV1(fileData, filePath, password, 11, onProgress,
-        outputPath: outputPath);
+    // Should be unreachable: every non-None format is handled above.
+    return DecryptResult(success: false, error: 'NOT_VCT');
   } catch (e) {
     return DecryptResult(success: false, error: e.toString());
   }

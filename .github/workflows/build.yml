@@ -529,6 +529,24 @@ jobs:
       - name: List artifacts
         run: find artifacts -type f | sort
 
+      - name: Generate SHA256SUMS.txt
+        run: |
+          # Hash every release asset into one checksum file. The in-app
+          # update check (update_checker._readChecksums) prefers a file
+          # whose name contains "sha256sums", so the expected checksum of
+          # the user's platform download can be shown in the update dialog
+          # (NEW-01).
+          shopt -s nullglob
+          mkdir -p release_assets
+          find artifacts -type f \( \
+            -name '*.apk' -o -name '*.zip' -o -name '*.dmg' -o \
+            -name '*.ipa' -o -name '*.AppImage' -o -name '*.sha256' -o \
+            -name '*.zsync' \) -exec cp {} release_assets/ \;
+          cd release_assets
+          sha256sum -- * > ../SHA256SUMS.txt
+          echo '--- SHA256SUMS.txt ---'
+          cat ../SHA256SUMS.txt
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -545,6 +563,19 @@ jobs:
             | iOS (unsigned) | VCTCrypt-iOS-unsigned.ipa |
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
+
+            ### What's New in v2.7.7
+            - 🛡️ **Update-check hardening (Z-01 / Z-02 / Z-08)**: the web dialog no longer offers an Android APK and falls back to the releases page; every URL taken from the GitHub response (page and download) is validated against an allow-list of scheme/host/repo path before opening; native builds disable HTTP redirects and re-check the response host, so a 3xx cannot hand the response to another host
+            - 🧹 **Response-text hygiene (Z-04 / NEW-05)**: release tag and notes are stripped of bidi / zero-width / control characters and truncated by runes (no surrogate-pair splitting), and the response body is size-capped before parsing
+            - 🔢 **Version comparison (Z-03)**: `isNewer` uses an anchored regex and orders pre-release suffixes, so strings like "release 9.9.9 build" no longer parse as newer
+            - 📡 **Distinct failure messages (Z-07)**: a failed update check reports whether it was an HTTP status, a network error, a parse error, an oversized response or an invalid URL, instead of one generic string
+            - ✅ **Verification error handling (Z-09)**: an I/O error during post-decrypt verification keeps the output (`VERIFY_IO_ERROR`); only a definite mismatch deletes it
+            - 🔤 **Vietnamese coverage gate (Z-06)**: a CI test asserts every English UI string has a Vietnamese translation, so an edited string can no longer silently fall back to English
+            - 🔑 **Name & path guards (Z-10 / Z-11 / Z-12)**: the strength estimator's repeated-unit cap was raised from 32 to 64; an empty key-file name falls back to "key" for compatibility instead of being rejected; web same-path comparison no longer lowercases, matching the case-sensitive store
+            - ⏱️ **V1 equal-work verification (NEW-02)**: a wrong V1 password now does the same PBKDF2 work as a correct one, closing a correct-vs-wrong timing side-channel (the only format with a magic-length retry)
+            - 📝 **Web name & memory hygiene (NEW-03 / NEW-04)**: web file names are stripped of bidi / zero-width / control characters (extension spoofing closed), and decrypted plaintext is zeroized in memory after a download
+            - #️⃣ **Checksum display (NEW-01)**: when the release publishes a SHA256SUMS file, the expected checksum of the offered download is shown so you can verify it; full Ed25519 signature pinning is not yet done
+            - 🧹 **Cleanup (Y-05 / Y-20)**: removed the dead `KEY_REQUIRED` error path (the wrong-password message already points to the Keys page) and clarified the cracking-time comment
 
             ### What's New in v2.7.6
             - 🇻🇳 **Vietnamese instead of Chữ Nôm**: the fifth UI language is now Tiếng Việt (quốc ngữ) across the whole app, the Privacy Policy and the Terms; the bundled TH-Feon font was removed, so builds are ~25 MB smaller and no font is downloaded at runtime
@@ -631,4 +662,5 @@ jobs:
             artifacts/*/*.AppImage
             artifacts/*/*.AppImage.zsync
             artifacts/*/*.AppImage.sha256
+            SHA256SUMS.txt
           fail_on_unmatched_files: false

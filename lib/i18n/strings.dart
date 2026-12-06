@@ -9,6 +9,8 @@
 /// never displayed. Vietnamese comes from the [_vi] lookup table keyed
 /// by the English string.
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 enum AppLanguage { english, chinese, french, german, vietnamese }
 
 extension AppLanguageX on AppLanguage {
@@ -88,7 +90,6 @@ class AppStrings {
     'The file does NOT match the expected checksum. It may be corrupted or tampered with.': 'Tệp KHÔNG khớp mã kiểm tra mong đợi. Có thể đã hỏng hoặc bị can thiệp.',
     'Saved to \$dir. Share the .vctpub file with anyone who should encrypt files to you.': 'Đã lưu vào \$dir. Hãy chia sẻ tệp .vctpub với những ai cần mã hóa tệp gửi cho bạn.',
     'Protects the .vctkey file only. Losing it loses every file encrypted to this key.': 'Chỉ bảo vệ tệp .vctkey. Mất nó là mất mọi tệp đã mã hóa cho khóa này.',
-    'This file needs the recipient private key (.vctkey) - it has no password channel.': 'Tệp này cần khóa riêng của người nhận (.vctkey) — nó không có kênh mật khẩu.',
     'This file has no password channel - only the recipient private key can open it.': 'Tệp này không có kênh mật khẩu — chỉ khóa riêng của người nhận mở được.',
     'The .VCT file is saved to the VCTCrypt folder - open the Files app to find it.': 'Tệp .VCT được lưu vào thư mục VCTCrypt — mở ứng dụng Tệp để tìm.',
     'No key files yet. Generate a pair or import existing .vctpub / .vctkey files.': 'Chưa có tệp khóa. Hãy tạo một cặp hoặc nhập tệp .vctpub / .vctkey có sẵn.',
@@ -182,6 +183,11 @@ class AppStrings {
     'Save unencrypted copy?': 'Lưu bản sao chưa mã hóa?',
     'Website address copied': 'Đã sao chép địa chỉ trang web',
     'Checking for updates…': 'Đang kiểm tra cập nhật…',
+    'Could not reach the update server. Check your connection and try again.': 'Không kết nối được máy chủ cập nhật. Kiểm tra kết nối rồi thử lại.',
+    'The update server returned an error. Try again later.': 'Máy chủ cập nhật báo lỗi. Thử lại sau.',
+    'Could not read the update information. Try again later.': 'Không đọc được thông tin cập nhật. Thử lại sau.',
+    'SHA-256 (verify after download)': 'SHA-256 (kiểm tra sau khi tải)',
+    'Could not read back the output file to verify it. The original file was NOT shredded - check your disk and try again.': 'Không đọc lại được tệp đầu ra để kiểm tra. Tệp gốc KHÔNG bị xóa — hãy kiểm tra ổ đĩa và thử lại.',
     'Confirm recipient key': 'Xác nhận khóa người nhận',
     'No recipient selected': 'Chưa chọn người nhận',
     'Not a valid VCT file.': 'Không phải tệp VCT hợp lệ.',
@@ -384,6 +390,31 @@ class AppStrings {
     return en;
   }
 
+  // ---- Test-only surface (audit Z-06) ----------------------------------
+  // The Vietnamese table is keyed by the English source string, so any
+  // English text edited without a matching _vi entry silently shows English
+  // in the Vietnamese UI. These accessors let the CI coverage test assert
+  // that every tr() English argument resolves, failing the build instead of
+  // letting the gap ship.
+
+  @visibleForTesting
+  static Map<String, String> get viTable => _vi;
+
+  @visibleForTesting
+  static List<(RegExp, List<String>, String)> get viTemplates => _viTemplates;
+
+  /// Whether [en] resolves to a Vietnamese translation: an exact key in
+  /// [_vi], or a match against one of the parameterised templates built
+  /// from the `$var` keys. Exposed for the coverage assertion.
+  @visibleForTesting
+  static bool viResolves(String en) {
+    if (_vi.containsKey(en)) return true;
+    for (final (re, _, __) in _viTemplates) {
+      if (re.hasMatch(en)) return true;
+    }
+    return false;
+  }
+
   /// v2.2.1: 5-way localized string helper
   /// [en] English, [zh] 中文, [fr] Français, [de] Deutsch,
   /// [legacyHannom] the retired Chữ Nôm string (kept only so the call
@@ -405,7 +436,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v2.7.6';
+  String get appVersion => 'v2.7.7';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -547,6 +578,10 @@ class AppStrings {
   /// v2.7.2 (audit N-01): the old text claimed eight digits survive
   /// "months"; at the generator's 10k guesses/s it is about 2.8 hours.
   /// The caller now computes the real figure from the bit estimate.
+  /// (Y-20) The "8 digits ≈ 2.8 h" figure here and the "40 bits ≈ 3.5
+  /// years" figure in the changelog are two independent reference points,
+  /// both at 10k guesses/s — they describe different password classes and
+  /// must not be conflated.
   String keyPwWeakAt(String bits, String time) => tr(
       'Weak: only about $bits bits - roughly $time at 10,000 guesses per second. Mix at least two character types.',
       '偏弱：仅约 $bits 位，按每秒 1 万次尝试约需 $time。请混用至少两类字符。',
@@ -1066,6 +1101,12 @@ class AppStrings {
       'Le chemin de sortie est identique au fichier d\'entrée. Choisissez un autre nom.',
       'Der Ausgabepfad ist derselbe wie die Eingabedatei. Wählen Sie einen anderen Namen.',
       '出路徑吧入集信同，請擇別名。');
+  String get errVerifyIo => tr(
+      'Could not read back the output file to verify it. The original file was NOT shredded - check your disk and try again.',
+      '无法读回输出文件进行校验，原文件未被擦除——请检查磁盘后重试。',
+      'Impossible de relire le fichier de sortie pour le vérifier. Le fichier original n\'a PAS été effacé — vérifiez votre disque et réessayez.',
+      'Ausgabedatei konnte zur Prüfung nicht zurückgelesen werden. Die Originaldatei wurde NICHT gelöscht – Festplatte prüfen und erneut versuchen.',
+      '空得反讀出集信以核之。原集信未被除——檢磁盤再試。');
 
   // ---- Key / hybrid errors (v1.6.0) ----
   String get errBadKeyFile => tr(
@@ -1086,12 +1127,6 @@ class AppStrings {
       'Paramètres de clé non pris en charge.',
       'Nicht unterstützte Schlüsselparameter.',
       '鎖參數不受扶助。');
-  String get errKeyRequired => tr(
-      'This file needs the recipient private key (.vctkey) - it has no password channel.',
-      '此文件需要收件人私钥（.vctkey）才能解开——它没有密码通道。',
-      'Ce fichier nécessite la clé privée du destinataire (.vctkey) — il n\'a pas de canal mot de passe.',
-      'Diese Datei benötigt den privaten Empfängerschlüssel (.vctkey) – sie hat keinen Passwortkanal.',
-      '集信尼需𠊛認鎖私（.vctkey）——它空固密口通道。');
   String get errWrongKey => tr(
       'This private key does not match the file.',
       '此私钥与文件不匹配。',
@@ -1182,6 +1217,30 @@ class AppStrings {
       'Ne s\'exécute que sur votre demande. Contacte api.github.com une fois ; rien n\'est téléchargé ni installé automatiquement.',
       'Läuft nur auf Ihren Klick. Kontaktiert api.github.com einmal; nichts wird automatisch geladen oder installiert.',
       'Chỉ chạy khi bạn bấm. Liên hệ api.github.com một lần; không tự tải hay cài đặt gì.');
+  String get updateFailNetwork => tr(
+      'Could not reach the update server. Check your connection and try again.',
+      '无法连接更新服务器，请检查网络后重试。',
+      'Impossible de joindre le serveur de mise à jour. Vérifiez votre connexion.',
+      'Updateserver nicht erreichbar. Verbindung prüfen und erneut versuchen.',
+      'Không kết nối được máy chủ cập nhật. Kiểm tra kết nối rồi thử lại.');
+  String get updateFailHttp => tr(
+      'The update server returned an error. Try again later.',
+      '更新服务器返回错误，请稍后再试。',
+      'Le serveur de mise à jour a renvoyé une erreur. Réessayez plus tard.',
+      'Der Updateserver hat einen Fehler gemeldet. Später erneut versuchen.',
+      'Máy chủ cập nhật báo lỗi. Thử lại sau.');
+  String get updateFailParse => tr(
+      'Could not read the update information. Try again later.',
+      '无法读取更新信息，请稍后再试。',
+      'Impossible de lire les informations de mise à jour. Réessayez plus tard.',
+      'Update-Informationen konnten nicht gelesen werden. Später erneut versuchen.',
+      'Không đọc được thông tin cập nhật. Thử lại sau.');
+  String get updateSha256Label => tr(
+      'SHA-256 (verify after download)',
+      'SHA-256（下载后请校验）',
+      'SHA-256 (vérifiez après le téléchargement)',
+      'SHA-256 (nach dem Download prüfen)',
+      'SHA-256 (kiểm tra sau khi tải)');
 
   // ---- About screen (v2.0.0) ----
   String get aboutTitle => tr('About', '关于', 'À propos', 'Über', '介紹');
@@ -1556,6 +1615,8 @@ class AppStrings {
         return errDecoyFileEmpty;
       case 'SHRED_VERIFY_FAILED':
         return errShredVerify;
+      case 'VERIFY_IO_ERROR':
+        return errVerifyIo;
       case 'OUTPUT_SAME_AS_INPUT':
         return errOutputSame;
       case 'BAD_KEY_FILE':
@@ -1566,8 +1627,6 @@ class AppStrings {
         return errUnsupportedKeyParams;
       case 'WEAK_KEY_PASSWORD':
         return errPwShort;
-      case 'KEY_REQUIRED':
-        return errKeyRequired;
       case 'WRONG_KEY':
         return errWrongKey;
       case 'KEY_NOT_APPLICABLE':

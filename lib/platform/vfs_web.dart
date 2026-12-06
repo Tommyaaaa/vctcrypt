@@ -21,8 +21,13 @@ final Random _rng = Random.secure();
 
 /// v2.7.6 (audit Y-06): web paths are simple names inside the in-memory
 /// store, but normalise anyway so "./foo" and "foo" cannot both exist.
-bool samePath(String a, String b) =>
-    p.normalize(a).toLowerCase() == p.normalize(b).toLowerCase();
+/// v2.7.7 (Z-12): also strip trailing dots/spaces before comparing, matching
+/// the native side, so "note.txt" and "note.txt. " can't bypass the guard.
+bool samePath(String a, String b) {
+  String norm(String s) =>
+      p.normalize(s).replaceAll(RegExp(r'[. ]+$'), '').toLowerCase();
+  return norm(a) == norm(b);
+}
 
 /// v2.7.2 (audit A-S-12): a failed localStorage write is no longer
 /// swallowed. The UI checks this after generating a key so it can offer a
@@ -110,6 +115,16 @@ Future<void> shredAt(String path, {bool quick = false}) async {
 }
 
 void deleteAt(String path) {
+  // Best-effort zeroisation: overwrite the bytes before dropping the
+  // reference so decrypted plaintext does not linger in the JS heap until
+  // the next GC (NEW-04). This cannot force collection, but it narrows the
+  // window and mirrors the native side's intent.
+  final b = _store[path];
+  if (b != null) {
+    try {
+      b.fillRange(0, b.length, 0);
+    } catch (_) {}
+  }
   _store.remove(path);
   if (path.startsWith('$_keysDir/')) {
     try {
@@ -164,7 +179,16 @@ Future<String?> importDroppedFile(String path, String name) async {
 }
 
 String _safeName(String raw) {
-  var name = raw.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  // v2.7.7 (NEW-03): strip bidi overrides, zero-width and control bytes
+  // before the name reaches the UI or the <a download> attribute, so a file
+  // like "photo\u202Egpj.exe" cannot spoof its displayed extension — the
+  // same class X-02 fixed for decrypted output names and Z-04 for release
+  // notes.
+  var name = raw
+      .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
+      .replaceAll(RegExp(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '')
+      .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
+      .trim();
   name = name.replaceAll(RegExp(r'[. ]+$'), '');
   if (name.isEmpty) name = 'file';
   return name;
@@ -214,7 +238,18 @@ String tempPath(String prefix) {
 Future<bool> downloadFile(String path, {String? name}) async {
   final bytes = _store[path];
   if (bytes == null) return false;
+  // downloadBytes copies the bytes into a Blob, so it is safe to drop the
+  // store reference afterwards.
   downloadBytes(name ?? p.basename(path), bytes);
+  // Best-effort: once the user has downloaded a decrypted output, clear it
+  // from memory. Persisted key files (.vctpub/.vctkey) are kept — they are
+  // the user's key store (NEW-04).
+  if (!path.startsWith('$_keysDir/')) {
+    try {
+      bytes.fillRange(0, bytes.length, 0);
+    } catch (_) {}
+    _store.remove(path);
+  }
   return true;
 }
 

@@ -104,7 +104,10 @@ Future<void> showFileInfoDialog(
                   '${info.modified.year}-${_two(info.modified.month)}-${_two(info.modified.day)} '
                   '${_two(info.modified.hour)}:${_two(info.modified.minute)}',
             ),
-            if (info.isValid && (info.isV2 || info.isV4)) ...[
+            // v2.7.7 (Y-17): the note text names V2, V3 and V4, so show it
+            // for all three — a V3 file hides which unlock channel (password
+            // / KEM) is present just as V2/V4 hide decoy/duress.
+            if (info.isValid && (info.isV2 || info.isV3 || info.isV4)) ...[
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,

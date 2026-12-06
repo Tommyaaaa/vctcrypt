@@ -571,10 +571,24 @@ class _UpdateTileState extends State<_UpdateTile> {
                 if (info.body.trim().isNotEmpty) ...[
                   const SizedBox(height: 12),
                   Text(
-                    info.body.length > 1200
-                        ? '${info.body.substring(0, 1200)}…'
-                        : info.body,
+                    info.body,
                     style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                ],
+                if ((info.assetUrl ?? info.pageUrl).isNotEmpty &&
+                    (info.sha256 ?? '').isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    s.updateSha256Label,
+                    style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  SelectableText(
+                    info.sha256!,
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                          fontFamily: 'monospace',
+                        ),
                   ),
                 ],
               ],
@@ -595,6 +609,21 @@ class _UpdateTileState extends State<_UpdateTile> {
       );
       if (go == true) {
         await UpdateChecker.open(info.assetUrl ?? info.pageUrl);
+      }
+    } on UpdateCheckException catch (e) {
+      if (!mounted) return;
+      switch (e.failure) {
+        case UpdateFailure.network:
+          _info(s.updateFailNetwork);
+          break;
+        case UpdateFailure.http:
+          _info(s.updateFailHttp);
+          break;
+        case UpdateFailure.parse:
+        case UpdateFailure.tooLarge:
+        case UpdateFailure.invalidResponse:
+          _info(s.updateFailParse);
+          break;
       }
     } catch (_) {
       if (mounted) _info(s.updateFailed);

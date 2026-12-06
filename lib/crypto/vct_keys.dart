@@ -119,9 +119,10 @@ class VctPublicKey {
       throw const KeyFileException(errUnsupportedKeyParams);
     }
     final nameLen = data[_magicLen + 2] | (data[_magicLen + 3] << 8);
-    // v2.7.6 (audit Y-04): this is what X-19 originally reported - the
-    // container parser accepted up to 64 KB of display name.
-    if (nameLen == 0 || nameLen > _maxName) {
+    // v2.7.6 (audit Y-04): cap the display name; v2.7.7 (Z-11): a legacy
+    // empty name (nameLen == 0, pre-v2.6 files) must NOT be rejected as a
+    // corrupt container — _safeKeyName replaces an empty result with 'key'.
+    if (nameLen > _maxName) {
       throw const KeyFileException(errBadKeyFile);
     }
     final nameEnd = _magicLen + 4 + nameLen;
@@ -246,8 +247,10 @@ class VctPrivateKey {
       Uint8List data, String password) async {
     final kpar = _checkContainerHeader(data, keyTypePrivate);
     final nameLen = data[_magicLen + 2] | (data[_magicLen + 3] << 8);
-    // v2.7.6 (audit Y-04): same cap as the public container.
-    if (nameLen == 0 || nameLen > _maxName) {
+    // v2.7.6 (audit Y-04): cap the display name; v2.7.7 (Z-11): accept a
+    // legacy empty name so old .vctkey files keep opening (_safeKeyName
+    // falls back to 'key').
+    if (nameLen > _maxName) {
       throw const KeyFileException(errBadKeyFile);
     }
     final bodyStart = _magicLen + 4 + nameLen;

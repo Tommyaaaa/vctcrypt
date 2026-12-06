@@ -106,6 +106,14 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('2.7.7', [
+        'Củng cố kiểm tra cập nhật (Z-01/Z-02/Z-08): hộp thoại web không còn đề xuất APK Android mà quay về trang phát hành; mọi URL từ phản hồi GitHub được kiểm tra trong danh sách cho phép trước khi mở; bản gốc tắt chuyển hướng HTTP và kiểm tra lại máy chủ phản hồi',
+        'Vệ sinh văn bản phản hồi (Z-04/NEW-05): thẻ và ghi chú phát hành bị loại ký tự bidi/không rộng/điều khiển và cắt theo rune; phần thân phản hồi bị giới hạn kích thước',
+        'So sánh phiên bản (Z-03) dùng regex neo có thứ tự tiền phát hành; lỗi kiểm tra cập nhật (Z-07) giờ báo rõ là HTTP, mạng, phân tích, kích thước hay URL; lỗi I/O khi xác minh (Z-09) giữ lại kết quả, chỉ sai khác chắc chắn mới xóa',
+        'Cổng phủ tiếng Việt (Z-06): kiểm thử CI khẳng định mọi chuỗi tiếng Anh đều có bản dịch tiếng Việt',
+        'Bảo vệ tên & đường dẫn (Z-10/Z-11/Z-12): giới hạn đơn vị lặp nâng lên 64; tên khóa trống dùng "key"; so sánh cùng đường dẫn trên web phân biệt hoa thường',
+        'Xác minh V1 cùng khối lượng (NEW-02): mật khẩu V1 sai giờ thực hiện cùng số PBKDF2 với mật khẩu đúng, đóng kênh phụ thời gian; web loại ký tự bidi/không rộng/điều khiển khỏi tên tệp (NEW-03) và xóa bản rõ sau tải xuống (NEW-04); hiển thị SHA-256 dự kiến khi phát hành có tệp kiểm tra (NEW-01)',
+      ]),
       const _Entry('2.7.6', [
         'Kiểm tra cập nhật trong ứng dụng: chỉ chạy khi bạn bấm, gọi một lần api.github.com, không tải hay cài đặt tự động',
         'Bỏ Hán Nôm, chuyển sang Tiếng Việt (quốc ngữ); xóa font TH-Feon đi kèm (~25 MB mỗi bản dựng)',
@@ -152,6 +160,16 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.7.7',
+          [
+            '加固更新检查（审计 Z-01／Z-02／Z-08）：网页对话框不再提供 Android APK 而回退到发布页；来自 GitHub 响应的每个 URL 都先经白名单校验再打开；原生构建禁用 HTTP 重定向并复查响应主机',
+            '响应文本卫生（Z-04／NEW-05）：发布标签与说明清除 bidi／零宽／控制字符并按码位截断，响应体大小受限',
+            '版本比较（Z-03）改用带预发布排序的锚定正则；更新检查失败（Z-07）现在区分 HTTP、网络、解析、大小或 URL 错误；校验 I/O 错误（Z-09）保留输出，只有确定不匹配才删除',
+            '越南语覆盖门禁（Z-06）：CI 测试断言每个英文字符串都有越南语翻译',
+            '名称与路径防护（Z-10／Z-11／Z-12）：重复单位上限提至 64；空密钥名回退为 "key"；网页同路径比较区分大小写',
+            'V1 等量校验（NEW-02）：V1 错误密码现在与正确密码执行相同的 PBKDF2 计算，封堵时间侧信道；网页文件名清除 bidi／零宽／控制字符（NEW-03）、下载后清零解密明文（NEW-04），并在发布提供校验文件时显示预期的 SHA-256（NEW-01）',
+          ]),
       const _Entry(
           '2.7.6',
           [
@@ -226,7 +244,7 @@ List<_Entry> _entries(AppStrings s) {
       const _Entry(
           '2.3.1',
           [
-            '汉喃文界面与汉喃文政策条款改写为真正的 𡨸喃（Chữ Nôm）：遵循越南语语法与词序，由免费翻译 API 生成，不再是逐字的越南语直译中文',
+            '汉喃文界面与汉喃文政策条款改写为真正的汉喃（Chữ Nôm）：遵循越南语语法与词序，由免费翻译 API 生成，不再是逐字的越南语直译中文',
             '隐私政策、使用条款的汉喃文版本全部重译',
             '包含 v2.3.0 的哈希校验工具与五种语言政策条款',
           ],
@@ -241,8 +259,8 @@ List<_Entry> _entries(AppStrings s) {
       const _Entry(
           '2.2.5',
           [
-            '汉喃文界面重写为真正的 𡨸喃（Chữ Nôm）：遵循越南语语法与词序（đã / không / của …），不再是繁体中文',
-            '语言选择改为纵向列表，语言名称（𡨸喃等）完整横排显示，不再挤在一排',
+            '汉喃文界面重写为真正的汉喃（Chữ Nôm）：遵循越南语语法与词序（đã / không / của …），不再是繁体中文',
+            '语言选择改为纵向列表，语言名称（汉喃等）完整横排显示，不再挤在一排',
             '旧版本文件（1.x / 2.0.x / 2.1.0 / 2.2.1）完整兼容',
           ],
           major: true),
@@ -318,6 +336,16 @@ List<_Entry> _entries(AppStrings s) {
   }
   return [
     const _Entry(
+        '2.7.7',
+        [
+          'Update-check hardening (audit Z-01 / Z-02 / Z-08): the web dialog no longer offers an Android APK and falls back to the releases page; every URL from the GitHub response is validated against an allow-list before opening; native builds disable HTTP redirects and re-check the response host',
+          'Response-text hygiene (Z-04 / NEW-05): the release tag and notes are stripped of bidi / zero-width / control characters and truncated by runes, and the response body is size-capped',
+          'Version comparison (Z-03) uses an anchored regex with pre-release ordering; a failed update check (Z-07) now reports whether it was an HTTP, network, parse, size or URL error; a verification I/O error (Z-09) keeps the output - only a definite mismatch deletes it',
+          'Vietnamese coverage gate (Z-06): a CI test asserts every English UI string has a Vietnamese translation, so an edited string can no longer silently fall back to English',
+          'Name & path guards (Z-10 / Z-11 / Z-12): the strength estimator\'s repeated-unit cap is raised from 32 to 64; an empty key-file name falls back to "key" instead of being rejected; web same-path comparison is case-sensitive again',
+          'V1 equal-work verification (NEW-02): a wrong V1 password now does the same PBKDF2 work as a correct one, closing a correct-vs-wrong timing side-channel; web file names are stripped of bidi / zero-width / control characters (NEW-03) and decrypted plaintext is zeroized after download (NEW-04); the offered download shows its expected SHA-256 (NEW-01) when the release publishes a checksum file',
+        ]),
+    const _Entry(
         '2.7.6',
         [
           'In-app update check: runs only when you tap it, reads the latest tag from api.github.com, and sends no identifiers; nothing is downloaded or installed automatically',
@@ -391,7 +419,7 @@ List<_Entry> _entries(AppStrings s) {
     const _Entry(
         '2.3.1',
         [
-          'The Han-Nom (𡨸喃) UI and the Han-Nom Policies & Terms were rewritten as genuine Chữ Nôm - Vietnamese grammar and word order, produced through a free translation API rather than a word-for-word Chinese rendering',
+          'The Han-Nom (汉喃) UI and the Han-Nom Policies & Terms were rewritten as genuine Chữ Nôm - Vietnamese grammar and word order, produced through a free translation API rather than a word-for-word Chinese rendering',
           'Privacy Policy and Terms of Use fully re-translated into Han-Nom',
           'Includes the v2.3.0 checksum tool and the five-language policies',
         ],
@@ -406,8 +434,8 @@ List<_Entry> _entries(AppStrings s) {
     const _Entry(
         '2.2.5',
         [
-          'Han-Nom UI rewritten as genuine 𡨸喃 (Chữ Nôm): Vietnamese grammar and word order (đã / không / của …), not Traditional Chinese',
-          'Language picker is now a vertical list - every language name, 𡨸喃 included, reads in full horizontally',
+          'Han-Nom UI rewritten as genuine 汉喃 (Chữ Nôm): Vietnamese grammar and word order (đã / không / của …), not Traditional Chinese',
+          'Language picker is now a vertical list - every language name, 汉喃 included, reads in full horizontally',
           'Files from all older versions (1.x / 2.0.x / 2.1.0 / 2.2.1) remain fully supported',
         ],
         major: true),
