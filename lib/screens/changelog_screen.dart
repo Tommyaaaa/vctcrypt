@@ -106,6 +106,14 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('2.7.10', [
+        'Chặn sửa tệp không cần khóa (AD-01): tệp V4 mới ràng buộc độ dài và toàn bộ byte của phân vùng mồi vào xác thực của phân vùng thật, nên cắt/thêm phần đuôi hoặc sửa một byte mồi cũng làm mật khẩu thật thất bại; tệp cũ vẫn mở bình thường',
+        'Khóa hoảng loạn thực sự khóa (AD-02): tự khóa/khóa hoảng loạn nay xóa cả thẻ kết quả, đường dẫn đầu ra, tên gốc và bản rõ trong bộ nhớ web',
+        'Tệp hỏng không còn lộ văn bản ngoại lệ (AD-06/AD-10): trường độ dài sai bị báo CORRUPT; V3 yêu cầu phần thân kết thúc đúng cuối tệp',
+        'Tên tệp khóa được làm sạch (AD-05): loại ký tự bidi/không rộng/điều khiển và cắt theo byte UTF-8',
+        'Bộ nhớ web có giới hạn (AD-04): mỗi tệp chọn tối đa 64 MB, kho tối đa 128 MB, bản sao được giải phóng khi đóng màn hình',
+        'Android tắt sao lưu và chặn chụp màn hình (AD-07): allowBackup=false + FLAG_SECURE',
+      ]),
       const _Entry('2.7.9', [
         'Nêu rõ ranh giới tin cậy của bản tải cập nhật (AB-01): chính sách quyền riêng tư nay nêu gương bên thứ ba tùy chọn (gh.dpik.top) bằng cả năm ngôn ngữ, gợi ý nhắc kiểm tra SHA-256, và nút gương chỉ hiện khi có mã kiểm tra',
         'Kiểm tra cập nhật không còn bị treo bởi phản hồi chậm (AB-03): toàn bộ quá trình đọc nay có một hạn chót tổng, không chỉ khoảng cách giữa các mẩu',
@@ -172,6 +180,16 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.7.10',
+          [
+            '无密钥也无法破坏可否认性（AD-01）：新的 V4 文件把伪装分区的精确长度与全部字节绑定进真实分区的认证，裁剪/追加尾部或改动任一伪装字节都会让真实密码同样失败；旧文件仍可正常打开',
+            '紧急锁定真正锁住（AD-02）：自动锁定/紧急锁定现在会清空结果卡、输出路径、原文件名，并擦除网页端内存中的明文',
+            '畸形容器不再回显异常文本（AD-06／AD-10）：越界长度字段一律报 CORRUPT；V3 要求正文恰好结束于文件末尾，拒绝尾部隐藏字节',
+            '密钥文件名消毒（AD-05）：清除 bidi／零宽／控制字符，并按 UTF-8 字节截断',
+            '网页内存有上限（AD-04）：单个文件 64 MB、内存仓库 128 MB，关闭屏幕时释放临时副本',
+            'Android 禁用备份并防截屏（AD-07）：allowBackup=false + FLAG_SECURE',
+          ]),
       const _Entry(
           '2.7.9',
           [
@@ -363,6 +381,16 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '2.7.10',
+        [
+          'Deniability can no longer be broken without a key (AD-01): new V4 files commit the decoy slot\'s exact length and bytes into the real partition\'s authentication, so trimming/appending the file or flipping any decoy byte makes the real password fail too; older files still open unchanged',
+          'Panic lock really locks (AD-02): auto-lock / panic lock now clears the result card, output path and original name, and wipes the in-memory web plaintext',
+          'Malformed containers stay quiet (AD-06 / AD-10): out-of-range length fields are reported as CORRUPT instead of raw exception text, and V3 requires the body to end exactly at EOF',
+          'Key file names sanitised (AD-05): bidi / zero-width / control characters are stripped and truncation happens on a UTF-8 byte boundary',
+          'Web memory is bounded (AD-04): one picked file is capped at 64 MB, the store at 128 MB, and temporary copies are released when the screen closes',
+          'Android backup & screenshots (AD-07): allowBackup=false plus FLAG_SECURE',
+        ]),
     const _Entry(
         '2.7.9',
         [

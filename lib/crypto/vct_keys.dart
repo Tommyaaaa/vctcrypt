@@ -322,10 +322,15 @@ int sniffKeyType(Uint8List data) {
 Future<String> keysDirectory() => vfs.keysDirectory();
 
 /// Unique path for a new key file: name.vctpub, name (1).vctpub, ...
+///
+/// v2.7.10 (audit AD-05): this used to sanitise only `[\\/:*?"<>|]` and
+/// truncate by UTF-16 code units, so bidi/zero-width characters reached the
+/// file name and an emoji could be cut into a lone surrogate. Reuse
+/// [_safeKeyName], which strips those characters and truncates on a UTF-8
+/// byte boundary.
 Future<String> uniqueKeyPath(String dir, String name, String ext) async {
-  var safe = name.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+  var safe = _safeKeyName(name).replaceAll(RegExp(r'[:*?"<>|]'), '_');
   if (safe.isEmpty) safe = 'key';
-  if (safe.length > 60) safe = safe.substring(0, 60);
   var candidate = p.join(dir, '$safe$ext');
   var i = 1;
   while (vfs.existsAt(candidate)) {

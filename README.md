@@ -14,6 +14,7 @@ Triple AES-256-GCM file encryption with a modern Flutter (Material Design 3) UI 
 - **v2.7.7 security hardening**: release version comparison uses an anchored regex with pre-release ordering; a CI gate asserts every English string has a Vietnamese translation (no silent English fallback); a V1 wrong password now does equal PBKDF2 work to a correct one; web file names strip bidi/zero-width/control characters and decrypted plaintext is zeroized after download
 - **v2.7.8 follow-ups**: the web same-path check is now genuinely case-sensitive (matching the case-sensitive in-memory store); release notes keep their line breaks; the update URL allow-list resolves `..` before matching; the update response is read as a size-capped stream
 - **v2.7.9 follow-ups**: the privacy policy discloses the optional third-party mirror (gh.dpik.top) in all five languages and the mirror button only appears when a SHA-256 is shown; the update check uses one overall deadline so a slow response cannot hang it; the mirror URL allow-list requires an exact prefix and rejects `..`; CI re-embeds checksums when they change (no stale hashes); the update dialog strips raw Markdown tables/headings; tests now cover the checksum parser, mirror allow-list and case-sensitive path check
+- **v2.7.10 attacker-perspective fixes**: new V4 files commit the decoy slot's exact length and bytes into the real partition's authentication, so a keyless trim/append (or any decoy byte flip) can no longer leave the real payload readable while breaking the decoy (AD-01); panic lock / auto-lock clears the result card, output path and web plaintext on Encrypt and Decrypt (AD-02); malformed length fields are reported as CORRUPT instead of leaking raw exception text (AD-06); V3 rejects trailing bytes after the tag (AD-10); generated key names are sanitised and cut on a UTF-8 boundary (AD-05); the web store is capped at 64 MB per file / 128 MB total (AD-04); Android sets `allowBackup=false` and `FLAG_SECURE` (AD-07); the workflow runs read-only except the release job (AD-03)
 - **Verification-key hardening** (v2.1.0): the password verification key now uses the same 600K PBKDF2 iterations as the encryption keys, so offline password guessing is no easier than attacking the files themselves; files written by older versions remain fully compatible via automatic legacy fallback
 - **Faster crypto on mobile** (v2.1.0): platform-native acceleration — Android gets native PBKDF2 and AES-GCM, iOS/macOS get native AES-GCM, desktop moves crypto off the UI thread. Same algorithms, same output
 - **Triple AES-256-GCM** (`VCT-Crypt`): three independent key layers, PBKDF2-SHA256 with 600,000 iterations
@@ -48,7 +49,7 @@ Triple AES-256-GCM file encryption with a modern Flutter (Material Design 3) UI 
 
 The V1 and V2 formats are fully interoperable: VCTCrypt decrypts both. Since v2.5.0 every file is written as **V4**; V3 is produced only when you encrypt to a recipient key and is opened with the recipient private key (and optionally the password).
 
-The **runtime performs no background network requests**. The only request is the optional *Check for updates* action (v2.7.6), which you trigger yourself and which contacts `https://api.github.com`; the web CSP allows only `'self'`, `blob:` and that host. The old translation tooling that contacted MyMemory / Google was removed in v2.7.6.
+The **runtime performs no background network requests**. The only request is the optional *Check for updates* action (v2.7.6), which you trigger yourself and which contacts `https://api.github.com`; the web build's CSP allows only `'self'`, `blob:` and that host. Those security headers ship in [`web/_headers`](web/_headers), which the official Cloudflare Pages deployment honours; a static host that ignores that file (e.g. plain GitHub Pages) will not apply them, so deploy behind a host/CDN that does. The old translation tooling that contacted MyMemory / Google was removed in v2.7.6.
 
 ## Testing
 
@@ -62,6 +63,7 @@ flutter test          # KAT + key containers + V1/V3 roundtrips + H1/H2 security
 
 - **V3 header flags** are stored in plaintext, and the Settings screen shows whether duress/decoy features are in use. This only matters if an adversary has physical access to your unlocked device; the ciphertext itself is unaffected.
 - **Decoy of a very small file**: H2 makes the filler partition match the *real* partition, but if a decoy *is* configured and is much smaller than the real file, the length difference can still hint at it. Encrypt a decoy of similar size if that matters to you.
+- **Plaintext length is visible (AD-09)**: the real ciphertext length (`realCtLen`) is stored in the header and shown by the file inspector, so the exact size of the real payload is not hidden. The ±20 % filler jitter in H2 only hides *whether* a decoy exists. If you need to hide the size, pad the input before encrypting; this is an explicit design trade-off, not a bug.
 
 ## Building
 

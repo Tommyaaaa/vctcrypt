@@ -181,9 +181,16 @@ const _v4LayoutVerLegacy = 0x01;
 const _v4SlotReal = 0x01;
 const _v4SlotDecoy = 0x02;
 
-/// Reserved flags byte. It carries no configuration (always 0) but IS
-/// authenticated, so a profile can grow later without a format change.
-const _v4Flags = 0x00;
+/// Reserved flags byte. It carries no configuration but IS authenticated,
+/// so a profile can grow later without a format change.
+///
+/// v2.7.10 (audit AD-01): bit0 now means "the decoy slot is committed".
+/// New files set it; the real partition's AAD then also covers the decoy
+/// partition's exact length and bytes, so trimming/appending the tail or
+/// flipping any decoy byte breaks the real partition too. Files written
+/// before 2.7.10 have this bit clear and keep their original AAD.
+const _v4FlagTailBound = 0x01;
+const _v4Flags = _v4FlagTailBound;
 
 // ---- Format codes ----
 const fmtNone = 0;
@@ -334,10 +341,14 @@ List<int> _buildV4Aad({
   required List<int> n3,
   required int ctLen,
   int layoutVer = _v4LayoutVerLegacy,
-  int flags = _v4Flags,
+  // Legacy layout 0x01 files always wrote a 0x00 flags byte into the AAD,
+  // so the default must stay 0 here; new files pass [_v4Flags] explicitly.
+  int flags = 0,
   int slot = 0,
   List<int>? duressSalt,
   List<int>? duressHmac,
+  int decoyCtLen = 0,
+  List<int>? tailCommit,
 }) {
   final b = BytesBuilder();
   b.add(utf8.encode(_magicV4));
@@ -356,6 +367,20 @@ List<int> _buildV4Aad({
     b.addByte(slot);
     b.add(duressSalt ?? const <int>[]);
     b.add(duressHmac ?? const <int>[]);
+  }
+  // v2.7.10 (AD-01): authenticated tail binding. [decoyCtLen] is the exact
+  // decoy ciphertext length; [tailCommit] is a SHA-256 over the whole decoy
+  // slot (header + ciphertext + tag) and is supplied for the REAL partition
+  // only - the decoy cannot commit to its own tag. Either one changing makes
+  // the real GCM tag fail, so a keyless edit of the tail can no longer leave
+  // the real payload readable while breaking the decoy.
+  if (layoutVer >= _v4LayoutVer && (flags & _v4FlagTailBound) != 0) {
+    var d = decoyCtLen;
+    for (var i = 0; i < 8; i++) {
+      b.addByte(d & 0xFF);
+      d = d ~/ 256;
+    }
+    if (tailCommit != null) b.add(tailCommit);
   }
   return b.takeBytes();
 }
@@ -538,7 +563,7 @@ VctFileInfo inspectVctFile(String path) {
       format: format,
       fileSize: size,
       modified: modified,
-      realCtLen: ctLen,
+      realCtLen: ctLen > 0 ? ctLen : null,
       headerLen: _v3HeaderLen,
     );
   }
@@ -556,7 +581,9 @@ VctFileInfo inspectVctFile(String path) {
       format: format,
       fileSize: size,
       modified: modified,
-      realCtLen: _readU64LE(head, _v4RealCtLenOff),
+      realCtLen: _readU64LE(head, _v4RealCtLenOff) > 0
+          ? _readU64LE(head, _v4RealCtLenOff)
+          : null,
       headerLen: _v4HeaderLen,
     );
   }
@@ -570,7 +597,7 @@ VctFileInfo inspectVctFile(String path) {
         format: format,
         fileSize: size,
         modified: modified,
-        realCtLen: ctLen,
+        realCtLen: ctLen > 0 ? ctLen : null,
         headerLen: _v2HeaderLen,
       );
     }
@@ -821,6 +848,8 @@ Future<_Partition> _encryptPartitionV4(
   required int slot,
   required List<int> duressSalt,
   required List<int> duressHmac,
+  int decoyCtLen = 0,
+  List<int>? tailCommit,
 }) async {
   onProgress?.call('DERIVING');
 
@@ -843,6 +872,8 @@ Future<_Partition> _encryptPartitionV4(
     slot: slot,
     duressSalt: duressSalt,
     duressHmac: duressHmac,
+    decoyCtLen: decoyCtLen,
+    tailCommit: tailCommit,
   );
 
   final keys = await _deriveKeysV4(password, salt);
@@ -877,6 +908,26 @@ Future<_Partition> _encryptPartitionV4(
     ct: l3.cipherText,
     tag: l3.tag,
   );
+}
+
+/// v2.7.10 (AD-01): SHA-256 over the entire decoy slot.
+///
+/// Covers the decoy salt, nonces, verification HMAC and the full
+/// `[ciphertext][tag]` body. Binding this digest into the real partition's
+/// AAD means any change anywhere in the decoy slot - including a one-byte
+/// trim or append - invalidates the real partition as well, closing the
+/// keyless "real still opens, decoy reports CORRUPT" deniability break.
+Future<List<int>> _decoyCommit(_Partition p) async {
+  final b = BytesBuilder()
+    ..add(p.salt)
+    ..add(p.n1)
+    ..add(p.n2)
+    ..add(p.n3)
+    ..add(p.hmac)
+    ..add(p.ct)
+    ..add(p.tag);
+  final digest = await Sha256().hash(b.takeBytes());
+  return digest.bytes;
 }
 
 /// V4 uniform verification: one PBKDF2, returns the ready-to-use key set
@@ -1134,10 +1185,19 @@ class DecryptResult {
 
 typedef ProgressCallback = void Function(String message);
 
+/// Read a little-endian u64 length field.
+///
+/// v2.7.10 (audit AD-06): a crafted header can put 0xFFFFFFFFFFFFFFFF here.
+/// On the web `int` is a JS double (53-bit safe), so the old loop produced an
+/// imprecise value and the caller's `sublist` threw a RangeError that was
+/// shown to the user verbatim. Any value that cannot be a real container
+/// length is rejected as -1, and every caller already treats `<= 0` as
+/// CORRUPT.
 int _readU64LE(Uint8List data, int offset) {
   var value = 0;
   for (int i = 7; i >= 0; i--) {
     value = value * 256 + data[offset + i];
+    if (value > _maxVctBytes) return -1;
   }
   return value;
 }
@@ -1226,25 +1286,14 @@ Future<EncryptResult> encryptFile(
       xhmac = await _secureRandom(_hmacSize);
     }
 
-    // ---- Real partition (v2.5.0: V4 - authenticated header + HKDF) ----
-    // The header stores the REAL partition's L3 ciphertext length, which is
-    // the payload plus the two inner GCM tags (L1 and L2), and that exact
-    // value is what every layer authenticates as AAD. Using the plaintext
-    // length here would make the real partition's AAD disagree with the
-    // header on decryption.
+    // ---- V4 partition lengths (v2.7.10 / AD-01) ----
+    // GCM preserves the plaintext length, so every partition's exact L3
+    // ciphertext length is known before anything is encrypted. That lets
+    // the real partition commit to the decoy partition's length and bytes
+    // while it is being sealed - which means the decoy must be built first.
     final realCtLen = realPayload.length + _tagSize * 2;
-    final realPart = await _encryptPartitionV4(
-      password,
-      realPayload,
-      'ENCRYPTING',
-      onProgress,
-      headerCtLen: realCtLen,
-      slot: _v4SlotReal,
-      duressSalt: xsalt,
-      duressHmac: xhmac,
-    );
 
-    // ---- Decoy partition (random filler when disabled) ----
+    // ---- Decoy partition (built FIRST; random filler when disabled) ----
     _Partition decoyPart;
     List<int>? decoyPlain;
     if (decoyPw != null && decoyPw.isNotEmpty) {
@@ -1262,7 +1311,8 @@ Future<EncryptResult> encryptFile(
         decoyPayload,
         'ENCRYPTING_DECOY',
         onProgress,
-        headerCtLen: realPart.ct.length,
+        headerCtLen: realCtLen,
+        decoyCtLen: decoyPayload.length + _tagSize * 2,
         slot: _v4SlotDecoy,
         duressSalt: xsalt,
         duressHmac: xhmac,
@@ -1270,8 +1320,35 @@ Future<EncryptResult> encryptFile(
     } else {
       // v2.4.0 (H2): size the filler like the real partition so its length
       // cannot be used to infer that no decoy was configured.
-      decoyPart = await _randomPartition(targetLen: realPart.ct.length);
+      decoyPart = await _randomPartition(targetLen: realCtLen);
     }
+
+    // v2.7.10 (audit AD-01): commit to the whole decoy slot and bind it into
+    // the real partition's AAD. Trimming/appending the tail - or flipping any
+    // byte in the decoy header, ciphertext or tag - now invalidates the real
+    // partition too, so a keyless attacker can no longer break the decoy
+    // (deniability) while keeping the real payload decryptable. Files written
+    // before 2.7.10 have flags bit0 clear and keep their original AAD.
+    final decoyCommit = await _decoyCommit(decoyPart);
+
+    // ---- Real partition (v2.5.0: V4 - authenticated header + HKDF) ----
+    // The header stores the REAL partition's L3 ciphertext length, which is
+    // the payload plus the two inner GCM tags (L1 and L2), and that exact
+    // value is what every layer authenticates as AAD. Using the plaintext
+    // length here would make the real partition's AAD disagree with the
+    // header on decryption.
+    final realPart = await _encryptPartitionV4(
+      password,
+      realPayload,
+      'ENCRYPTING',
+      onProgress,
+      headerCtLen: realCtLen,
+      decoyCtLen: decoyPart.ct.length,
+      tailCommit: decoyCommit,
+      slot: _v4SlotReal,
+      duressSalt: xsalt,
+      duressHmac: xhmac,
+    );
 
     // ---- Assemble V4 file ----
     final output = BytesBuilder();
@@ -1397,6 +1474,39 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
     final duressHmac =
         data.sublist(_v4DuressHmacOff, _v4DuressHmacOff + _hmacSize);
 
+    // v2.7.10 (AD-01): parse the decoy slot before the real AAD so the new
+    // tail-length + commitment fields can be rebuilt exactly as the
+    // decryptor does.
+    final dSalt = data.sublist(_v4DecoySaltOff, _v4DecoySaltOff + _saltSize);
+    final dN1 = data.sublist(_v4DecoySaltOff + _saltSize,
+        _v4DecoySaltOff + _saltSize + _nonceSize);
+    final dN2 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize,
+        _v4DecoySaltOff + _saltSize + _nonceSize * 2);
+    final dN3 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize * 2,
+        _v4DecoySaltOff + _saltSize + _nonceSize * 3);
+    final dHmac = data.sublist(_v4DecoyHmacOff, _v4DecoyHmacOff + _hmacSize);
+
+    final decoyStart = realCtEnd + _tagSize;
+    final decoyCtEnd = data.length - _tagSize;
+    final decoyCt = data.sublist(decoyStart, decoyCtEnd);
+    final decoyTag = data.sublist(decoyCtEnd);
+
+    final diskFlags = data[_v4FlagsOff];
+    final tailBound =
+        layoutVer >= _v4LayoutVer && (diskFlags & _v4FlagTailBound) != 0;
+    final decoyCtLen = decoyCtEnd - decoyStart;
+    final decoyCommit = tailBound
+        ? await _decoyCommit(_Partition(
+            salt: dSalt,
+            n1: dN1,
+            n2: dN2,
+            n3: dN3,
+            hmac: dHmac,
+            ct: decoyCt,
+            tag: decoyTag,
+          ))
+        : null;
+
     final aad = layoutVer >= _v4LayoutVer
         ? _buildV4Aad(
             salt: salt,
@@ -1405,10 +1515,12 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
             n3: n3,
             ctLen: realCtLen,
             layoutVer: layoutVer,
-            flags: data[_v4FlagsOff],
+            flags: diskFlags,
             slot: _v4SlotReal,
             duressSalt: duressSalt,
             duressHmac: duressHmac,
+            decoyCtLen: tailBound ? decoyCtLen : 0,
+            tailCommit: decoyCommit,
           )
         : _buildV4Aad(salt: salt, n1: n1, n2: n2, n3: n3, ctLen: realCtLen);
 
@@ -1426,19 +1538,7 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
     // old check only required "the decoy area is non-empty", so a truncated
     // or half-flushed decoy still passed and the original was shredded -
     // permanently losing the plausible-deniability payload.
-    final decoyStart = realCtEnd + _tagSize;
-    final decoyCtEnd = data.length - _tagSize;
-    final decoyCt = data.sublist(decoyStart, decoyCtEnd);
-    final decoyTag = data.sublist(decoyCtEnd);
     if (decoyPw != null && decoyPw.isNotEmpty) {
-      final dSalt = data.sublist(_v4DecoySaltOff, _v4DecoySaltOff + _saltSize);
-      final dN1 = data.sublist(_v4DecoySaltOff + _saltSize,
-          _v4DecoySaltOff + _saltSize + _nonceSize);
-      final dN2 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize,
-          _v4DecoySaltOff + _saltSize + _nonceSize * 2);
-      final dN3 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize * 2,
-          _v4DecoySaltOff + _saltSize + _nonceSize * 3);
-      final dHmac = data.sublist(_v4DecoyHmacOff, _v4DecoyHmacOff + _hmacSize);
       final dKeys =
           await _v4VerifyPartition(decoyPw, dSalt, dN1, dN2, dN3, dHmac);
       if (dKeys == null) return false;
@@ -1450,10 +1550,11 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
               n3: dN3,
               ctLen: realCtLen,
               layoutVer: layoutVer,
-              flags: data[_v4FlagsOff],
+              flags: diskFlags,
               slot: _v4SlotDecoy,
               duressSalt: duressSalt,
               duressHmac: duressHmac,
+              decoyCtLen: tailBound ? decoyCtLen : 0,
             )
           : _buildV4Aad(
               salt: dSalt, n1: dN1, n2: dN2, n3: dN3, ctLen: realCtLen);
@@ -1872,7 +1973,11 @@ Future<DecryptResult> _v3DecryptBody(
   final ctLen = _readU64LE(fileData, _v3CtLenOff);
   final bodyStart = _v3HeaderLen;
   final ctEnd = bodyStart + ctLen;
-  if (ctLen <= 0 || ctEnd + _tagSize > fileData.length) {
+  // v2.7.10 (audit AD-10): the plaintext ctLen does not enter the body HMAC,
+  // and the old `>` test silently ignored ANY bytes after the GCM tag -
+  // letting a file carry hidden payloads / watermarks past a type check.
+  // Require the body to end exactly at EOF.
+  if (ctLen <= 0 || ctEnd + _tagSize != fileData.length) {
     return DecryptResult(success: false, error: 'CORRUPT');
   }
   final bodyCt = fileData.sublist(bodyStart, ctEnd);
@@ -2152,6 +2257,24 @@ Future<DecryptResult> _decryptV4(
   // the on-disk flags byte and the duress slot. Legacy 0x01 files keep
   // their original AAD so they still open.
   final diskFlags = fileData[_v4FlagsOff];
+  // v2.7.10 (AD-01): for flag-bound files the real AAD also covers the
+  // decoy length and a digest of the whole decoy slot, so a keyless edit of
+  // the tail invalidates the real partition too. Older files (bit clear)
+  // keep their original AAD and still open.
+  final tailBound =
+      layoutVer >= _v4LayoutVer && (diskFlags & _v4FlagTailBound) != 0;
+  final decoyCtLen = decoyCtEnd - decoyStart;
+  final decoyCommit = tailBound
+      ? await _decoyCommit(_Partition(
+          salt: decoySalt,
+          n1: decoyN1,
+          n2: decoyN2,
+          n3: decoyN3,
+          hmac: decoyHmac,
+          ct: decoyCt,
+          tag: decoyTag,
+        ))
+      : null;
   List<int> aadFor(int slot, List<int> salt, List<int> n1, List<int> n2,
       List<int> n3) {
     if (layoutVer >= _v4LayoutVer) {
@@ -2166,6 +2289,8 @@ Future<DecryptResult> _decryptV4(
         slot: slot,
         duressSalt: duressSalt,
         duressHmac: duressHmac,
+        decoyCtLen: tailBound ? decoyCtLen : 0,
+        tailCommit: (tailBound && slot == _v4SlotReal) ? decoyCommit : null,
       );
     }
     return _buildV4Aad(
@@ -2403,8 +2528,15 @@ Future<DecryptResult> decryptFile(
 
     // Should be unreachable: every non-None format is handled above.
     return DecryptResult(success: false, error: 'NOT_VCT');
-  } catch (e) {
-    return DecryptResult(success: false, error: e.toString());
+  } on RangeError {
+    // v2.7.10 (audit AD-06): malformed length fields used to surface a raw
+    // Dart RangeError (internal type/index details) in the UI. Report the
+    // same neutral CORRUPT as every other structural failure.
+    return DecryptResult(success: false, error: 'CORRUPT');
+  } catch (_) {
+    // v2.7.10 (audit AD-06): never echo internal exception text - it can
+    // contain paths or type names - for an I/O or unexpected failure.
+    return DecryptResult(success: false, error: 'CORRUPT');
   }
 }
 

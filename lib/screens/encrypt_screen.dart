@@ -90,10 +90,22 @@ class _EncryptScreenState extends State<EncryptScreen> {
     _decoyPw2Controller.dispose();
     _duressPwController.dispose();
     _duressPw2Controller.dispose();
+    // v2.7.10 (audit AD-04): release the in-memory input/output copies.
+    if (isWebPlatform) {
+      for (final path in [..._files, ..._okPaths]) {
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+    }
     super.dispose();
   }
 
-  /// Auto-lock fired: clear every password field on this screen.
+  /// Auto-lock fired: clear every password field AND the result state.
+  ///
+  /// v2.7.10 (audit AD-02): clearing only the controllers left the result
+  /// card (output path, size, share/download buttons) on screen, so a
+  /// locked device could still export the freshly produced container.
   void _onAutoLock() {
     if (!mounted) return;
     _pwController.clear();
@@ -102,6 +114,27 @@ class _EncryptScreenState extends State<EncryptScreen> {
     _decoyPw2Controller.clear();
     _duressPwController.clear();
     _duressPw2Controller.clear();
+    if (isWebPlatform) {
+      for (final path in _okPaths) {
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+    }
+    _resultText = null;
+    _isError = false;
+    _outputPath = null;
+    _outputSize = null;
+    _okCount = 0;
+    _failCount = 0;
+    _totalBytes = 0;
+    _failures = [];
+    _okPaths = [];
+    _resultDecoy = false;
+    _resultDuress = false;
+    _resultShredded = false;
+    _resultKem = false;
+    _statusText = '';
     setState(() {});
   }
 

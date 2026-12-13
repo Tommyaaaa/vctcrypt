@@ -65,14 +65,47 @@ class _DecryptScreenState extends State<DecryptScreen> {
     _lockPulse?.removeListener(_onAutoLock);
     _pwController.dispose();
     _keyPwController.dispose();
+    // v2.7.10 (audit AD-04): release this screen's in-memory plaintext and
+    // picked-input copies instead of leaving them in the JS heap.
+    if (isWebPlatform) {
+      for (final path in [_outputPath, _filePath]) {
+        if (path == null) continue;
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+    }
     super.dispose();
   }
 
-  /// Auto-lock fired: clear both password fields.
+  /// v2.7.10 (audit AD-02): unlike the notes screen, this screen used to
+  /// leave the decrypted result - output path, original file name and the
+  /// web download button - in place after a panic lock / auto-lock. The
+  /// password fields were cleared but the plaintext was still one tap away.
+  /// Reuse the notes-screen pattern: drop every result field and wipe the
+  /// in-memory web plaintext too.
+  void _resetResult() {
+    final out = _outputPath;
+    if (isWebPlatform && out != null) {
+      try {
+        deleteAt(out);
+      } catch (_) {}
+    }
+    _resultText = null;
+    _isError = false;
+    _outputPath = null;
+    _originalName = null;
+    _outputSize = null;
+    _webDownloaded = false;
+  }
+
+  /// Auto-lock fired: clear the password fields AND the decrypted result.
   void _onAutoLock() {
     if (!mounted) return;
     _pwController.clear();
     _keyPwController.clear();
+    _resetResult();
+    _statusText = _strings.statusReady;
     setState(() {});
   }
 
@@ -89,8 +122,15 @@ class _DecryptScreenState extends State<DecryptScreen> {
       allowedExtensions: isMobileApp ? null : ['VCT', 'vct'],
     );
     if (picked != null && picked.isNotEmpty) {
+      final next = picked.first.path;
+      // v2.7.10 (audit AD-04): drop the previous web input copy.
+      if (isWebPlatform && _filePath != null && _filePath != next) {
+        try {
+          deleteAt(_filePath!);
+        } catch (_) {}
+      }
       setState(() {
-        _filePath = picked.first.path;
+        _filePath = next;
         _resultText = null;
       });
     }

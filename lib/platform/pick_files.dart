@@ -35,10 +35,11 @@ Future<List<PickedFileEntry>?> pickFilesForApp({
       // bytes, so register them in the virtual file system.
       final bytes = file.bytes;
       if (bytes == null) continue;
-      out.add(PickedFileEntry(
-        path: storePickedFileBytes(file.name, bytes),
-        name: file.name,
-      ));
+      // v2.7.10 (audit AD-04): the store enforces the per-file / total size
+      // caps and returns null when the file is too large to keep.
+      final stored = storePickedFileBytes(file.name, bytes);
+      if (stored == null) continue;
+      out.add(PickedFileEntry(path: stored, name: file.name));
       continue;
     }
     final path = file.path;

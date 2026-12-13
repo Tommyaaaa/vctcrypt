@@ -13,6 +13,12 @@ env:
   PROJECT_NAME: vctcrypt
   ORG_NAME: com.tommy
 
+# v2.7.10 (audit AD-03): least privilege. Every job starts read-only; the
+# release job alone raises itself to contents: write. This limits what a
+# compromised third-party action can do with the workflow token.
+permissions:
+  contents: read
+
 jobs:
   # ============================================================
   # Gate: static analysis first (cheap, ubuntu-only, ~2 min).
@@ -148,6 +154,13 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+
+      # v2.7.10: the windows-2022 image does not ship `unzip`, but
+      # subosito/flutter-action's setup.sh uses it to extract the SDK
+      # (v2.7.9's Windows job died with "unzip: command not found").
+      - name: Ensure unzip is available
+        shell: pwsh
+        run: choco install unzip -y --no-progress
 
       - uses: subosito/flutter-action@v2
         with:
@@ -563,6 +576,16 @@ jobs:
             | iOS (unsigned) | VCTCrypt-iOS-unsigned.ipa |
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
+
+            ### What's New in v2.7.10
+            - 🛡️ **AD-01 - deniability can no longer be broken without a key**: new V4 files commit the decoy slot's exact length *and* bytes into the real partition's authentication, so trimming/appending the file (or flipping any decoy byte) now makes the real password fail too - instead of leaving it readable while the decoy reports CORRUPT. Files written by older versions still open unchanged
+            - 🔒 **AD-02 - panic lock really locks**: auto-lock / panic lock on the Encrypt and Decrypt screens now clears the result card, output path and original name, and wipes the in-memory web plaintext, so the download/share buttons can no longer export a decrypted file after locking
+            - 🧯 **AD-06 / AD-10 - malformed containers stay quiet**: out-of-range length fields (including a u64 of all 0xFF) are rejected as CORRUPT instead of surfacing raw Dart exception text, and V3 now requires the body to end exactly at EOF so trailing hidden bytes are rejected
+            - 🧹 **AD-05 - key file names sanitised**: generated `.vctpub` / `.vctkey` names are stripped of bidi / zero-width / control characters and truncated on a UTF-8 byte boundary
+            - 🌐 **AD-04 - web memory is bounded**: one picked file is capped at 64 MB, the in-memory store at 128 MB (oldest non-key entries evicted), and picked/decrypted copies are released when the screen closes
+            - 🧷 **AD-07 - Android backup & screenshots**: `allowBackup=false` plus `FLAG_SECURE`, so adb/cloud backups cannot copy the private key store and the app cannot be screenshotted or screen-recorded
+            - ⚙️ **AD-03 / AD-08 - supply chain & docs**: the workflow now runs read-only except the release job, and the README no longer overstates header coverage (the headers ship in `web/_headers` for the Cloudflare deployment)
+            - 🔧 **CI fix**: the Windows job installs `unzip` before Flutter setup, so the Windows EXE builds again
 
             ### What's New in v2.7.9
             - 🛡️ **Update-download trust boundary made explicit (AB-01)**: the privacy policy now discloses the optional third-party mirror (gh.dpik.top) in all five languages, the mirror hint tells you to verify the SHA-256, and the mirror button only appears when a checksum is shown

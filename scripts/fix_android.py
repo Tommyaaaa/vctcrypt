@@ -254,6 +254,81 @@ if f'android:label="{APP_LABEL}"' not in label_xml:
     errors.append("App label not verified in AndroidManifest.xml")
 
 # ---------------------------------------------------------------
+# 9) Privacy hardening (v2.7.10 / audit AD-07)
+#    - android:allowBackup="false": keep the app-private directory
+#      (.vctkey private keys, prefs, decrypted outputs) out of adb /
+#      cloud backups.
+#    - fullBackupContent="false": belt-and-braces for older APIs.
+#    - FLAG_SECURE on the window: block screenshots, screen recording
+#      and the recents thumbnail while passwords/plaintext are shown.
+# ---------------------------------------------------------------
+MANIFEST = "android/app/src/main/AndroidManifest.xml"
+manifest = read(MANIFEST)
+if manifest is None:
+    errors.append("AndroidManifest.xml not found")
+else:
+    if "android:allowBackup" in manifest:
+        manifest = re.sub(
+            r'android:allowBackup="[^"]*"',
+            'android:allowBackup="false"',
+            manifest,
+        )
+    else:
+        manifest = re.sub(
+            r"(<application\b)",
+            r'\1 android:allowBackup="false" android:fullBackupContent="false"',
+            manifest,
+            count=1,
+        )
+    if "android:fullBackupContent" in manifest:
+        manifest = re.sub(
+            r'android:fullBackupContent="[^"]*"',
+            'android:fullBackupContent="false"',
+            manifest,
+        )
+    write(MANIFEST, manifest)
+
+manifest_verify = read(MANIFEST) or ""
+if 'android:allowBackup="false"' not in manifest_verify:
+    errors.append("allowBackup=false not verified in AndroidManifest.xml")
+
+# FLAG_SECURE: rewrite the generated MainActivity (Kotlin template).
+import glob
+
+sealed_ok = False
+for act in glob.glob("android/app/src/main/kotlin/**/MainActivity.kt",
+                     recursive=True):
+    text = read(act)
+    if text is None:
+        continue
+    if "FLAG_SECURE" in text:
+        sealed_ok = True
+        continue
+    pkg_match = re.search(r"^package\s+([\w.]+)", text, re.M)
+    package = pkg_match.group(1) if pkg_match else "com.tommy.vctcrypt"
+    write(act, f"""package {package}
+
+import android.os.Bundle
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivity
+
+class MainActivity : FlutterActivity() {{
+    override fun onCreate(savedInstanceState: Bundle?) {{
+        super.onCreate(savedInstanceState)
+        // v2.7.10 (audit AD-07): block screenshots, screen recording and
+        // the recents thumbnail while passwords/plaintext are on screen.
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE,
+        )
+    }}
+}}
+""")
+    sealed_ok = True
+if not sealed_ok:
+    print("WARNING: MainActivity.kt not found; FLAG_SECURE not applied")
+
+# ---------------------------------------------------------------
 # Report
 # ---------------------------------------------------------------
 print("=== fix_android.py report ===")
@@ -265,6 +340,8 @@ print(f"buildToolsVersion -> {BUILD_TOOLS}: OK")
 print(f"subprojects Kotlin force: OK")
 print(f"R8 minify/shrink: " + ("patched" if r8_ok else "already set / not found"))
 print(f"App label -> {APP_LABEL}: " + ("OK" if label_ok else "FAILED"))
+print("Backup disabled (allowBackup=false): OK")
+print("FLAG_SECURE (screenshot/recents block): " + ("OK" if sealed_ok else "MISSING"))
 
 print("\n--- settings.gradle (plugin versions) ---")
 for line in (settings_content or "(missing)").splitlines():

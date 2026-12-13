@@ -16,6 +16,14 @@ import 'package:path/path.dart' as p;
 const String _keysDir = 'VCTCrypt-Keys';
 const String _lsPrefix = 'vctcrypt.key.';
 
+/// v2.7.10 (audit AD-04): bound the in-memory store. The crypto engine
+/// already refuses inputs above 64 MB; the picker layer used to accept any
+/// size and keep every plaintext copy forever, so selecting a handful of
+/// large files could exhaust the tab. Cap one picked file and the whole
+/// store, evicting the oldest non-key entries when needed.
+const int _maxPickedBytes = 64 * 1024 * 1024;
+const int _maxStoreBytes = 128 * 1024 * 1024;
+
 final Map<String, Uint8List> _store = _hydrateKeys();
 final Random _rng = Random.secure();
 
@@ -157,8 +165,27 @@ List<String> listKeyFiles(String dir) {
 /// Keep a picked `File` in memory and return the virtual path the engine
 /// understands. Without this the engine has nothing to read: browsers
 /// expose bytes, never a durable path.
-String storePickedFileBytes(String name, Uint8List bytes) {
+///
+/// Returns null when the file exceeds the per-file ceiling or the store
+/// cannot make room for it (v2.7.10 / AD-04). Callers skip that entry.
+String? storePickedFileBytes(String name, Uint8List bytes) {
+  if (bytes.length > _maxPickedBytes) return null;
   final path = _uniquePath(_safeName(name));
+  // Evict the oldest non-key entries if this file would push the store past
+  // its cap. Key files are the user's key store and are never evicted.
+  var total = bytes.length;
+  for (final b in _store.values) {
+    total += b.length;
+  }
+  if (total > _maxStoreBytes) {
+    for (final key in _store.keys.toList()) {
+      if (key == path || key.startsWith('$_keysDir/')) continue;
+      total -= _store[key]?.length ?? 0;
+      deleteAt(key);
+      if (total <= _maxStoreBytes) break;
+    }
+  }
+  if (total > _maxStoreBytes) return null;
   _store[path] = bytes;
   return path;
 }

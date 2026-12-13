@@ -278,7 +278,7 @@ void deleteAt(String path) {
   } catch (_) {}
 }
 
-String storePickedFileBytes(String name, Uint8List bytes) {
+String? storePickedFileBytes(String name, Uint8List bytes) {
   final dir = Directory(p.join(Directory.systemTemp.path, 'vctcrypt_picked'));
   if (!dir.existsSync()) dir.createSync(recursive: true);
   final id = List.generate(
