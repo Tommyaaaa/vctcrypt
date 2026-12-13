@@ -79,7 +79,7 @@ class AppStrings {
     'Weak: only about \$bits bits - roughly \$time at 10,000 guesses per second. Mix at least two character types.': 'Yếu: chỉ khoảng \$bits bit — chừng \$time với 10.000 lần đoán/giây. Hãy trộn ít nhất hai loại ký tự.',
     'Only runs when you tap it. Contacts api.github.com once; nothing is downloaded or installed automatically.': 'Chỉ chạy khi bạn bấm. Liên hệ api.github.com một lần; không tự tải hay cài đặt gì.',
     'Mirror download': 'Tải qua gương',
-    'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file. It is a third-party proxy.': 'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp. Đây là proxy của bên thứ ba.',
+    'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file; it is a third-party proxy. Always verify it against the SHA-256 above.': 'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp; đây là proxy của bên thứ ba. Luôn kiểm tra tệp bằng SHA-256 ở trên.',
     'Keys are kept in this browser, and the private key stays password-wrapped. Download a copy to back it up.': 'Khóa được giữ trong trình duyệt này, và khóa riêng vẫn được bọc bằng mật khẩu. Hãy tải một bản sao để dự phòng.',
     'WARNING: entering this password during decryption PERMANENTLY DESTROYS the encrypted file. Irreversible!': 'CẢNH BÁO: nhập mật khẩu này khi giải mã sẽ PHÁ HỦY VĨNH VIỄN tệp đã mã hóa. Không thể hoàn tác!',
     'Saved to the app Documents folder. Use Share / Save below to store it anywhere (iCloud Drive included).': 'Đã lưu vào thư mục Documents của ứng dụng. Dùng Chia sẻ / Lưu bên dưới để cất ở bất kỳ đâu (kể cả iCloud Drive).',
@@ -188,7 +188,7 @@ class AppStrings {
     'Could not reach the update server. Check your connection and try again.': 'Không kết nối được máy chủ cập nhật. Kiểm tra kết nối rồi thử lại.',
     'The update server returned an error. Try again later.': 'Máy chủ cập nhật báo lỗi. Thử lại sau.',
     'Could not read the update information. Try again later.': 'Không đọc được thông tin cập nhật. Thử lại sau.',
-    'SHA-256 (verify after download)': 'SHA-256 (kiểm tra sau khi tải)',
+    'SHA-256 checksum (integrity check, not a publisher signature)': 'Mã SHA-256 (kiểm tra toàn vẹn, không phải chữ ký nhà phát hành)',
     'Could not read back the output file to verify it. The original file was NOT shredded - check your disk and try again.': 'Không đọc lại được tệp đầu ra để kiểm tra. Tệp gốc KHÔNG bị xóa — hãy kiểm tra ổ đĩa và thử lại.',
     'Confirm recipient key': 'Xác nhận khóa người nhận',
     'No recipient selected': 'Chưa chọn người nhận',
@@ -438,7 +438,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v2.7.8';
+  String get appVersion => 'v2.7.9';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -1238,11 +1238,11 @@ class AppStrings {
       'Update-Informationen konnten nicht gelesen werden. Später erneut versuchen.',
       'Không đọc được thông tin cập nhật. Thử lại sau.');
   String get updateSha256Label => tr(
-      'SHA-256 (verify after download)',
-      'SHA-256（下载后请校验）',
-      'SHA-256 (vérifiez après le téléchargement)',
-      'SHA-256 (nach dem Download prüfen)',
-      'SHA-256 (kiểm tra sau khi tải)');
+      'SHA-256 checksum (integrity check, not a publisher signature)',
+      'SHA-256 校验值（完整性校验，非发布者签名）',
+      'Somme SHA-256 (contrôle d\'intégrité, pas une signature d\'éditeur)',
+      'SHA-256-Prüfsumme (Integritätsprüfung, keine Herausgebersignatur)',
+      'Mã SHA-256 (kiểm tra toàn vẹn, không phải chữ ký nhà phát hành)');
   String get updateMirror => tr(
       'Mirror download',
       '镜像下载',
@@ -1250,11 +1250,11 @@ class AppStrings {
       'Spiegel-Download',
       'Tải qua gương');
   String get updateMirrorHint => tr(
-      'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file. It is a third-party proxy.',
-      '若 GitHub 访问缓慢或被屏蔽，可用镜像站 gh.dpik.top 下载同一文件（该站为第三方代理）。',
-      'Si GitHub est lent ou bloqué, le miroir (gh.dpik.top) télécharge le même fichier. C\'est un proxy tiers.',
-      'Wenn GitHub langsam oder blockiert ist, lädt der Spiegel (gh.dpik.top) dieselbe Datei. Es ist ein Proxy eines Drittanbieters.',
-      'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp. Đây là proxy của bên thứ ba.');
+      'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file; it is a third-party proxy. Always verify it against the SHA-256 above.',
+      '若 GitHub 访问缓慢或被屏蔽，可用镜像站 gh.dpik.top 下载同一文件（该站为第三方代理）。请务必用上方 SHA-256 校验所下载文件。',
+      'Si GitHub est lent ou bloqué, le miroir (gh.dpik.top) télécharge le même fichier ; c\'est un proxy tiers. Vérifiez toujours le fichier avec le SHA-256 ci-dessus.',
+      'Wenn GitHub langsam oder blockiert ist, lädt der Spiegel (gh.dpik.top) dieselbe Datei; es ist ein Proxy eines Drittanbieters. Prüfen Sie sie stets anhand der oben angezeigten SHA-256.',
+      'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp; đây là proxy của bên thứ ba. Luôn kiểm tra tệp bằng SHA-256 ở trên.');
 
   // ---- About screen (v2.0.0) ----
   String get aboutTitle => tr('About', '关于', 'À propos', 'Über', '介紹');

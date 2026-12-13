@@ -106,6 +106,12 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('2.7.9', [
+        'Nêu rõ ranh giới tin cậy của bản tải cập nhật (AB-01): chính sách quyền riêng tư nay nêu gương bên thứ ba tùy chọn (gh.dpik.top) bằng cả năm ngôn ngữ, gợi ý nhắc kiểm tra SHA-256, và nút gương chỉ hiện khi có mã kiểm tra',
+        'Kiểm tra cập nhật không còn bị treo bởi phản hồi chậm (AB-03): toàn bộ quá trình đọc nay có một hạn chót tổng, không chỉ khoảng cách giữa các mẩu',
+        'Siết danh sách cho phép URL gương (AB-02): nay yêu cầu tiền tố chính xác và từ chối "..", khớp với kiểm tra page/asset',
+        'Nhúng mã kiểm tra nay là idempotent (AB-04): CI ghi lại khối khi SHA256SUMS.txt thay đổi thay vì giữ hash cũ; nhãn SHA-256 nay ghi "kiểm tra toàn vẹn, không phải chữ ký nhà phát hành" (AB-05); ghi chú phát hành bỏ các hàng bảng / dấu tiêu đề thô (AB-08); thêm kiểm thử cho bộ phân tích mã kiểm tra, danh sách cho phép gương và so sánh đường dẫn phân biệt hoa thường (AB-07)',
+      ]),
       const _Entry('2.7.8', [
         'Hiển thị SHA-256 giờ thực sự hoạt động (AA-01/AA-02/AA-04): mã băm mong đợi được đọc từ ghi chú phát hành mà ứng dụng đã lấy, nên hiện trên mọi nền tảng (kể cả web) mà không cần thêm yêu cầu — lời hứa "một GET tới api.github.com" lại đúng, và yêu cầu SHA256SUMS riêng từng bị chặn bởi chuyển hướng/CSP đã bị bỏ',
         'Tải qua gương GitHub (mới): khi GitHub chậm hoặc bị chặn, hộp thoại cập nhật cung cấp gương gh.dpik.top cho cùng tệp; máy chủ gương nằm trong danh sách cho phép, chỉ mở khi bạn bấm và ứng dụng không bao giờ tự liên hệ',
@@ -166,6 +172,14 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.7.9',
+          [
+            '显式标注更新下载的信任边界（AB-01）：隐私政策在五种语言中补充了可选的第三方镜像站（gh.dpik.top）说明，镜像提示要求用 SHA-256 校验，且仅在显示校验值时才提供镜像按钮',
+            '更新检查不会再被慢速响应挂死（AB-03）：整段响应读取改为单一总超时，而不再是「每个分片间隔」超时',
+            '镜像 URL 白名单收紧（AB-02）：改为精确前缀并要求拒绝「..」穿越，与 page/asset 检查一致',
+            '校验和嵌入改为幂等（AB-04）：SHA256SUMS.txt 变化时 CI 会重写该块，而非保留旧 hash；SHA-256 标签改为「完整性校验，非发布者签名」（AB-05）；发布说明过滤表格行与标题标记（AB-08）；新增针对校验和解析、镜像白名单、大小写敏感路径的测试（AB-07）',
+          ]),
       const _Entry(
           '2.7.8',
           [
@@ -349,6 +363,14 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '2.7.9',
+        [
+          'Update download trust boundary made explicit (AB-01): the privacy policy now discloses the optional third-party mirror (gh.dpik.top) in all five languages, the mirror hint tells you to verify the SHA-256, and the mirror button only appears when a checksum is shown',
+          'Update check can no longer be hung by a slow response (AB-03): the whole response read now has a single overall deadline, not just a per-chunk gap',
+          'Mirror URL allow-list tightened (AB-02): it now requires an exact prefix and rejects ".." traversal, matching the page/asset checks',
+          'Checksum embedding is idempotent (AB-04): CI rewrites the block when SHA256SUMS.txt changes instead of leaving stale hashes; the SHA-256 label now says "integrity check, not a publisher signature" (AB-05); release notes drop raw table rows / heading markers (AB-08); new tests cover the checksum parser, mirror allow-list and case-sensitive path check (AB-07)',
+        ]),
     const _Entry(
         '2.7.8',
         [

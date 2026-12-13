@@ -558,6 +558,10 @@ class _UpdateTileState extends State<_UpdateTile> {
         return;
       }
       // 0 = later, 1 = GitHub / releases page, 2 = gh.dpik.top mirror.
+      // AB-01: only offer the third-party mirror when we can also show a
+      // SHA-256 to verify against — never send users to a mirror blind.
+      final hasMirror =
+          info.mirrorUrl != null && (info.sha256 ?? '').isNotEmpty;
       final choice = await showDialog<int>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -591,7 +595,7 @@ class _UpdateTileState extends State<_UpdateTile> {
                         ),
                   ),
                 ],
-                if (info.mirrorUrl != null) ...[
+                if (hasMirror) ...[
                   const SizedBox(height: 12),
                   Text(
                     s.updateMirrorHint,
@@ -608,7 +612,7 @@ class _UpdateTileState extends State<_UpdateTile> {
               onPressed: () => Navigator.of(ctx).pop(0),
               child: Text(s.updateLater),
             ),
-            if (info.mirrorUrl != null)
+            if (hasMirror)
               TextButton.icon(
                 onPressed: () => Navigator.of(ctx).pop(2),
                 icon: const Icon(Icons.cloud_download_outlined),

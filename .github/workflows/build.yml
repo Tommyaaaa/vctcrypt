@@ -564,6 +564,12 @@ jobs:
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
 
+            ### What's New in v2.7.9
+            - 🛡️ **Update-download trust boundary made explicit (AB-01)**: the privacy policy now discloses the optional third-party mirror (gh.dpik.top) in all five languages, the mirror hint tells you to verify the SHA-256, and the mirror button only appears when a checksum is shown
+            - ⏱️ **Update check can no longer hang (AB-03)**: the whole response read now has a single overall deadline instead of a per-chunk gap
+            - 🔒 **Mirror URL allow-list tightened (AB-02)**: exact-prefix match and `..` rejection, consistent with the page/asset checks
+            - 🧪 **CI + tests (AB-04 / AB-07 / AB-05 / AB-08)**: checksum embedding is idempotent (rewrites when hashes change) instead of leaving stale values; the SHA-256 label now says "integrity check, not a publisher signature"; release notes drop raw table rows / heading markers; new tests cover the checksum parser, mirror allow-list and case-sensitive path check
+
             ### What's New in v2.7.8
             - 🧾 **Checksum display now works (AA-01 / AA-02 / AA-04)**: the expected SHA-256 is read from the release notes the app already fetched, so it shows on every platform (web included) with no extra request — the "one GET to api.github.com" promise holds again, and the separate SHA256SUMS fetch that redirect/CSP rules blocked is gone
             - 🇨🇳 **GitHub mirror download (new)**: when GitHub is slow or blocked, the update dialog offers a `gh.dpik.top` mirror of the same asset; the mirror host is allow-listed and opened only when you tap it — the app itself never contacts it
@@ -681,7 +687,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           python3 - <<'PY'
-          import os, json, urllib.request
+          import os, json, re, urllib.request
           tag = os.environ['TAG']
           tok = os.environ['GH_TOKEN']
           repo = os.environ['GITHUB_REPOSITORY']
@@ -695,11 +701,16 @@ jobs:
           body = rel.get('body') or ''
           with open('SHA256SUMS.txt') as f:
               sums = f.read().strip()
-          if '<!--SHA256SUMS' in body:
-              print('checksum block already present')
+          block = '<!--SHA256SUMS\n' + sums + '\n-->'
+          if block in body:
+              print('checksum block up to date')
           else:
-              block = '\n\n<!--SHA256SUMS\n' + sums + '\n-->\n'
-              new_body = body + block
+              # Drop any STALE block, then append the current one. This keeps
+              # the step idempotent across workflow re-runs and asset rebuilds
+              # (AB-04: a re-run with new hashes must not leave the old ones).
+              cleaned = re.sub(r'\n*<!--SHA256SUMS.*?-->\n*', '\n\n', body,
+                               flags=re.S).rstrip()
+              new_body = cleaned + '\n\n' + block + '\n'
               patch = urllib.request.Request(
                   f"{base}/releases/{rid}", method='PATCH',
                   data=json.dumps({'body': new_body}).encode(),

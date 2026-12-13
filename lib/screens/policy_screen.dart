@@ -107,6 +107,7 @@ List<_Section> _privacySections(AppStrings s) {
           'No third-party analytics, advertising or cloud service is used, and no web views are embedded.',
           'The optional "Check for updates" action sends one GET to api.github.com for the latest release tag; it carries no identifiers and nothing is downloaded or installed automatically.',
           'The QR image on the Donate page ships inside the app bundle; it is not fetched from the network.',
+          'An update download is optional and opens in your browser. It may use a third-party mirror (gh.dpik.top); the app itself never contacts it. Always verify the file against the SHA-256 shown in the app.',
         ]),
         _Section('Changes to this policy', [
           'If a future version changes this policy, the changelog will state it explicitly and this page is updated with the version.',
@@ -130,6 +131,7 @@ List<_Section> _privacySections(AppStrings s) {
           'Aucun service d\'analyse, de publicité ou de cloud tiers n\'est utilisé et aucune vue Web n\'est intégrée.',
           'L\'action facultative « Vérifier les mises à jour » envoie une requête GET à api.github.com pour connaître la dernière version ; elle ne porte aucun identifiant et rien n\'est téléchargé ou installé automatiquement.',
           'L\'image QR sur la page Faire un don est expédiée à l\'intérieur de l\'ensemble d\'applications ; elle n\'est pas récupérée du réseau.',
+          'Le téléchargement d\'une mise à jour est facultatif et s\'ouvre dans votre navigateur. Il peut passer par un miroir tiers (gh.dpik.top) ; l\'application ne le contacte jamais elle-même. Vérifiez toujours le fichier avec le SHA-256 affiché dans l\'application.',
         ]),
         _Section('Modifications de la présente politique', [
           'Si une version future modifie cette politique, le changelog l\'indiquera explicitement et cette page sera mise à jour avec la version.',
@@ -153,6 +155,7 @@ List<_Section> _privacySections(AppStrings s) {
           'Es werden keine Analysen, Werbung oder Cloud-Dienste von Drittanbietern verwendet und keine Webansichten eingebettet.',
           'Die optionale Aktion „Nach Updates suchen“ sendet eine GET-Anfrage an api.github.com, um die neueste Version zu lesen; sie enthält keine Kennungen und nichts wird automatisch geladen oder installiert.',
           'Das QR-Bild auf der Spendenseite wird innerhalb des App-Pakets geliefert; es wird nicht aus dem Netzwerk abgerufen.',
+          'Der Download eines Updates ist optional und öffnet sich in Ihrem Browser. Er kann einen Drittanbieter-Spiegel (gh.dpik.top) nutzen; die App selbst kontaktiert ihn nie. Prüfen Sie die Datei stets anhand der in der App angezeigten SHA-256.',
         ]),
         _Section('Änderungen dieser Richtlinie', [
           'Wenn eine zukünftige Version diese Richtlinie ändert, wird dies im Änderungsprotokoll explizit angegeben und diese Seite wird mit der Version aktualisiert.',
@@ -176,6 +179,7 @@ List<_Section> _privacySections(AppStrings s) {
           'Không dùng dịch vụ phân tích, quảng cáo hay đám mây của bên thứ ba, và không nhúng chế độ xem web nào.',
           'Tính năng Kiểm tra cập nhật chỉ chạy khi bạn bấm: nó gửi một yêu cầu GET tới api.github.com để đọc bản phát hành mới nhất, không gửi định danh, không tải hay cài đặt gì tự động.',
           'Hình QR trên trang Ủng hộ nằm trong gói ứng dụng; không được lấy từ mạng.',
+          'Việc tải bản cập nhật là tùy chọn và mở trong trình duyệt của bạn. Nó có thể dùng gương của bên thứ ba (gh.dpik.top); ứng dụng không bao giờ tự liên hệ với nó. Luôn kiểm tra tệp bằng SHA-256 hiển thị trong ứng dụng.',
         ]),
         _Section('Thay đổi chính sách này', [
           'Nếu phiên bản tương lai thay đổi chính sách này, lịch sử thay đổi sẽ nêu rõ và trang này được cập nhật theo phiên bản.',
@@ -199,6 +203,7 @@ List<_Section> _privacySections(AppStrings s) {
           '不使用任何第三方分析、广告或云服务，也未嵌入任何网页组件。',
           '唯一联网行为是你在设置中主动点击“检查更新”时向 api.github.com 读取最新版本号；不发送标识信息，也不会自动下载或安装。',
           '捐赠页面展示的收款码图片打包在应用内部，不联网获取。',
+          '更新下载为可选，且在你点击后由浏览器打开。它可能经由第三方镜像站（gh.dpik.top）下载；应用本身不会访问该站。请务必用应用内显示的 SHA-256 校验所下载的文件。',
         ]),
         _Section('隐私政策变更', [
           '若未来版本变更本政策，更新日志会明确列出，本页面内容也随版本更新。',

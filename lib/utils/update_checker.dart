@@ -112,25 +112,19 @@ class UpdateChecker {
     final client = newHttpClient();
     List<int> bytes;
     int status;
-    Uri? responseUrl;
     try {
       final req = http.Request('GET', Uri.parse(_api))
         ..headers['Accept'] = 'application/vnd.github+json';
       final streamed =
           await client.send(req).timeout(const Duration(seconds: 15));
       status = streamed.statusCode;
-      responseUrl = streamed.request?.url;
-      // Read with a hard ceiling so a hostile endpoint cannot exhaust memory.
-      final buf = BytesBuilder(copy: false);
-      await for (final chunk
-          in streamed.stream.timeout(const Duration(seconds: 15))) {
-        buf.add(chunk);
-        if (buf.length > _maxResponseBytes) {
-          throw UpdateCheckException(
-              UpdateFailure.tooLarge, '${buf.length}+ bytes');
-        }
-      }
-      bytes = buf.takeBytes();
+      // Read with a hard byte ceiling AND a whole-response deadline. The
+      // deadline wraps the entire collection Future, so a slow "drip" that
+      // emits one byte every few seconds cannot keep the check alive forever
+      // (AB-03). `Stream.timeout` only restarts per emitted event, so it is
+      // deliberately NOT used here.
+      bytes = await _readCapped(streamed.stream)
+          .timeout(const Duration(seconds: 20));
     } on UpdateCheckException {
       rethrow;
     } catch (e) {
@@ -139,14 +133,9 @@ class UpdateChecker {
       client.close();
     }
 
-    // Defense in depth: confirm the response actually came from the API host.
-    final host = responseUrl?.host;
-    if (host != null && host != 'api.github.com') {
-      throw UpdateCheckException(
-          UpdateFailure.invalidResponse, 'response host is $host');
-    }
-    // We disabled redirects; a 3xx here means the API tried to send us
-    // elsewhere — treat it as a failure rather than following.
+    // Redirects are disabled on native and CSP-gated on the web, so there is
+    // no cross-host hand-off to re-validate here. A 3xx is still treated as a
+    // failure rather than followed.
     if (status ~/ 100 == 3) {
       throw UpdateCheckException(
           UpdateFailure.http, 'unexpected redirect $status');
@@ -195,9 +184,9 @@ class UpdateChecker {
       }
     }
 
-    final body =
-        _displaySanitize(_stripChecksumBlock(rawBody),
-            maxRunes: _maxBodyRunes);
+    final body = _displaySanitize(
+        _cleanMarkdown(_stripChecksumBlock(rawBody)),
+        maxRunes: _maxBodyRunes);
 
     return UpdateInfo(
       tag: tag,
@@ -207,6 +196,34 @@ class UpdateChecker {
       mirrorUrl: mirrorUrl,
       sha256: sha256,
     );
+  }
+
+  /// Collect the response stream into a byte list, aborting as soon as it
+  /// exceeds the 1 MiB cap (AA-06). The caller wraps the whole Future in a
+  /// total deadline so a slow drip cannot hang the check (AB-03).
+  static Future<List<int>> _readCapped(Stream<List<int>> stream) async {
+    final buf = BytesBuilder(copy: false);
+    await for (final chunk in stream) {
+      buf.add(chunk);
+      if (buf.length > _maxResponseBytes) {
+        throw UpdateCheckException(
+            UpdateFailure.tooLarge, '${buf.length}+ bytes');
+      }
+    }
+    return buf.takeBytes();
+  }
+
+  /// Light Markdown cleanup for the plain `Text` widget that shows notes
+  /// (AB-08): drop table rows and strip leading `#` heading markers so the
+  /// user does not see raw `| ... |` pipes and `###` in the dialog.
+  static String _cleanMarkdown(String s) {
+    final out = <String>[];
+    for (final line in s.split('\n')) {
+      final t = line.trimRight();
+      if (RegExp(r'^\s*\|.*\|\s*$').hasMatch(t)) continue; // table row
+      out.add(t.replaceFirst(RegExp(r'^#{1,6}\s+'), ''));
+    }
+    return out.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   }
 
   /// Platform-specific asset filename suffix. Returns `null` on the web,
@@ -295,8 +312,30 @@ class UpdateChecker {
       return false;
     }
     if (u.hasPort) return false;
-    return u.path.contains('github.com/$_owner/$_repo/releases/download/');
+    // The mirror path embeds the full URL, so `Uri.path` legitimately looks
+    // like "/https://github.com/...". Require an exact PREFIX (not `contains`,
+    // which let "gh.dpik.top/attacker/github.com/..." through — AB-02) and
+    // reject any ".." traversal in the raw path.
+    const prefix = '/https://github.com/$_owner/$_repo/releases/download/';
+    if (!u.path.startsWith(prefix)) return false;
+    if (u.path.contains('..')) return false;
+    return true;
   }
+
+  // --- @visibleForTesting hooks (AB-07: give the new logic real tests) -------
+
+  @visibleForTesting
+  static Map<String, String> parseChecksumsForTest(String body) =>
+      _parseChecksumsFromBody(body);
+
+  @visibleForTesting
+  static bool isAllowedMirrorForTest(String? url) => _isAllowedMirrorUrl(url);
+
+  @visibleForTesting
+  static bool isAllowedAssetForTest(String? url) => _isAllowedAssetUrl(url);
+
+  @visibleForTesting
+  static String cleanMarkdownForTest(String s) => _cleanMarkdown(s);
 
   /// Parse the `<!--SHA256SUMS ... -->` block CI embeds in the release body
   /// into a name -> hash map. Best-effort: a missing/odd block yields an

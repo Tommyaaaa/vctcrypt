@@ -34,6 +34,14 @@ void main() {
     expect(listKeyFiles(dir), isNot(contains(pub)));
   });
 
+  test('samePath is case-sensitive on the web store (Z-12)', () {
+    // The in-memory store is a case-sensitive map, so the guard must match.
+    expect(samePath('Foo', 'foo'), isFalse);
+    expect(samePath('note.txt', 'note.txt'), isTrue);
+    // Trailing dot/space is still normalised away.
+    expect(samePath('note.txt', 'note.txt. '), isTrue);
+  });
+
   test('listing ignores non-key files', () async {
     final dir = await keysDirectory();
     final other = '$dir/browser-roundtrip.txt';
