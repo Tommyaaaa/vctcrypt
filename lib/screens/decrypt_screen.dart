@@ -42,6 +42,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
   // plaintext after the first download, so a second tap would silently fail.
   // Track it and disable the button instead.
   bool _webDownloaded = false;
+  // v2.8.0 (AE-04): every plaintext output this screen produced on the web,
+  // so dispose/reset wipes all of them - not only the most recent path.
+  final Set<String> _ownedOutputs = <String>{};
   bool _lockBound = false;
   ValueNotifier<int>? _lockPulse;
 
@@ -68,12 +71,17 @@ class _DecryptScreenState extends State<DecryptScreen> {
     // v2.7.10 (audit AD-04): release this screen's in-memory plaintext and
     // picked-input copies instead of leaving them in the JS heap.
     if (isWebPlatform) {
-      for (final path in [_outputPath, _filePath]) {
+      for (final path in <String?>{
+        ..._ownedOutputs,
+        _outputPath,
+        _filePath,
+      }) {
         if (path == null) continue;
         try {
           deleteAt(path);
         } catch (_) {}
       }
+      _ownedOutputs.clear();
     }
     super.dispose();
   }
@@ -85,18 +93,35 @@ class _DecryptScreenState extends State<DecryptScreen> {
   /// Reuse the notes-screen pattern: drop every result field and wipe the
   /// in-memory web plaintext too.
   void _resetResult() {
-    final out = _outputPath;
-    if (isWebPlatform && out != null) {
-      try {
-        deleteAt(out);
-      } catch (_) {}
+    if (isWebPlatform) {
+      for (final out in {..._ownedOutputs, if (_outputPath != null) _outputPath!}) {
+        try {
+          deleteAt(out);
+        } catch (_) {}
+      }
     }
+    _ownedOutputs.clear();
     _resultText = null;
     _isError = false;
     _outputPath = null;
     _originalName = null;
     _outputSize = null;
     _webDownloaded = false;
+  }
+
+  /// v2.8.0 (AE-04): register a freshly produced plaintext output and drop
+  /// the previous one right away, so repeated decrypts do not pile up
+  /// unreachable plaintext copies in the web store.
+  void _adoptOutput(String? path) {
+    if (!isWebPlatform || path == null) return;
+    final old = _outputPath;
+    if (old != null && old != path) {
+      try {
+        deleteAt(old);
+      } catch (_) {}
+      _ownedOutputs.remove(old);
+    }
+    _ownedOutputs.add(path);
   }
 
   /// Auto-lock fired: clear the password fields AND the decrypted result.
@@ -121,19 +146,25 @@ class _DecryptScreenState extends State<DecryptScreen> {
     final picked = await pickFilesForApp(
       allowedExtensions: isMobileApp ? null : ['VCT', 'vct'],
     );
-    if (picked != null && picked.isNotEmpty) {
-      final next = picked.first.path;
-      // v2.7.10 (audit AD-04): drop the previous web input copy.
-      if (isWebPlatform && _filePath != null && _filePath != next) {
-        try {
-          deleteAt(_filePath!);
-        } catch (_) {}
+    if (picked == null || picked.isEmpty) {
+      // v2.8.0 (AE-02): a web pick rejected for size used to look like a
+      // no-op. Tell the user; a plain cancel leaves the flag false.
+      if (lastPickRejectedOversize) {
+        _showSnackBar(_strings.errPickTooLarge, isError: true);
       }
-      setState(() {
-        _filePath = next;
-        _resultText = null;
-      });
+      return;
     }
+    final next = picked.first.path;
+    // v2.7.10 (audit AD-04): drop the previous web input copy.
+    if (isWebPlatform && _filePath != null && _filePath != next) {
+      try {
+        deleteAt(_filePath!);
+      } catch (_) {}
+    }
+    setState(() {
+      _filePath = next;
+      _resultText = null;
+    });
   }
 
   /// v1.6.0: pick the recipient's .vctkey private key file. Mobile
@@ -230,6 +261,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
 
     if (result.success) {
       unawaited(UsageStats.recordDecrypt(bytes: result.outputSize ?? 0));
+      _adoptOutput(result.outputPath);
     }
 
     setState(() {
@@ -283,6 +315,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
     // identical error message exists to avoid.
     if (result.success) {
       unawaited(UsageStats.recordDecrypt(bytes: result.outputSize ?? 0));
+      _adoptOutput(result.outputPath);
     }
 
     setState(() {

@@ -1422,8 +1422,13 @@ Future<EncryptResult> encryptFile(
       usedDuress: duressPw != null && duressPw.isNotEmpty,
       shreddedOriginal: shredded,
     );
-  } catch (e) {
-    return EncryptResult(success: false, error: e.toString());
+  } on RangeError {
+    // v2.8.0 (audit AE-01): malformed sizes must not echo internal text.
+    return EncryptResult(success: false, error: 'CORRUPT');
+  } catch (_) {
+    // v2.8.0 (audit AE-01/AE-07): no raw exception text; an unexpected
+    // failure here is environmental (disk/permissions), not container damage.
+    return EncryptResult(success: false, error: 'IO_ERROR');
   }
 }
 
@@ -1757,7 +1762,7 @@ Future<bool?> _verifyWrittenV3(String outPath, List<int> cek,
     final ctLen = _readU64LE(data, _v3CtLenOff);
     if (ctLen <= 0) return false;
     final ctEnd = _v3HeaderLen + ctLen;
-    if (ctEnd + _tagSize > data.length) return false;
+    if (ctEnd + _tagSize != data.length) return false;
 
     final salt2 = data.sublist(_v3Salt2Off, _v3Salt2Off + _saltSize);
     final n1 = data.sublist(_v3N1Off, _v3N1Off + _nonceSize);
@@ -1897,8 +1902,13 @@ Future<EncryptResult> encryptFileHybrid(
       shreddedOriginal: shredded,
       usedKem: useKem,
     );
-  } catch (e) {
-    return EncryptResult(success: false, error: e.toString());
+  } on RangeError {
+    // v2.8.0 (audit AE-01): malformed sizes must not echo internal text.
+    return EncryptResult(success: false, error: 'CORRUPT');
+  } catch (_) {
+    // v2.8.0 (audit AE-01/AE-07): no raw exception text; an unexpected
+    // failure here is environmental (disk/permissions), not container damage.
+    return EncryptResult(success: false, error: 'IO_ERROR');
   }
 }
 
@@ -1976,9 +1986,13 @@ Future<DecryptResult> _v3DecryptBody(
   // v2.7.10 (audit AD-10): the plaintext ctLen does not enter the body HMAC,
   // and the old `>` test silently ignored ANY bytes after the GCM tag -
   // letting a file carry hidden payloads / watermarks past a type check.
-  // Require the body to end exactly at EOF.
-  if (ctLen <= 0 || ctEnd + _tagSize != fileData.length) {
+  // v2.8.0 (audit AE-08): report the extra bytes distinctly so the user knows
+  // the container is intact but has trailing data, instead of "corrupt".
+  if (ctLen <= 0 || ctEnd + _tagSize > fileData.length) {
     return DecryptResult(success: false, error: 'CORRUPT');
+  }
+  if (ctEnd + _tagSize < fileData.length) {
+    return DecryptResult(success: false, error: 'TRAILING_DATA');
   }
   final bodyCt = fileData.sublist(bodyStart, ctEnd);
   final bodyTag = fileData.sublist(ctEnd, ctEnd + _tagSize);
@@ -2063,10 +2077,14 @@ Future<DecryptResult> decryptFileWithKey(
         outputPath: outputPath);
   } on FormatException {
     return DecryptResult(success: false, error: 'BAD_KEY_FILE');
+  } on RangeError {
+    return DecryptResult(success: false, error: 'CORRUPT');
   } on ArgumentError {
     return DecryptResult(success: false, error: 'BAD_KEY_FILE');
-  } catch (e) {
-    return DecryptResult(success: false, error: e.toString());
+  } catch (_) {
+    // v2.8.0 (audit AE-01/AE-07): key-based decryption is the most common
+    // path for foreign containers, so it must not leak exception text either.
+    return DecryptResult(success: false, error: 'IO_ERROR');
   }
 }
 
@@ -2630,7 +2648,7 @@ Future<TextDecryptResult> decryptFileToText(
         duressTriggered: result.duressTriggered,
       );
     }
-    final text = utf8.decode(vfs.readBytes(tempPath), allowMalformed: true);
+    final text = utf8.decode(vfs.readBytes(tempPath), allowMalformed: false);
     return TextDecryptResult(
       success: true,
       text: text,
@@ -2638,10 +2656,14 @@ Future<TextDecryptResult> decryptFileToText(
       isDecoy: result.isDecoy,
     );
   } on FormatException {
-    // utf8.decode with allowMalformed never throws, but stay defensive.
+    // v2.8.0 (self-found): allowMalformed used to swallow invalid UTF-8, so
+    // NOT_TEXT was dead code and binary files surfaced as mojibake "notes".
+    // Strict decoding now rejects them with the intended message.
     return TextDecryptResult(success: false, error: 'NOT_TEXT');
-  } catch (e) {
-    return TextDecryptResult(success: false, error: e.toString());
+  } on RangeError {
+    return TextDecryptResult(success: false, error: 'CORRUPT');
+  } catch (_) {
+    return TextDecryptResult(success: false, error: 'IO_ERROR');
   } finally {
     if (vfs.existsAt(tempPath)) {
       try {

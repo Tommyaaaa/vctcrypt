@@ -199,23 +199,28 @@ class _EncryptScreenState extends State<EncryptScreen> {
   Future<void> _pickFile() async {
     // v1.3.0: multi-select for batch encryption.
     final picked = await pickFilesForApp(allowMultiple: true);
-    if (picked != null) {
-      final paths = [for (final e in picked) e.path];
-      if (paths.isNotEmpty) {
-        setState(() {
-          _files
-            ..clear()
-            ..addAll(paths);
-          // The decoy partition only supports single-file mode.
-          if (paths.length > 1) {
-            _decoyPwController.clear();
-            _decoyPw2Controller.clear();
-            _decoyFilePath = null;
-          }
-          _resultText = null;
-          _failures = [];
-        });
+    if (picked == null) {
+      // v2.8.0 (AE-02): surface a size rejection instead of doing nothing.
+      if (lastPickRejectedOversize) {
+        _showSnackBar(_strings.errPickTooLarge, isError: true);
       }
+      return;
+    }
+    if (picked.isNotEmpty) {
+      final paths = [for (final e in picked) e.path];
+      setState(() {
+        _files
+          ..clear()
+          ..addAll(paths);
+        // The decoy partition only supports single-file mode.
+        if (paths.length > 1) {
+          _decoyPwController.clear();
+          _decoyPw2Controller.clear();
+          _decoyFilePath = null;
+        }
+        _resultText = null;
+        _failures = [];
+      });
     }
   }
 

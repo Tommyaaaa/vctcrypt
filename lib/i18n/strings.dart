@@ -58,6 +58,12 @@ class AppStrings {
   // \$var tokens; _viTemplates matches them against the already-interpolated
   // runtime string and substitutes the captured values.
   static const Map<String, String> _vi = {
+    'Could not read or write the file. Check free space and permissions.':
+        'Không thể đọc hoặc ghi tệp. Hãy kiểm tra dung lượng trống và quyền truy cập.',
+    'This file has extra bytes after the encrypted body, so it was not decrypted. Ask the sender to re-export it with a current version.':
+        'Tệp có thêm byte sau phần nội dung đã mã hóa nên không được giải mã. Hãy đề nghị người gửi xuất lại bằng phiên bản hiện tại.',
+    'File is too large to load in the browser (64 MB for files to encrypt, 160 MB for .VCT containers).':
+        'Tệp quá lớn để tải trong trình duyệt (64 MB cho tệp cần mã hóa, 160 MB cho vùng chứa .VCT).',
     'v2.7.5 (security): V3 decryption no longer trusts the plaintext flags byte - both channels are tried, so a one-byte flip cannot break the file; decrypted and key file names are stripped of bidi/zero-width characters; file info shows V3/V4 correctly; shredding now also verifies the decoy partition and compares the recovered plaintext; the key dialog obeys panic lock; strength catches "P@ssw0rd1" and near-repeats. v2.7.2 (security): the original is shredded only after the freshly written container is fully re-decrypted layer by layer (audit C-S-2); auto-lock also clears the note text and any decrypted note; Save as file confirms that the copy is plaintext; one strength estimator is shared by every field and weak key wrap passwords need a second confirmation; cracking-time text uses the honest 10k guesses/s. v2.7.1 (security): the decoy / duress / shred counters are removed entirely instead of only hidden - on the web they were plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; old counters are wiped at startup on every platform. Key generation now warns when the .vctkey wrap password uses a single character class (eight digits fall in months), and the web CSP allows blob: for drag-and-drop. v2.7.0 web edition: a full browser port with the same Material 3 interface - decoy partition, duress password (a duress hit is rejected exactly like a wrong password) and ML-KEM-768 recipient keys all work on the web; the private key stays password-wrapped inside this browser and can be downloaded as a backup. New in v2.6.0 (security): the V4 header also authenticates the partition slot, the on-disk version/flags bytes and the duress slot, so swapping real/decoy slots or grafting a duress slot is rejected; the recipient fingerprint is shown and must be confirmed before encrypting to a .vctpub; note temp files use a private 0700 directory with random names, and encrypted output names are randomized; ML-KEM paths enforce size ceilings; passwords count Unicode code points and need at least 8; duress shred I/O no longer scales with file size; decrypted names drop bidi and zero-width characters. Files from v2.5.0 and older still open.': 'v2.7.5 (bảo mật): giải mã V3 không còn tin byte cờ dạng rõ — cả hai kênh đều được thử, nên lật một byte không thể làm hỏng tệp; tên tệp giải mã và tên .vctpub được loại bỏ ký tự bidi/độ rộng không; thông tin tệp hiển thị đúng V3/V4; việc xóa an toàn giờ xác minh cả phân vùng mồi và so sánh bản rõ thu hồi; hộp thoại khóa tuân theo khóa hoảng loạn; đo độ mạnh bắt được "P@ssw0rd1" và chuỗi gần lặp. v2.7.2 (bảo mật): tệp gốc chỉ bị xóa sau khi vùng chứa mới được giải mã thử đầy đủ từng lớp (kiểm toán C-S-2); tự khóa cũng xóa văn bản ghi chú và ghi chú đã giải mã; Lưu thành tệp xác nhận bản sao là văn bản rõ; một bộ ước lượng độ mạnh dùng chung cho mọi trường và mật khẩu bọc khóa yếu cần xác nhận lần hai; thời gian bẻ khóa dùng 10 nghìn lần đoán/giây trung thực. v2.7.1 (bảo mật): bộ đếm mồi/ép buộc/xóa bị loại bỏ hoàn toàn thay vì chỉ ẩn — trên web chúng nằm trong localStorage dạng rõ, nên "duressFired" cho kẻ quan sát biết có mật khẩu ép buộc và đã từng dùng; bộ đếm cũ bị xóa khi khởi động trên mọi nền tảng. Tạo khóa giờ cảnh báo khi mật khẩu bọc .vctkey chỉ dùng một lớp ký tự (tám chữ số chỉ trụ được vài tháng), và CSP web cho phép blob: để kéo thả. Bản web v2.7.0: chuyển đầy đủ lên trình duyệt với cùng giao diện Material 3 — phân vùng mồi, mật khẩu ép buộc (bị từ chối y như mật khẩu sai) và khóa người nhận ML-KEM-768 đều chạy trên web; khóa riêng vẫn được bọc bằng mật khẩu trong trình duyệt này và có thể tải xuống làm bản sao lưu. Mới trong v2.6.0 (bảo mật): tiêu đề V4 cũng xác thực vị trí phân vùng, các byte phiên bản/cờ trên đĩa và vị trí ép buộc, nên hoán đổi vị trí thật/mồi hoặc ghép vị trí ép buộc đều bị từ chối; vân tay người nhận được hiển thị và phải xác nhận trước khi mã hóa tới .vctpub; tệp tạm ghi chú dùng thư mục riêng 0700 với tên ngẫu nhiên, và tên đầu ra mã hóa cũng ngẫu nhiên; các đường ML-KEM áp giới hạn kích thước; mật khẩu đếm theo điểm mã Unicode và cần ít nhất 8; I/O xóa do ép buộc không còn tăng theo kích thước tệp; tên giải mã loại bỏ ký tự bidi và độ rộng không. Tệp từ v2.5.0 trở về trước vẫn mở được.',
     'You are about to encrypt to "\$name" (fingerprint \$fp).\n\nA .vctpub file carries no built-in authenticity. If it was replaced in transit, the attacker can read your file and the real recipient cannot. Compare this fingerprint with the recipient out-of-band before continuing.\n\nThe name is only a label: it is not signed and can be set to anything by whoever made the file. Trust the fingerprint, not the name.': 'Bạn sắp mã hóa cho "\$name" (vân tay \$fp).\n\nTệp .vctpub không có khả năng xác thực tích hợp. Nếu nó bị thay trên đường truyền, kẻ tấn công đọc được tệp của bạn còn người nhận thật thì không. Hãy đối chiếu vân tay này qua kênh khác trước khi tiếp tục.\n\nTên chỉ là nhãn: nó không được ký và ai tạo tệp cũng có thể đặt bất kỳ tên nào. Hãy tin vân tay, không tin tên.',
     'Best-effort: overwrite the original with one pass of random data, then delete it. On SSDs, snapshots and copy-on-write filesystems the physical blocks cannot be guaranteed overwritten - encryption is the real protection. Runs only after the output is verified.': 'Nỗ lực tốt nhất: ghi đè tệp gốc một lượt dữ liệu ngẫu nhiên rồi xóa. Trên SSD, ảnh chụp nhanh và hệ thống tệp copy-on-write, không thể đảm bảo ghi đè khối vật lý — mã hóa mới là bảo vệ thật sự. Chỉ chạy sau khi đầu ra được xác minh.',
@@ -438,7 +444,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v2.7.10';
+  String get appVersion => 'v2.8.0';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -1025,6 +1031,28 @@ class AppStrings {
       'Daten beschädigt.', '資料已壞。');
   String get errPayload => tr('Corrupted payload data.', '负载数据损坏。',
       'Données utiles corrompues.', 'Nutzlastdaten beschädigt.', '載資料已壞。');
+  // v2.8.0 (AE-07): an I/O failure is an environment problem (disk full,
+  // permission denied, target locked) - not a damaged container.
+  String get errIo => tr(
+      'Could not read or write the file. Check free space and permissions.',
+      '无法读写文件，请检查存储空间与权限。',
+      "Impossible de lire ou d'écrire le fichier. Vérifiez l'espace libre et les permissions.",
+      'Die Datei konnte nicht gelesen oder geschrieben werden. Prüfen Sie Speicherplatz und Berechtigungen.',
+      '');
+  // v2.8.0 (AE-08): valid body + extra trailing bytes used to be "corrupt".
+  String get errTrailingData => tr(
+      'This file has extra bytes after the encrypted body, so it was not decrypted. Ask the sender to re-export it with a current version.',
+      '该文件在加密正文之后还有多余字节，因此未予解密。请让发送方用当前版本重新导出。',
+      "Ce fichier contient des octets supplémentaires après le corps chiffré ; il n'a donc pas été déchiffré. Demandez à l'expéditeur de le réexporter avec une version actuelle.",
+      'Diese Datei enthält zusätzliche Bytes nach dem verschlüsselten Körper und wurde daher nicht entschlüsselt. Bitten Sie den Absender, sie mit einer aktuellen Version erneut zu exportieren.',
+      '');
+  // v2.8.0 (AE-02): the web picker refuses an oversized file; say why.
+  String get errPickTooLarge => tr(
+      'File is too large to load in the browser (64 MB for files to encrypt, 160 MB for .VCT containers).',
+      '文件过大，浏览器无法载入（待加密文件上限 64 MB，.VCT 容器上限 160 MB）。',
+      "Fichier trop volumineux pour le navigateur (64 Mo pour un fichier à chiffrer, 160 Mo pour un conteneur .VCT).",
+      'Datei zu groß für den Browser (64 MB für zu verschlüsselnde Dateien, 160 MB für .VCT-Container).',
+      '');
   // v2.5.0 (M2): the whole file is held in memory (peak ~6x), so there is a
   // hard ceiling instead of a silent OOM kill.
   String get errFileTooLarge => tr(
@@ -1613,6 +1641,10 @@ class AppStrings {
         return errFileTooLarge;
       case 'CORRUPT':
         return errCorrupt;
+      case 'IO_ERROR':
+        return errIo;
+      case 'TRAILING_DATA':
+        return errTrailingData;
       case 'PAYLOAD_CORRUPT':
         return errPayload;
       case 'WRONG_PASSWORD':

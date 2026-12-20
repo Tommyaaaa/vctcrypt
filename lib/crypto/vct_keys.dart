@@ -183,6 +183,20 @@ String _safeKeyName(String raw) {
   }
   name = buf.toString();
   if (name.isEmpty) name = 'key';
+  // v2.8.0 (self-found): Windows refuses names that end in '.' or ' ', and
+  // treats CON / PRN / AUX / NUL / COM1-9 / LPT1-9 (with any extension) as
+  // devices. A key file with such a name could not be created there.
+  while (name.endsWith('.') || name.endsWith(' ')) {
+    name = name.substring(0, name.length - 1);
+    if (name.isEmpty) {
+      name = 'key';
+      break;
+    }
+  }
+  if (RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$')
+      .hasMatch(name.split('.').first.toUpperCase())) {
+    name = '_$name';
+  }
   return name;
 }
 

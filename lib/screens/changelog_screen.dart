@@ -106,6 +106,15 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('2.8.0', [
+        'Hướng dẫn sử dụng đã được dịch đầy đủ sang tiếng Việt, Pháp và Đức (trước đây người dùng ba ngôn ngữ này chỉ thấy tiếng Trung)',
+        'Không còn lộ văn bản ngoại lệ ở mọi đường dẫn (AE-01): mã hóa, mã hóa lai, giải mã bằng khóa riêng và giải mã ghi chú đều trả mã lỗi sạch',
+        'Giới hạn tệp web theo loại (AE-02): 64 MB cho tệp cần mã hóa, 160 MB cho vùng chứa .VCT; tệp bị từ chối sẽ có thông báo rõ',
+        'Không còn tự động trục xuất tệp đang dùng (AE-03); mọi bản rõ đã tạo đều được xóa khi đóng hoặc đặt lại màn hình (AE-04)',
+        'Lỗi ghi/đọc được báo là IO_ERROR thay vì "tệp hỏng" (AE-07); V3 có byte thừa báo TRAILING_DATA (AE-08)',
+        'Ghim action CI theo commit SHA và ghim phiên bản unzip (AE-05); thiếu FLAG_SECURE sẽ làm CI thất bại (AE-06)',
+        'Ghi chú nhị phân không còn hiện thành văn bản rác; tên tệp khóa hợp lệ trên Windows (dấu chấm cuối, tên thiết bị)',
+      ]),
       const _Entry('2.7.10', [
         'Chặn sửa tệp không cần khóa (AD-01): tệp V4 mới ràng buộc độ dài và toàn bộ byte của phân vùng mồi vào xác thực của phân vùng thật, nên cắt/thêm phần đuôi hoặc sửa một byte mồi cũng làm mật khẩu thật thất bại; tệp cũ vẫn mở bình thường',
         'Khóa hoảng loạn thực sự khóa (AD-02): tự khóa/khóa hoảng loạn nay xóa cả thẻ kết quả, đường dẫn đầu ra, tên gốc và bản rõ trong bộ nhớ web',
@@ -180,6 +189,17 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '2.8.0',
+          [
+            '使用说明补全越南语、法语、德语（此前这三种语言用户只能看到中文）',
+            '所有路径不再回显异常文本（AE-01）：主加密、混合加密、私钥解密与笔记解密统一返回干净错误码',
+            '网页端按类型区分上限（AE-02）：待加密文件 64 MB，.VCT 容器 160 MB；被拒绝时给出明确提示',
+            '不再自动驱逐正在使用的文件（AE-03）；历次解密产生的明文都在关闭或重置屏幕时全部擦除（AE-04）',
+            '读写失败改报 IO_ERROR 而不再误报“文件损坏”（AE-07）；V3 尾部多余字节改报 TRAILING_DATA（AE-08）',
+            'CI 的 action 全部按 commit SHA 固定，unzip 指定版本（AE-05）；FLAG_SECURE 缺失会让 CI 直接失败（AE-06）',
+            '笔记解密改为严格 UTF-8，二进制文件不再显示乱码；密钥文件名在 Windows 上合法（末尾点号、设备保留名）',
+          ]),
       const _Entry(
           '2.7.10',
           [
@@ -381,6 +401,17 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '2.8.0',
+        [
+          'Help & Usage is now fully translated into Vietnamese, French and German (those users used to see Chinese only)',
+          'No raw exception text on any path (AE-01): main encrypt, hybrid encrypt, private-key decrypt and note decrypt now return clean error codes',
+          'Web picker limits follow the file type (AE-02): 64 MB for files to encrypt, 160 MB for .VCT containers, with a clear message when rejected',
+          'No automatic eviction of files a screen still uses (AE-03); every decrypted output is tracked and wiped when the screen closes or resets (AE-04)',
+          'Read/write failures report IO_ERROR instead of "corrupt" (AE-07); V3 trailing bytes report TRAILING_DATA (AE-08)',
+          'CI actions are pinned to commit SHAs and unzip to a fixed version (AE-05); a missing FLAG_SECURE now fails CI (AE-06)',
+          'Notes decrypt as strict UTF-8, so binary files no longer show as mojibake; key file names are valid on Windows (trailing dots, reserved device names)',
+        ]),
     const _Entry(
         '2.7.10',
         [

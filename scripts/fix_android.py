@@ -326,7 +326,9 @@ class MainActivity : FlutterActivity() {{
 """)
     sealed_ok = True
 if not sealed_ok:
-    print("WARNING: MainActivity.kt not found; FLAG_SECURE not applied")
+    # v2.8.0 (audit AE-06): a silent WARNING let CI go green with FLAG_SECURE
+    # missing. Treat it like the manifest patch: fail loudly.
+    errors.append("MainActivity.kt not found; FLAG_SECURE not applied")
 
 # ---------------------------------------------------------------
 # Report
@@ -341,7 +343,8 @@ print(f"subprojects Kotlin force: OK")
 print(f"R8 minify/shrink: " + ("patched" if r8_ok else "already set / not found"))
 print(f"App label -> {APP_LABEL}: " + ("OK" if label_ok else "FAILED"))
 print("Backup disabled (allowBackup=false): OK")
-print("FLAG_SECURE (screenshot/recents block): " + ("OK" if sealed_ok else "MISSING"))
+print("FLAG_SECURE (screenshot/recents block): " +
+      ("OK" if sealed_ok else "FAILED"))
 
 print("\n--- settings.gradle (plugin versions) ---")
 for line in (settings_content or "(missing)").splitlines():

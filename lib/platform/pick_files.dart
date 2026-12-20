@@ -8,6 +8,11 @@ class PickedFileEntry {
   const PickedFileEntry({required this.path, required this.name});
 }
 
+/// v2.8.0 (AE-02): set when the last pick dropped one or more files because
+/// they exceeded the in-memory limit, so the screen can show a real message
+/// instead of looking unresponsive. A cancelled picker leaves it false.
+bool lastPickRejectedOversize = false;
+
 /// Pick one or more files and return paths the crypto engine can read.
 ///
 /// Browser pickers never expose a durable path, so the bytes are loaded
@@ -17,6 +22,7 @@ Future<List<PickedFileEntry>?> pickFilesForApp({
   bool allowMultiple = false,
   List<String>? allowedExtensions,
 }) async {
+  lastPickRejectedOversize = false;
   final result = await FilePicker.platform.pickFiles(
     allowMultiple: allowMultiple,
     withData: isWebPlatform,
@@ -38,7 +44,10 @@ Future<List<PickedFileEntry>?> pickFilesForApp({
       // v2.7.10 (audit AD-04): the store enforces the per-file / total size
       // caps and returns null when the file is too large to keep.
       final stored = storePickedFileBytes(file.name, bytes);
-      if (stored == null) continue;
+      if (stored == null) {
+        lastPickRejectedOversize = true;
+        continue;
+      }
       out.add(PickedFileEntry(path: stored, name: file.name));
       continue;
     }
