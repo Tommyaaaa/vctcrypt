@@ -112,17 +112,24 @@ def make_workflow(dest_dir, name, label, command):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "macos_quick_actions"
     os.makedirs(out, exist_ok=True)
+    # The Flutter macOS bundle is named vctcrypt.app, so try the display
+    # name case-insensitively and fall back to the bundle identifier.
+    open_cmd = (
+        'open -a "VCTCrypt" --args {flags}"$f" 2>/dev/null || '
+        'open -a "vctcrypt" --args {flags}"$f" 2>/dev/null || '
+        'open -b com.tommy.vctcrypt --args {flags}"$f"'
+    )
     make_workflow(
         out,
         "Encrypt with VCTCrypt",
         "Encrypt with VCTCrypt",
-        'for f in "$@"; do open -a "VCTCrypt" --args "$f"; done',
+        'for f in "$@"; do ' + open_cmd.format(flags="") + '; done',
     )
     make_workflow(
         out,
         "Decrypt with VCTCrypt",
         "Decrypt with VCTCrypt",
-        'for f in "$@"; do open -a "VCTCrypt" --args --decrypt "$f"; done',
+        'for f in "$@"; do ' + open_cmd.format(flags="--decrypt ") + '; done',
     )
 
 
