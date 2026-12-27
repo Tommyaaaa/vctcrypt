@@ -66,6 +66,12 @@ plist["LSSupportsOpeningDocumentsInPlace"] = True
 plist["CFBundleDisplayName"] = "VCTCrypt"
 plist["CFBundleName"] = "VCTCrypt"
 
+# --- v3.0.0: Face ID / Touch ID for keychain-wrapped private keys ---
+plist["NSFaceIDUsageDescription"] = (
+    "VCTCrypt uses Face ID / Touch ID to unlock private keys stored in the "
+    "system keychain."
+)
+
 with open(PLIST, "wb") as f:
     plistlib.dump(plist, f, sort_keys=True)
 

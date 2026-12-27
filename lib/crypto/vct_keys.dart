@@ -45,6 +45,15 @@ const kparMlKem768 = 0x03;
 /// are still accepted (unauthenticated name, legacy layout).
 const kparMlKem768Authed = 0x04;
 
+/// v3.0.0: private containers whose wrapping key is held by the OS keychain
+/// (Keychain / Android Keystore / libsecret) instead of a user password.
+/// Layout: [magic 8][type 0x02][kpar 0x05][name_len u16][name]
+///         [id_len u16][id][nonce 12][ct 2400][tag 16]
+/// AAD = the header up to and including [id]. The device key itself never
+/// leaves the OS secure store.
+const kparKeychain = 0x05;
+const _maxKeychainId = 64;
+
 const _ekLen = 1184; // ML-KEM-768 public key
 const _dkLen = 2400; // ML-KEM-768 private key
 const _saltLen = 48;
@@ -255,6 +264,64 @@ class VctPrivateKey {
     return out.toBytes();
   }
 
+  /// v3.0.0: wrap [dk] with a random device key held in the OS keychain
+  /// (keyed by [id]) and serialize the kpar 0x05 container.
+  Future<Uint8List> serializeKeychain(
+      String id, List<int> deviceKey) async {
+    if (deviceKey.length != 32) {
+      throw const KeyFileException(errBadKeyFile);
+    }
+    final nameBytes = utf8.encode(name);
+    final idBytes = utf8.encode(id);
+    if (nameBytes.isEmpty ||
+        nameBytes.length > _maxName ||
+        idBytes.isEmpty ||
+        idBytes.length > _maxKeychainId) {
+      throw const KeyFileException(errBadKeyFile);
+    }
+    final header = BytesBuilder()
+      ..add(utf8.encode(keyMagic))
+      ..addByte(keyTypePrivate)
+      ..addByte(kparKeychain)
+      ..addByte(nameBytes.length & 0xFF)
+      ..addByte((nameBytes.length >> 8) & 0xFF)
+      ..add(nameBytes)
+      ..addByte(idBytes.length & 0xFF)
+      ..addByte((idBytes.length >> 8) & 0xFF)
+      ..add(idBytes);
+    final headerBytes = header.toBytes();
+    final nonce = _secureBytes(_nonceLen);
+    final box = await _gcmEncrypt(deviceKey, nonce, dk, aad: headerBytes);
+    final out = BytesBuilder()
+      ..add(headerBytes)
+      ..add(nonce)
+      ..add(box.cipherText)
+      ..add(box.mac);
+    return out.toBytes();
+  }
+
+  /// v3.0.0: unwrap a kpar 0x05 keychain container with its device key.
+  static Future<VctPrivateKey> parseKeychain(
+      Uint8List data, List<int> deviceKey) async {
+    final parsed = _parseKeychainHeader(data);
+    if (deviceKey.length != 32) {
+      throw const KeyFileException(errBadKeyFile);
+    }
+    var pos = parsed.bodyStart;
+    final nonce = Uint8List.sublistView(data, pos, pos + _nonceLen);
+    pos += _nonceLen;
+    final ct = Uint8List.sublistView(data, pos, pos + _dkLen);
+    pos += _dkLen;
+    final tag = Uint8List.sublistView(data, pos, pos + _tagLen);
+    final aad = data.sublist(0, parsed.bodyStart);
+    try {
+      final dk = await _gcmDecrypt(deviceKey, nonce, ct, tag, aad: aad);
+      return VctPrivateKey(name: parsed.name, dk: dk);
+    } on SecretBoxAuthenticationError {
+      throw const KeyFileException(errWrongKeyPassword);
+    }
+  }
+
   /// Unwrap a .vctkey container. Throws [KeyFileException] with
   /// errWrongKeyPassword when the password does not match.
   static Future<VctPrivateKey> parseWrapped(
@@ -301,6 +368,96 @@ class VctPrivateKey {
     }
     return VctPrivateKey(name: _safeKeyName(name), dk: dk);
   }
+}
+
+// ---- Keychain container helpers (v3.0.0) ----
+
+class _KeychainHeader {
+  final String name;
+  final String id;
+  final int bodyStart;
+  const _KeychainHeader(this.name, this.id, this.bodyStart);
+}
+
+_KeychainHeader _parseKeychainHeader(Uint8List data) {
+  final magic = utf8.encode(keyMagic);
+  if (data.length < _magicLen + 4) {
+    throw const KeyFileException(errBadKeyFile);
+  }
+  for (var i = 0; i < _magicLen; i++) {
+    if (data[i] != magic[i]) throw const KeyFileException(errBadKeyFile);
+  }
+  if (data[_magicLen] != keyTypePrivate ||
+      data[_magicLen + 1] != kparKeychain) {
+    throw const KeyFileException(errUnsupportedKeyParams);
+  }
+  final nameLen = data[_magicLen + 2] | (data[_magicLen + 3] << 8);
+  if (nameLen > _maxName) throw const KeyFileException(errBadKeyFile);
+  var pos = _magicLen + 4 + nameLen;
+  if (pos + 2 > data.length) throw const KeyFileException(errBadKeyFile);
+  final idLen = data[pos] | (data[pos + 1] << 8);
+  if (idLen == 0 || idLen > _maxKeychainId) {
+    throw const KeyFileException(errBadKeyFile);
+  }
+  pos += 2;
+  if (pos + idLen > data.length) throw const KeyFileException(errBadKeyFile);
+  final idEnd = pos + idLen;
+  if (idEnd + _nonceLen + _dkLen + _tagLen != data.length) {
+    throw const KeyFileException(errBadKeyFile);
+  }
+  String name;
+  String id;
+  try {
+    name = utf8.decode(data.sublist(_magicLen + 4, _magicLen + 4 + nameLen));
+    id = utf8.decode(data.sublist(pos, idEnd));
+  } catch (_) {
+    throw const KeyFileException(errBadKeyFile);
+  }
+  return _KeychainHeader(_safeKeyName(name), id, idEnd);
+}
+
+/// True when [data] is a keychain-wrapped private key (kpar 0x05).
+bool isKeychainKey(Uint8List data) {
+  try {
+    final magic = utf8.encode(keyMagic);
+    if (data.length < _magicLen + 2) return false;
+    for (var i = 0; i < _magicLen; i++) {
+      if (data[i] != magic[i]) return false;
+    }
+    return data[_magicLen] == keyTypePrivate &&
+        data[_magicLen + 1] == kparKeychain;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Device-key storage id of a keychain container, or null if it is not one.
+String? keychainKeyId(Uint8List data) {
+  if (!isKeychainKey(data)) return null;
+  try {
+    return _parseKeychainHeader(data).id;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Display name of a keychain container (authenticated when unwrapped).
+String? keychainKeyName(Uint8List data) {
+  if (!isKeychainKey(data)) return null;
+  try {
+    return _parseKeychainHeader(data).name;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Random storage id for a new keychain container.
+String generateKeychainId() {
+  final rng = Random.secure();
+  return List.generate(
+    16,
+    (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 }
 
 // ---- Generation & file IO ----

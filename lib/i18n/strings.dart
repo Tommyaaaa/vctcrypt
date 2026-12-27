@@ -58,6 +58,14 @@ class AppStrings {
   // \$var tokens; _viTemplates matches them against the already-interpolated
   // runtime string and substitutes the captured values.
   static const Map<String, String> _vi = {
+    'Authenticate to unlock the private key': 'Xác thực để mở khóa khóa riêng',
+    'This key is protected by the system keychain on another device or profile.': 'Khóa này được bảo vệ bởi chuỗi khóa hệ thống trên thiết bị hoặc hồ sơ khác.',
+    'Protected by the system keychain - unlock with biometrics or device credentials.': 'Được bảo vệ bởi chuỗi khóa hệ thống — mở khóa bằng sinh trắc học hoặc thông tin đăng nhập thiết bị.',
+    'Biometric authentication failed or was cancelled.': 'Xác thực sinh trắc học thất bại hoặc đã bị hủy.',
+    'Store in system keychain (biometric unlock)': 'Lưu trong chuỗi khóa hệ thống (mở khóa bằng sinh trắc học)',
+    'Wraps the private key with a device key held in Keychain / Keystore / TPM instead of a password.': 'Bọc khóa riêng bằng khóa thiết bị lưu trong Keychain / Keystore / TPM thay vì mật khẩu.',
+    'System keychain': 'Chuỗi khóa hệ thống',
+    'Too many recipients (maximum 32).': 'Quá nhiều người nhận (tối đa 32).',
     'Could not read or write the file. Check free space and permissions.':
         'Không thể đọc hoặc ghi tệp. Hãy kiểm tra dung lượng trống và quyền truy cập.',
     'This file has extra bytes after the encrypted body, so it was not decrypted. Ask the sender to re-export it with a current version.':
@@ -125,20 +133,20 @@ class AppStrings {
     'Decoy password must differ from the main password.': 'Mật khẩu mồi phải khác mật khẩu chính.',
     'Generate, import and share post-quantum key pairs': 'Tạo, nhập và chia sẻ cặp khóa hậu lượng tử',
     'VCTCrypt \$latest is available. You have \$current.': 'VCTCrypt \$latest đã có. Bạn đang dùng \$current.',
-    'Algorithm: VCT-Crypt (AES-256 x3 + ML-KEM-768)': 'Thuật toán: VCT-Crypt (AES-256 x3 + ML-KEM-768)',
+    'Algorithm: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)': 'Thuật toán: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
     'Pick the palette you like. Applies instantly.': 'Chọn bảng màu bạn thích. Áp dụng ngay.',
     'AGPL-3.0 License - free, open source, no ads': 'Giấy phép AGPL-3.0 — miễn phí, mã nguồn mở, không quảng cáo',
     'Pick the .vctkey file and enter its password': 'Chọn tệp .vctkey và nhập mật khẩu của nó',
     'e.g. "Laptop" or "Tommy" (shown to senders)': 'ví dụ "Laptop" hoặc "Tommy" (hiển thị cho người gửi)',
-    'Deriving keys (PBKDF2, 600K iterations)...': 'Đang dẫn xuất khóa (PBKDF2, 600K vòng)...',
+    'Deriving keys (Argon2id)...': 'Đang dẫn xuất khóa (Argon2id)...',
     'Optional. Decoy partition and duress wipe.': 'Tùy chọn. Phân vùng mồi và xóa do ép buộc.',
     'This private key does not match the file.': 'Khóa riêng này không khớp với tệp.',
     'Secure any file with triple AES-256-GCM': 'Bảo vệ bất kỳ tệp nào bằng AES-256-GCM ba lớp',
     'Or drag and drop a file here (desktop)': 'Hoặc kéo thả tệp vào đây (máy tính)',
     'Password too short (min 8 characters).': 'Mật khẩu quá ngắn (tối thiểu 8 ký tự).',
     'Encrypt to a Public Key (ML-KEM-768)': 'Mã hóa tới khóa công khai (ML-KEM-768)',
-    'Decrypting (3-layer AES-256-GCM)...': 'Đang giải mã (AES-256-GCM 3 lớp)...',
-    'Encrypting (3-layer AES-256-GCM)...': 'Đang mã hóa (AES-256-GCM 3 lớp)...',
+    'Decrypting (chunked AES-256-GCM)...': 'Đang giải mã (AES-256-GCM theo khối)...',
+    'Encrypting (chunked AES-256-GCM)...': 'Đang mã hóa (AES-256-GCM theo khối)...',
     'Panic lock: clear all passwords now': 'Khóa hoảng loạn: xóa mọi mật khẩu ngay',
     'Private key (.vctkey) - keep secret': 'Khóa riêng (.vctkey) — giữ bí mật',
     'Public key (.vctpub) - share freely': 'Khóa công khai (.vctpub) — chia sẻ tự do',
@@ -444,16 +452,16 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v2.8.0';
+  String get appVersion => 'v3.0.0';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
   String get algorithm => tr(
-      'Algorithm: VCT-Crypt (AES-256 x3 + ML-KEM-768)',
-      '算法: VCT-Crypt (AES-256 x3 + ML-KEM-768)',
-      'Algorithme : VCT-Crypt (AES-256 x3 + ML-KEM-768)',
-      'Algorithmus: VCT-Crypt (AES-256 x3 + ML-KEM-768)',
-      '算法: VCT-Crypt (AES-256 x3 + ML-KEM-768)');
+      'Algorithm: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
+      '算法: VCT-Crypt V5（AES-256-GCM + Argon2id + ML-KEM-768）',
+      'Algorithme : VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
+      'Algorithmus: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
+      '算法: VCT-Crypt V5（AES-256-GCM + Argon2id + ML-KEM-768）');
   String get whatsNew => tr(
       'v2.7.5 (security): V3 decryption no longer trusts the plaintext flags byte - both channels are tried, so a one-byte flip cannot break the file; decrypted and key file names are stripped of bidi/zero-width characters; file info shows V3/V4 correctly; shredding now also verifies the decoy partition and compares the recovered plaintext; the key dialog obeys panic lock; strength catches "P@ssw0rd1" and near-repeats. v2.7.2 (security): the original is shredded only after the freshly written container is fully re-decrypted layer by layer (audit C-S-2); auto-lock also clears the note text and any decrypted note; Save as file confirms that the copy is plaintext; one strength estimator is shared by every field and weak key wrap passwords need a second confirmation; cracking-time text uses the honest 10k guesses/s. v2.7.1 (security): the decoy / duress / shred counters are removed entirely instead of only hidden - on the web they were plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; old counters are wiped at startup on every platform. Key generation now warns when the .vctkey wrap password uses a single character class (eight digits fall in months), and the web CSP allows blob: for drag-and-drop. v2.7.0 web edition: a full browser port with the same Material 3 interface - decoy partition, duress password (a duress hit is rejected exactly like a wrong password) and ML-KEM-768 recipient keys all work on the web; the private key stays password-wrapped inside this browser and can be downloaded as a backup. New in v2.6.0 (security): the V4 header also authenticates the partition slot, the on-disk version/flags bytes and the duress slot, so swapping real/decoy slots or grafting a duress slot is rejected; the recipient fingerprint is shown and must be confirmed before encrypting to a .vctpub; note temp files use a private 0700 directory with random names, and encrypted output names are randomized; ML-KEM paths enforce size ceilings; passwords count Unicode code points and need at least 8; duress shred I/O no longer scales with file size; decrypted names drop bidi and zero-width characters. Files from v2.5.0 and older still open.',
       'v2.7.5 安全更新：V3 解密不再信任明文 flags，双通道无条件尝试，翻转该字节不会破坏文件；解密文件名与 .vctpub 名称清除 bidi/零宽字符；文件信息正确显示 V3/V4；粉碎前同时验证诱饵分区并比对明文；密钥对话框响应恐慌锁；强度估算可识别“P@ssw0rd1”与近似重复串。v2.7.2 安全更新：只有新写入的容器被逐层完整试解密通过后才粉碎原件（审计 C-S-2）；自动锁同时清空笔记文本与已解密内容；“另存为”会确认该副本为明文；全应用统一密码强度估算，弱密钥包裹密码需二次确认；破解时间按诚实的每秒一万次计算。v2.7.1 安全更新：伪装/胁迫/粉碎计数器不再仅隐藏显示，而是彻底删除——网页端它们存于明文 localStorage，"duressFired" 等于告诉查看者存在并触发过胁迫密码；升级后各平台启动时自动清除旧计数。生成密钥时，若 .vctkey 包裹密码只用单一字符类（纯 8 位数字数月可破），界面会给出醒目警告；网页 CSP 的 connect-src 补上 blob: 以支持拖放。v2.7.0 网页版：完整浏览器移植，沿用同一套 Material Design 3 界面——伪装分区、胁迫密码（命中时与错误密码表现完全一致）与 ML-KEM-768 收件人密钥均可在网页端使用；私钥以密码包裹保存在当前浏览器内，并支持下载备份。v2.6.0 安全更新：V4 头部同时认证分区槽位、磁盘上的版本/标志位与胁迫槽，交换真实/诱饵槽或移植胁迫槽都会被拒绝；加密给 .vctpub 前显示收件人指纹并要求确认；笔记临时明文改用 0700 私有目录 + 随机名，加密输出名也随之随机化；ML-KEM 路径补上大小上限；密码按 Unicode 码点计数且至少 8 位；胁迫销毁的 I/O 不再随文件大小增长；解密文件名剔除双向覆写与零宽字符。v2.5.0 及更早的文件照常打开。',
@@ -795,6 +803,46 @@ class AppStrings {
       'Sie verschlüsseln für „$name“ (Fingerabdruck $fp).\n\nEine .vctpub-Datei ist nicht authentifiziert. Wurde sie unterwegs ersetzt, kann der Angreifer Ihre Datei lesen und der echte Empfänger nicht. Prüfen Sie den Fingerabdruck über einen anderen Kanal.\n\nDer Name ist nur eine Beschriftung: Er ist nicht signiert und kann von jedem Ersteller der Datei frei gewählt werden. Vertrauen Sie dem Fingerabdruck, nicht dem Namen.',
       '將碼化朱「$name」（指紋 $fp）。\n\n.vctpub 集信空固防偽之能：若在傳中被換，賊能解沛集信，真𠊛認反解不開。繼續前請通過別信道核對該指紋。\n\n名只為標籤：無簽名，凡造此集信者皆得隨意書之。請信指紋，莫信名。');
 
+  // ---- Keychain-wrapped keys (v3.0.0) ----
+  String get keychainBiometricReason => tr(
+      'Authenticate to unlock the private key',
+      '请验证身份以解锁私钥',
+      'Authentifiez-vous pour déverrouiller la clé privée',
+      'Authentifizieren Sie sich, um den privaten Schlüssel zu entsperren',
+      'Xác thực để mở khóa khóa riêng');
+  String get keychainKeyMissing => tr(
+      'This key is protected by the system keychain on another device or profile.',
+      '此密钥由另一台设备或用户配置文件的系统钥匙串保护。',
+      'Cette clé est protégée par le trousseau système d\'un autre appareil ou profil.',
+      'Dieser Schlüssel wird vom System-Schlüsselbund eines anderen Geräts oder Profils geschützt.',
+      'Khóa này được bảo vệ bởi chuỗi khóa hệ thống trên thiết bị hoặc hồ sơ khác.');
+  String get keychainUnlockHint => tr(
+      'Protected by the system keychain - unlock with biometrics or device credentials.',
+      '受系统钥匙串保护——使用生物识别或设备凭据解锁。',
+      'Protégée par le trousseau système — déverrouillez par biométrie ou identifiants de l\'appareil.',
+      'Durch den System-Schlüsselbund geschützt – mit Biometrie oder Geräte-Anmeldedaten entsperren.',
+      'Được bảo vệ bởi chuỗi khóa hệ thống — mở khóa bằng sinh trắc học hoặc thông tin đăng nhập thiết bị.');
+  String get keychainAuthFailed => tr(
+      'Biometric authentication failed or was cancelled.',
+      '生物识别验证失败或已取消。',
+      'L\'authentification biométrique a échoué ou a été annulée.',
+      'Die biometrische Authentifizierung ist fehlgeschlagen oder wurde abgebrochen.',
+      'Xác thực sinh trắc học thất bại hoặc đã bị hủy.');
+  String get keychainOption => tr(
+      'Store in system keychain (biometric unlock)',
+      '存入系统钥匙串（生物识别解锁）',
+      'Stocker dans le trousseau système (déverrouillage biométrique)',
+      'Im System-Schlüsselbund speichern (biometrische Entsperrung)',
+      'Lưu trong chuỗi khóa hệ thống (mở khóa bằng sinh trắc học)');
+  String get keychainOptionHint => tr(
+      'Wraps the private key with a device key held in Keychain / Keystore / TPM instead of a password.',
+      '用保存在 Keychain / Keystore / TPM 中的设备密钥包裹私钥，无需记忆密码。',
+      'Protège la clé privée avec une clé d\'appareil conservée dans Keychain / Keystore / TPM au lieu d\'un mot de passe.',
+      'Schützt den privaten Schlüssel mit einem Geräteschlüssel in Keychain / Keystore / TPM statt mit einem Passwort.',
+      'Bọc khóa riêng bằng khóa thiết bị lưu trong Keychain / Keystore / TPM thay vì mật khẩu.');
+  String get keychainLabel => tr('System keychain', '系统钥匙串',
+      'Trousseau système', 'System-Schlüsselbund', 'Chuỗi khóa hệ thống');
+
   // ---- Recipient public key / hybrid mode (v1.6.0) ----
   String get recipientSection => tr(
       'Encrypt to a Public Key (ML-KEM-768)',
@@ -904,17 +952,17 @@ class AppStrings {
 
   // ---- Progress messages ----
   String get statusDeriving => tr(
-      'Deriving keys (PBKDF2, 600K iterations)...',
-      '派生密钥 (PBKDF2, 60万次迭代)...',
-      'Dérivation des clés (PBKDF2, 600 000 itérations)...',
-      'Schlüssel werden abgeleitet (PBKDF2, 600.000 Iterationen)...',
-      '當引出鎖（PBKDF2，60萬次迭代）...');
+      'Deriving keys (Argon2id)...',
+      '派生密钥 (Argon2id)...',
+      'Dérivation des clés (Argon2id)...',
+      'Schlüssel werden abgeleitet (Argon2id)...',
+      '當引出鎖（Argon2id）...');
   String get statusEncrypting => tr(
-      'Encrypting (3-layer AES-256-GCM)...',
-      '加密中 (三层 AES-256-GCM)...',
-      'Chiffrement (AES-256-GCM à 3 couches)...',
-      'Verschlüsseln (3-Schicht-AES-256-GCM)...',
-      '當碼化（三層 AES-256-GCM）...');
+      'Encrypting (chunked AES-256-GCM)...',
+      '加密中 (分块 AES-256-GCM)...',
+      'Chiffrement (AES-256-GCM par blocs)...',
+      'Verschlüsseln (blockweises AES-256-GCM)...',
+      '當碼化（分塊 AES-256-GCM）...');
   String get statusEncryptingDecoy => tr(
       'Encrypting decoy partition...',
       '正在加密伪装分区...',
@@ -936,11 +984,11 @@ class AppStrings {
   String get statusVerified => tr('Password verified.', '密码验证通过。',
       'Mot de passe vérifié.', 'Passwort verifiziert.', '密口㐌確認。');
   String get statusDecrypting => tr(
-      'Decrypting (3-layer AES-256-GCM)...',
-      '解密中 (三层 AES-256-GCM)...',
-      'Déchiffrement (AES-256-GCM à 3 couches)...',
-      'Entschlüsseln (3-Schicht-AES-256-GCM)...',
-      '當解碼（三層 AES-256-GCM）...');
+      'Decrypting (chunked AES-256-GCM)...',
+      '解密中 (分块 AES-256-GCM)...',
+      'Déchiffrement (AES-256-GCM par blocs)...',
+      'Entschlüsseln (blockweises AES-256-GCM)...',
+      '當解碼（分塊 AES-256-GCM）...');
   String get statusProcessing => tr(
       'Processing... Please wait.',
       '处理中... 请稍候。',
@@ -1075,6 +1123,12 @@ class AppStrings {
       'Les dossiers ne sont pas pris en charge.',
       'Verzeichnisse werden nicht unterstützt.',
       '空扶助書目。');
+  String get errTooManyRecipients => tr(
+      'Too many recipients (maximum 32).',
+      '收件人过多（最多 32 个）。',
+      'Trop de destinataires (maximum 32).',
+      'Zu viele Empfänger (maximal 32).',
+      'Quá nhiều người nhận (tối đa 32).');
   String get errPwShort => tr(
       'Password too short (min 8 characters).',
       '密码太短（至少8个字符）。',
@@ -1679,6 +1733,10 @@ class AppStrings {
         return errKeyNotApplicable;
       case 'NO_UNLOCK_CHANNEL':
         return errNoChannel;
+      case 'BAD_PARAMS':
+        return errCorrupt;
+      case 'TOO_MANY_RECIPIENTS':
+        return errTooManyRecipients;
       default:
         return code;
     }

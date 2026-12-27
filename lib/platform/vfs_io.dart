@@ -3,7 +3,35 @@ import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+
+/// v3.0.0: this file is pure Dart (no Flutter/path_provider import) so the
+/// crypto core can be compiled into the CLI. The Flutter app registers the
+/// platform directories once in main(); CLI / tests fall back to the
+/// standard home/Documents location.
+Future<String> Function()? _documentsDirProvider;
+Future<String> Function()? _externalDirProvider;
+
+void setDocumentsDirectoryProvider(Future<String> Function()? provider) {
+  _documentsDirProvider = provider;
+}
+
+void setExternalStorageDirectoryProvider(Future<String> Function()? provider) {
+  _externalDirProvider = provider;
+}
+
+String _homeDir() {
+  final env = Platform.environment;
+  if (Platform.isWindows) {
+    return env['USERPROFILE'] ?? env['HOMEDRIVE'] ?? Directory.current.path;
+  }
+  return env['HOME'] ?? Directory.current.path;
+}
+
+Future<String> _defaultDocumentsDir() async {
+  final home = _homeDir();
+  final docs = p.join(home, 'Documents');
+  return Directory(docs).existsSync() ? docs : home;
+}
 
 bool get isWebPlatform => false;
 bool get isMobileApp => Platform.isIOS || Platform.isAndroid;
@@ -100,6 +128,89 @@ void writeBytes(String path, List<int> data) {
   }
 }
 
+/// v3.0.0: streaming writer used by the V5 chunked engine. Bytes go to a
+/// random temporary file next to [path]; [close] atomically renames it into
+/// place, so a crash mid-encryption never leaves a half-written container
+/// under the final name. [abort] removes the temporary file.
+class ByteWriter {
+  final String path;
+  final File _tmp;
+  final IOSink _sink;
+  int written = 0;
+  bool _closed = false;
+
+  ByteWriter._(this.path, this._tmp, this._sink);
+
+  void add(List<int> data) {
+    if (_closed) throw StateError('writer closed');
+    if (data.isEmpty) return;
+    _sink.add(data);
+    written += data.length;
+  }
+
+  /// Wait until the OS sink has drained everything added so far. Keeps the
+  /// in-flight queue bounded when a producer adds many chunks without other
+  /// awaits (e.g. the random-filler writer).
+  Future<void> flush() async {
+    if (_closed) return;
+    await _sink.flush();
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _sink.flush();
+    await _sink.close();
+    try {
+      _tmp.renameSync(path);
+    } on FileSystemException {
+      // Windows / cross-device fallback: stream-copy into the target without
+      // loading the whole file, then drop the temp copy.
+      final raf = File(path).openSync(mode: FileMode.write);
+      try {
+        final src = _tmp.openSync(mode: FileMode.read);
+        try {
+          while (true) {
+            final b = src.readSync(1 << 20);
+            if (b.isEmpty) break;
+            raf.writeFromSync(b);
+          }
+          raf.flushSync();
+        } finally {
+          src.closeSync();
+        }
+      } finally {
+        raf.closeSync();
+      }
+      try {
+        _tmp.deleteSync();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> abort() async {
+    if (_closed) return;
+    _closed = true;
+    try {
+      await _sink.close();
+    } catch (_) {}
+    try {
+      if (_tmp.existsSync()) _tmp.deleteSync();
+    } catch (_) {}
+  }
+}
+
+ByteWriter openByteWriter(String path) {
+  final rng = Random.secure();
+  final suffix = List.generate(
+    8,
+    (_) => rng.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+  final tmp = File('$path.$suffix.vctpart');
+  final sink = tmp.openWrite();
+  return ByteWriter._(path, tmp, sink);
+}
+
 Future<void> shredAt(String path, {bool quick = false}) async {
   final f = File(path);
   if (!f.existsSync()) return;
@@ -157,12 +268,10 @@ Future<String> outputPathFor(String safeName, String? inputPath) async {
   String baseDir;
   try {
     if (Platform.isIOS) {
-      baseDir = (await getApplicationDocumentsDirectory()).path;
+      baseDir = await (_documentsDirProvider?.call() ?? _defaultDocumentsDir());
     } else {
-      final extDirs = await getExternalStorageDirectories();
-      baseDir = (extDirs != null && extDirs.isNotEmpty)
-          ? extDirs.first.path
-          : (await getApplicationDocumentsDirectory()).path;
+      final ext = await _externalDirProvider?.call();
+      baseDir = ext ?? await (_documentsDirProvider?.call() ?? _defaultDocumentsDir());
     }
   } catch (_) {
     final dir = p.dirname(inputPath ?? '.');
@@ -252,8 +361,7 @@ String tempPath(String prefix) {
 
 /// Key files live in the user's Documents folder on native builds.
 Future<String> keysDirectory() async {
-  final dir = await getApplicationDocumentsDirectory();
-  return dir.path;
+  return _documentsDirProvider?.call() ?? _defaultDocumentsDir();
 }
 
 /// Existing .vctpub / .vctkey files in [dir], sorted for stable display.

@@ -369,26 +369,26 @@ class HelpScreen extends StatelessWidget {
             'Khóa người nhận (ML-KEM-768)'),
         _p(
           lang,
-          'v1.6.0 adds optional post-quantum encryption. On the Keys tab you can generate a key pair: a .vctpub PUBLIC key to share freely, and a .vctkey PRIVATE key stored password-protected.\n\n'
-              'To encrypt TO someone: on the Encrypt tab, expand "Encrypt to a Public Key", choose their .vctpub and switch the option on. The password becomes optional - leave it empty for a key-only file, or set one for a dual-channel file (opens with EITHER the password OR the private key).\n\n'
-              'To open a file encrypted to you: on the Decrypt tab, expand "Unlock with Private Key", pick your .vctkey and enter its protection password.\n\n'
-              'ML-KEM-768 is the NIST FIPS 203 standard (NIST level 3). The private key password only protects the key FILE - losing it loses every file encrypted to that key.',
-          'v1.6.0 新增可选的后量子加密。在“密钥”页可生成密钥对：.vctpub 公钥可放心分享，.vctkey 私钥以密码保护形式存储。\n\n'
-              '向某人加密：在“加密”页展开“使用公钥加密”，选择对方的 .vctpub 并打开开关。此时密码变为可选——留空生成仅限私钥解开的文件，填写则生成双通道文件（密码或私钥任一即可解开）。\n\n'
-              '解开发给你的文件：在“解密”页展开“使用私钥解锁”，选择你的 .vctkey 并输入其保护密码。\n\n'
-              'ML-KEM-768 是 NIST FIPS 203 标准（NIST 第 3 级）。私钥保护密码只保护密钥文件本身——忘记它将无法解开用该密钥加密的所有文件。',
-          'v1.6.0 ajoute un chiffrement post-quantique optionnel. Dans l’onglet Clés, générez une paire : une clé PUBLIQUE .vctpub à partager librement et une clé PRIVÉE .vctkey protégée par mot de passe.\n\n'
-              'Pour chiffrer VERS quelqu’un : dans Chiffrer, ouvrez « Chiffrer vers une clé publique », choisissez son .vctpub et activez l’option. Le mot de passe devient facultatif - laissez vide pour un fichier à clé seule, ou définissez-en un pour un fichier à double canal (s’ouvre avec le mot de passe OU la clé privée).\n\n'
-              'Pour ouvrir un fichier qui vous est destiné : dans Déchiffrer, ouvrez « Déverrouiller avec une clé privée », choisissez votre .vctkey et saisissez son mot de passe.\n\n'
-              'ML-KEM-768 est la norme NIST FIPS 203 (niveau 3). Le mot de passe de la clé ne protège que le FICHIER de clé - le perdre fait perdre tous les fichiers chiffrés vers cette clé.',
-          'v1.6.0 ergänzt optionale Post-Quanten-Verschlüsselung. Im Tab Schlüssel erzeugen Sie ein Paar: einen ÖFFENTLICHEN .vctpub-Schlüssel zum freien Teilen und einen PRIVATEN .vctkey, passwortgeschützt gespeichert.\n\n'
-              'Um AN jemanden zu verschlüsseln: in Verschlüsseln „Mit öffentlichem Schlüssel verschlüsseln“ öffnen, dessen .vctpub wählen und die Option einschalten. Das Passwort wird optional - leer für eine reine Schlüsseldatei, oder gesetzt für eine Doppelkanal-Datei (öffnet mit Passwort ODER privatem Schlüssel).\n\n'
-              'Um eine an Sie verschlüsselte Datei zu öffnen: in Entschlüsseln „Mit privatem Schlüssel entsperren“ öffnen, Ihre .vctkey wählen und deren Passwort eingeben.\n\n'
-              'ML-KEM-768 ist der NIST-Standard FIPS 203 (NIST-Stufe 3). Das Schlüsselpasswort schützt nur die Schlüsseldatei - geht sie verloren, sind alle damit verschlüsselten Dateien verloren.',
-          'v1.6.0 thêm mã hóa hậu lượng tử tùy chọn. Trong tab Khóa, tạo một cặp: khóa CÔNG KHAI .vctpub để chia sẻ tự do và khóa RIÊNG .vctkey được bảo vệ bằng mật khẩu.\n\n'
-              'Để mã hóa GỬI ai đó: trong Mã hóa, mở “Mã hóa tới khóa công khai”, chọn .vctpub của họ và bật tùy chọn. Mật khẩu trở thành tùy chọn - để trống cho tệp chỉ dùng khóa, hoặc đặt để có tệp hai kênh (mở bằng mật khẩu HOẶC khóa riêng).\n\n'
-              'Để mở tệp gửi cho bạn: trong Giải mã, mở “Mở khóa bằng khóa riêng”, chọn .vctkey và nhập mật khẩu bảo vệ.\n\n'
-              'ML-KEM-768 là chuẩn NIST FIPS 203 (mức 3). Mật khẩu khóa chỉ bảo vệ TỆP khóa - mất nó là mất mọi tệp mã hóa tới khóa đó.',
+          'On the Keys tab you can generate a key pair: a .vctpub PUBLIC key to share freely, and a .vctkey PRIVATE key stored protected.\n\n'
+              'To encrypt TO one or more people: on the Encrypt tab, expand "Recipient keys", add their .vctpub files (up to 32) and confirm the fingerprints. The password becomes optional - leave it empty for a key-only file, or set one for a dual-channel file (opens with EITHER the password OR any listed private key).\n\n'
+              'To open a file encrypted to you: on the Decrypt tab, expand "Unlock with Private Key" and pick your .vctkey. Password-protected keys ask for the wrap password; keychain keys (v3.0.0) are wrapped by a device key in Keychain / Keystore / TPM and unlock with Face ID / Touch ID / Windows Hello.\n\n'
+              'ML-KEM-768 is the NIST FIPS 203 standard (NIST level 3). The wrap password only protects the key FILE - losing it (or deleting the keychain device key) loses every file encrypted to that key.',
+          '在“密钥”页可生成密钥对：.vctpub 公钥可放心分享，.vctkey 私钥受保护存储。\n\n'
+              '向一个或多个人加密：在“加密”页展开“收件人密钥”，添加对方的 .vctpub（最多 32 个）并确认指纹。密码变为可选——留空生成仅限密钥解开的文件，填写则生成双通道文件（密码或任意一把私钥均可解开）。\n\n'
+              '解开发给你的文件：在“解密”页展开“使用私钥解锁”并选择你的 .vctkey。密码保护的密钥需要输入包裹密码；系统钥匙串密钥（v3.0.0）由 Keychain / Keystore / TPM 中的设备密钥包裹，用 Face ID / Touch ID / Windows Hello 解锁。\n\n'
+              'ML-KEM-768 是 NIST FIPS 203 标准（NIST 第 3 级）。包裹密码只保护密钥文件本身——丢失它（或删除钥匙串设备密钥）将无法解开用该密钥加密的所有文件。',
+          'Dans l’onglet Clés, générez une paire : une clé PUBLIQUE .vctpub à partager librement et une clé PRIVÉE .vctkey stockée protégée.\n\n'
+              'Pour chiffrer VERS une ou plusieurs personnes : dans Chiffrer, ouvrez « Clés destinataire », ajoutez leurs .vctpub (jusqu’à 32) et confirmez les empreintes. Le mot de passe devient facultatif - laissez vide pour un fichier à clé seule, ou définissez-en un pour un fichier à double canal (s’ouvre avec le mot de passe OU n’importe quelle clé privée listée).\n\n'
+              'Pour ouvrir un fichier qui vous est destiné : dans Déchiffrer, ouvrez « Déverrouiller avec une clé privée » et choisissez votre .vctkey. Les clés protégées par mot de passe demandent ce mot de passe ; les clés en trousseau système (v3.0.0) sont protégées par une clé d’appareil dans Keychain / Keystore / TPM et s’ouvrent avec Face ID / Touch ID / Windows Hello.\n\n'
+              'ML-KEM-768 est la norme NIST FIPS 203 (niveau 3). Le mot de passe ne protège que le FICHIER de clé - le perdre (ou supprimer la clé d’appareil) fait perdre tous les fichiers chiffrés vers cette clé.',
+          'Im Tab Schlüssel erzeugen Sie ein Paar: einen ÖFFENTLICHEN .vctpub-Schlüssel zum freien Teilen und einen PRIVATEN .vctkey, geschützt gespeichert.\n\n'
+              'Um AN eine oder mehrere Personen zu verschlüsseln: in Verschlüsseln „Empfänger-Schlüssel“ öffnen, deren .vctpub hinzufügen (bis zu 32) und die Fingerabdrücke bestätigen. Das Passwort wird optional - leer für eine reine Schlüsseldatei, oder gesetzt für eine Doppelkanal-Datei (öffnet mit Passwort ODER einem beliebigen aufgeführten privaten Schlüssel).\n\n'
+              'Um eine an Sie verschlüsselte Datei zu öffnen: in Entschlüsseln „Mit privatem Schlüssel entsperren“ öffnen und Ihre .vctkey wählen. Passwortgeschützte Schlüssel fragen nach dem Passwort; Schlüsselbund-Schlüssel (v3.0.0) werden von einem Geräteschlüssel in Keychain / Keystore / TPM geschützt und mit Face ID / Touch ID / Windows Hello entsperrt.\n\n'
+              'ML-KEM-768 ist der NIST-Standard FIPS 203 (Stufe 3). Das Passwort schützt nur die Schlüsseldatei - geht sie verloren (oder der Geräteschlüssel wird gelöscht), sind alle damit verschlüsselten Dateien verloren.',
+          'Trong tab Khóa, tạo một cặp: khóa CÔNG KHAI .vctpub để chia sẻ tự do và khóa RIÊNG .vctkey được lưu có bảo vệ.\n\n'
+              'Để mã hóa GỬI một hoặc nhiều người: trong Mã hóa, mở “Khóa người nhận”, thêm các tệp .vctpub của họ (tối đa 32) và xác nhận vân tay. Mật khẩu trở thành tùy chọn - để trống cho tệp chỉ dùng khóa, hoặc đặt để có tệp hai kênh (mở bằng mật khẩu HOẶC bất kỳ khóa riêng nào trong danh sách).\n\n'
+              'Để mở tệp gửi cho bạn: trong Giải mã, mở “Mở khóa bằng khóa riêng” và chọn .vctkey. Khóa bảo vệ bằng mật khẩu sẽ hỏi mật khẩu; khóa trong chuỗi khóa hệ thống (v3.0.0) được bọc bằng khóa thiết bị trong Keychain / Keystore / TPM và mở bằng Face ID / Touch ID / Windows Hello.\n\n'
+              'ML-KEM-768 là chuẩn NIST FIPS 203 (mức 3). Mật khẩu chỉ bảo vệ TỆP khóa - mất nó (hoặc xóa khóa thiết bị) là mất mọi tệp mã hóa tới khóa đó.',
         ),
       ),
       _HelpEntry(
@@ -398,26 +398,131 @@ class HelpScreen extends StatelessWidget {
             'Định dạng và tương thích'),
         _p(
           lang,
-          'V1 (classic): the original triple-GCM format, byte-compatible with the VCTCrypt CLI releases.\n\n'
-              'V3 (hybrid): the ML-KEM-768 envelope used for recipient-key files.\n\n'
-              'V4 (current advanced): a 334-byte authenticated header with always-present decoy and duress slots. Used when you enable advanced options, and the only format whose decoy slot is bound into the real partition (v2.7.10+).\n\n'
-              'Every format decrypts everywhere; files encrypted without advanced options keep using V1 for maximum compatibility.',
-          'V1（经典）：原始三重 GCM 格式，与 VCTCrypt 命令行版完全兼容。\n\n'
-              'V3（混合）：用于收件人密钥文件的 ML-KEM-768 信封。\n\n'
-              'V4（当前高级）：334 字节的认证头部，始终包含伪装与胁迫分区。启用高级选项时使用；自 v2.7.10 起，其伪装分区被绑定进真实分区。\n\n'
-              '所有格式均可正常解密；未启用高级选项时仍使用 V1，以获得最大兼容性。',
-          'V1 (classique) : le format triple-GCM d’origine, compatible octet pour octet avec les versions CLI de VCTCrypt.\n\n'
-              'V3 (hybride) : l’enveloppe ML-KEM-768 utilisée pour les fichiers à clé destinataire.\n\n'
-              'V4 (avancé actuel) : un en-tête authentifié de 334 octets avec emplacements leurre et contrainte toujours présents. Utilisé quand vous activez les options avancées ; depuis v2.7.10 son emplacement leurre est lié à la partition réelle.\n\n'
-              'Tous les formats se déchiffrent partout ; les fichiers chiffrés sans options avancées restent en V1 pour une compatibilité maximale.',
-          'V1 (klassisch): das ursprüngliche Triple-GCM-Format, byte-kompatibel mit den VCTCrypt-CLI-Versionen.\n\n'
-              'V3 (hybrid): der ML-KEM-768-Umschlag für Empfänger-Schlüsseldateien.\n\n'
-              'V4 (aktuell erweitert): ein authentifizierter 334-Byte-Kopf mit stets vorhandenen Täusch- und Zwangs-Slots. Wird bei erweiterten Optionen verwendet; seit v2.7.10 ist sein Täusch-Slot an die echte Partition gebunden.\n\n'
-              'Jedes Format lässt sich überall entschlüsseln; ohne erweiterte Optionen bleibt es bei V1 für maximale Kompatibilität.',
-          'V1 (cổ điển): định dạng triple-GCM gốc, tương thích từng byte với các bản CLI của VCTCrypt.\n\n'
-              'V3 (lai): phong bì ML-KEM-768 dùng cho tệp khóa người nhận.\n\n'
-              'V4 (nâng cao hiện tại): phần đầu được xác thực 334 byte với các vị trí mồi và cưỡng bức luôn hiện diện. Dùng khi bật tùy chọn nâng cao; từ v2.7.10, vị trí mồi được ràng buộc vào phân vùng thật.\n\n'
-              'Mọi định dạng đều giải mã được ở mọi nơi; tệp không dùng tùy chọn nâng cao vẫn ở V1 để tương thích tối đa.',
+          'V5 (current, v3.0.0): streaming 1 MiB AES-256-GCM chunks, Argon2id password wraps, up to 32 ML-KEM-768 recipient slots, real/decoy/duress partitions of equal length. This is what the app and CLI write by default.\n\n'
+              'V4 (legacy advanced): 334-byte authenticated header with always-present decoy and duress slots.\n\n'
+              'V3 (legacy hybrid): ML-KEM-768 envelope for old recipient-key files.\n\n'
+              'V1 (classic): the original triple-GCM format, byte-compatible with the first CLI releases.\n\n'
+              'All formats decrypt everywhere; V1–V4 files open unchanged. The byte-level V5 specification ships as docs/V5_SPEC.md.',
+          'V5（当前，v3.0.0）：流式 1 MiB AES-256-GCM 分块、Argon2id 密码包裹、最多 32 个 ML-KEM-768 收件人槽，以及等长的真实/伪装/胁迫分区。应用与 CLI 默认写入此格式。\n\n'
+              'V4（旧版高级）：334 字节认证头部，始终包含伪装与胁迫分区。\n\n'
+              'V3（旧版混合）：用于旧收件人密钥文件的 ML-KEM-768 信封。\n\n'
+              'V1（经典）：原始三重 GCM 格式，与最初命令行版字节兼容。\n\n'
+              '所有格式均可正常解密；V1–V4 文件保持不变仍可打开。V5 字节级规范见 docs/V5_SPEC.md。',
+          'V5 (actuel, v3.0.0) : blocs AES-256-GCM de 1 Mio en streaming, enveloppes de mot de passe Argon2id, jusqu’à 32 emplacements destinataire ML-KEM-768, partitions réelle/leurre/contrainte de même longueur. C’est ce que l’app et le CLI écrivent par défaut.\n\n'
+              'V4 (ancien avancé) : en-tête authentifié de 334 octets avec emplacements leurre et contrainte toujours présents.\n\n'
+              'V3 (ancien hybride) : enveloppe ML-KEM-768 des anciens fichiers à clé destinataire.\n\n'
+              'V1 (classique) : le format triple-GCM d’origine, compatible octet pour octet avec les premières versions CLI.\n\n'
+              'Tous les formats se déchiffrent partout ; les fichiers V1–V4 s’ouvrent inchangés. La spécification octet par octet de V5 est dans docs/V5_SPEC.md.',
+          'V5 (aktuell, v3.0.0): gestreamte 1-MiB-AES-256-GCM-Blöcke, Argon2id-Passworthüllen, bis zu 32 ML-KEM-768-Empfänger-Slots, gleich lange Echt-/Täusch-/Zwangs-Partitionen. Dies schreiben App und CLI standardmäßig.\n\n'
+              'V4 (alt erweitert): authentifizierter 334-Byte-Kopf mit stets vorhandenen Täusch- und Zwangs-Slots.\n\n'
+              'V3 (alt hybrid): ML-KEM-768-Umschlag für alte Empfänger-Schlüsseldateien.\n\n'
+              'V1 (klassisch): das ursprüngliche Triple-GCM-Format, byte-kompatibel mit den ersten CLI-Versionen.\n\n'
+              'Jedes Format lässt sich überall entschlüsseln; V1–V4-Dateien öffnen unverändert. Die Byte-Spezifikation von V5 liegt in docs/V5_SPEC.md.',
+          'V5 (hiện tại, v3.0.0): các khối AES-256-GCM 1 MiB theo luồng, bọc mật khẩu Argon2id, tối đa 32 vị trí người nhận ML-KEM-768, các phân vùng thật/mồi/cưỡng bức dài bằng nhau. Đây là định dạng ứng dụng và CLI ghi mặc định.\n\n'
+              'V4 (nâng cao cũ): phần đầu xác thực 334 byte với vị trí mồi và cưỡng bức luôn hiện diện.\n\n'
+              'V3 (lai cũ): phong bì ML-KEM-768 cho tệp khóa người nhận cũ.\n\n'
+              'V1 (cổ điển): định dạng triple-GCM gốc, tương thích từng byte với các bản CLI đầu tiên.\n\n'
+              'Mọi định dạng đều giải mã được ở mọi nơi; tệp V1–V4 mở không đổi. Đặc tả từng byte của V5 nằm ở docs/V5_SPEC.md.',
+        ),
+      ),
+      _HelpEntry(
+        Icons.stream_outlined,
+        _p(lang, 'Streaming V5 container', '流式 V5 容器', 'Conteneur V5 en streaming',
+            'V5-Streaming-Container', 'Vùng chứa V5 theo luồng'),
+        _p(
+          lang,
+          'V5 encrypts the file in fixed-size chunks (1 MiB by default) instead of loading it whole. Memory use is constant, so the old 64 MB limit is gone: multi-gigabyte videos, virtual-machine images and photo archives now work.\n\n'
+              'Every chunk authenticates its index, length, final flag and the header MAC in its AAD - reordering, truncating or splicing chunks is detected. A wrong file length (truncated or trailing bytes) is rejected before decryption.\n\n'
+              'Passwords use Argon2id (OWASP profile: 19 MiB, t=2, p=1). Decryption always performs the real, decoy and duress derivations with identical work, so timing reveals nothing.\n\n'
+              'With no decoy configured the decoy body is random filler of the same length, keeping the file shape uniform.',
+          'V5 以固定大小分块（默认 1 MiB）加密文件，而不是整文件载入。内存占用恒定，因此旧的 64 MB 上限消失：数 GB 的视频、虚拟机镜像与相册归档现在都可以处理。\n\n'
+              '每个分块都在 AAD 中认证块序号、长度、末块标志与头部 MAC——重排、截断或拼接分块都会被检测。文件长度不符（被截断或尾部有多余字节）会在解密前被拒绝。\n\n'
+              '密码使用 Argon2id（OWASP 配置：19 MiB、t=2、p=1）。解密始终以相同工作量执行真实、伪装与胁迫三路派生，因此耗时不会泄露任何信息。\n\n'
+              '未设置伪装时，伪装正文是与真实正文等长的随机填充，文件外形保持一致。',
+          'V5 chiffre le fichier par blocs de taille fixe (1 Mio par défaut) au lieu de le charger en entier. La mémoire utilisée est constante, la limite de 64 Mo disparaît : vidéos de plusieurs Go, images de machines virtuelles et archives photo fonctionnent désormais.\n\n'
+              'Chaque bloc authentifie son index, sa longueur, le drapeau de dernier bloc et le MAC d’en-tête dans son AAD - réordonner, tronquer ou recoller des blocs est détecté. Une taille de fichier incorrecte (tronqué ou octets en trop) est rejetée avant le déchiffrement.\n\n'
+              'Les mots de passe utilisent Argon2id (profil OWASP : 19 Mio, t=2, p=1). Le déchiffrement effectue toujours les dérivations réelle, leurre et contrainte avec le même travail, donc le temps ne révèle rien.\n\n'
+              'Sans leurre configuré, le corps leurre est un remplissage aléatoire de même longueur, gardant la forme du fichier uniforme.',
+          'V5 verschlüsselt die Datei in festen Blöcken (standardmäßig 1 MiB), statt sie komplett zu laden. Der Speicherbedarf ist konstant, die alte 64-MB-Grenze entfällt: Videos mit mehreren GB, VM-Images und Fotoarchive funktionieren jetzt.\n\n'
+              'Jeder Block authentifiziert Index, Länge, Letzter-Block-Flag und den Header-MAC in seinem AAD - Umsortieren, Kürzen oder Zusammenfügen wird erkannt. Eine falsche Dateilänge (abgeschnitten oder überzählige Bytes) wird vor dem Entschlüsseln abgelehnt.\n\n'
+              'Passwörter nutzen Argon2id (OWASP-Profil: 19 MiB, t=2, p=1). Beim Entschlüsseln laufen die echte, Täusch- und Zwangs-Ableitung stets mit gleichem Aufwand, daher verrät die Dauer nichts.\n\n'
+              'Ohne Täusch-Passwort ist der Täusch-Körper gleich langer Zufallsfüllstoff, damit die Dateiform gleich bleibt.',
+          'V5 mã hóa tệp theo các khối kích thước cố định (mặc định 1 MiB) thay vì nạp toàn bộ. Bộ nhớ dùng không đổi, giới hạn 64 MB cũ biến mất: video nhiều GB, ảnh máy ảo và kho ảnh giờ đều dùng được.\n\n'
+              'Mỗi khối xác thực chỉ số, độ dài, cờ khối cuối và MAC phần đầu trong AAD - đổi thứ tự, cắt ngắn hay ghép khối đều bị phát hiện. Sai kích thước tệp (bị cắt hoặc thừa byte) bị từ chối trước khi giải mã.\n\n'
+              'Mật khẩu dùng Argon2id (hồ sơ OWASP: 19 MiB, t=2, p=1). Giải mã luôn chạy ba dẫn xuất thật, mồi và cưỡng bức với cùng công sức, nên thời gian không tiết lộ gì.\n\n'
+              'Khi không đặt mồi, phần thân mồi là dữ liệu ngẫu nhiên cùng độ dài, giữ hình dạng tệp đồng nhất.',
+        ),
+      ),
+      _HelpEntry(
+        Icons.terminal,
+        _p(lang, 'Command-line tool (CLI)', '命令行工具（CLI）', 'Outil en ligne de commande (CLI)',
+            'Kommandozeilen-Werkzeug (CLI)', 'Công cụ dòng lệnh (CLI)'),
+        _p(
+          lang,
+          'VCTCrypt 3.0.0 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
+              'vctcrypt encrypt <file> -p <password> [-k pub.vctpub ...] [-o out] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <file.VCT> -p <password> [-o out]\n'
+              'vctcrypt decrypt <file.VCT> -k priv.vctkey --key-password <pw> [-o out]\n'
+              'vctcrypt keygen <name> -p <wrap-password> [-o dir]\n'
+              'vctcrypt info <file.VCT>\n\n'
+              'Passwords can also come from VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, which is handy for scripts and CI.',
+          'VCTCrypt 3.0.0 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
+              'vctcrypt encrypt <文件> -p <密码> [-k pub.vctpub ...] [-o 输出] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <文件.VCT> -p <密码> [-o 输出]\n'
+              'vctcrypt decrypt <文件.VCT> -k priv.vctkey --key-password <密码> [-o 输出]\n'
+              'vctcrypt keygen <名称> -p <保护密码> [-o 目录]\n'
+              'vctcrypt info <文件.VCT>\n\n'
+              '密码也可通过环境变量 VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD 提供，便于脚本与 CI 使用。',
+          'VCTCrypt 3.0.0 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
+              'vctcrypt encrypt <fichier> -p <motdepasse> [-k pub.vctpub ...] [-o sortie] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <fichier.VCT> -p <motdepasse> [-o sortie]\n'
+              'vctcrypt decrypt <fichier.VCT> -k priv.vctkey --key-password <mdp> [-o sortie]\n'
+              'vctcrypt keygen <nom> -p <mdp-protection> [-o dossier]\n'
+              'vctcrypt info <fichier.VCT>\n\n'
+              'Les mots de passe peuvent venir de VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, pratique pour scripts et CI.',
+          'VCTCrypt 3.0.0 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
+              'vctcrypt encrypt <datei> -p <passwort> [-k pub.vctpub ...] [-o ziel] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <datei.VCT> -p <passwort> [-o ziel]\n'
+              'vctcrypt decrypt <datei.VCT> -k priv.vctkey --key-password <pw> [-o ziel]\n'
+              'vctcrypt keygen <name> -p <schutzpasswort> [-o ordner]\n'
+              'vctcrypt info <datei.VCT>\n\n'
+              'Passwörter können auch aus VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD kommen - praktisch für Skripte und CI.',
+          'VCTCrypt 3.0.0 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
+              'vctcrypt encrypt <tệp> -p <mậtkhẩu> [-k pub.vctpub ...] [-o đầu-ra] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <tệp.VCT> -p <mậtkhẩu> [-o đầu-ra]\n'
+              'vctcrypt decrypt <tệp.VCT> -k priv.vctkey --key-password <mk> [-o đầu-ra]\n'
+              'vctcrypt keygen <tên> -p <mk-bảo-vệ> [-o thư-mục]\n'
+              'vctcrypt info <tệp.VCT>\n\n'
+              'Mật khẩu cũng có thể lấy từ VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, tiện cho script và CI.',
+        ),
+      ),
+      _HelpEntry(
+        Icons.integration_instructions_outlined,
+        _p(lang, 'Desktop & mobile integration', '桌面与移动端集成',
+            'Intégration bureau et mobile', 'Desktop- & Mobil-Integration',
+            'Tích hợp máy tính & di động'),
+        _p(
+          lang,
+          'Windows: unzip VCTCrypt-Windows-x64.zip and run windows_context_menu.ps1 (right-click -> Run with PowerShell). "Encrypt with VCTCrypt" and "Decrypt with VCTCrypt" then appear on every file; the app opens on the matching tab with the file loaded. Run with -Uninstall to remove them.\n\n'
+              'macOS: open the DMG and run "Install Quick Actions.command"; Finder -> Services then offers Encrypt / Decrypt with VCTCrypt.\n\n'
+              'Android: share any file to VCTCrypt from another app - it lands on the Encrypt tab (.VCT files land on Decrypt).\n\n'
+              'You can also pass a path on the command line: vctcrypt <file> or vctcrypt --decrypt <file.VCT>.',
+          'Windows：解压 VCTCrypt-Windows-x64.zip 后运行 windows_context_menu.ps1（右键 → 使用 PowerShell 运行）。之后每个文件的右键菜单都会出现“Encrypt with VCTCrypt”与“Decrypt with VCTCrypt”，应用会切到对应页面并载入该文件。加 -Uninstall 可移除。\n\n'
+              'macOS：打开 DMG 并运行“Install Quick Actions.command”，随后在访达 → 服务中即可使用 Encrypt / Decrypt with VCTCrypt。\n\n'
+              'Android：在任意应用中把文件分享给 VCTCrypt——会进入加密页（.VCT 文件进入解密页）。\n\n'
+              '也可通过命令行传入路径：vctcrypt <文件> 或 vctcrypt --decrypt <文件.VCT>。',
+          'Windows : décompressez VCTCrypt-Windows-x64.zip et exécutez windows_context_menu.ps1 (clic droit -> Exécuter avec PowerShell). « Encrypt with VCTCrypt » et « Decrypt with VCTCrypt » apparaissent alors sur chaque fichier ; l’app s’ouvre sur le bon onglet avec le fichier chargé. Utilisez -Uninstall pour les retirer.\n\n'
+              'macOS : ouvrez le DMG et exécutez « Install Quick Actions.command » ; Finder -> Services propose alors Encrypt / Decrypt with VCTCrypt.\n\n'
+              'Android : partagez n’importe quel fichier vers VCTCrypt depuis une autre app - il arrive dans l’onglet Chiffrer (les .VCT dans Déchiffrer).\n\n'
+              'Vous pouvez aussi passer un chemin en ligne de commande : vctcrypt <fichier> ou vctcrypt --decrypt <fichier.VCT>.',
+          'Windows: entpacken Sie VCTCrypt-Windows-x64.zip und führen Sie windows_context_menu.ps1 aus (Rechtsklick -> Mit PowerShell ausführen). Danach erscheinen „Encrypt with VCTCrypt“ und „Decrypt with VCTCrypt“ an jeder Datei; die App öffnet im passenden Tab mit geladener Datei. Mit -Uninstall entfernen.\n\n'
+              'macOS: DMG öffnen und „Install Quick Actions.command“ ausführen; Finder -> Dienste bietet dann Encrypt / Decrypt with VCTCrypt.\n\n'
+              'Android: Teilen Sie eine Datei aus einer anderen App an VCTCrypt - sie landet im Tab Verschlüsseln (.VCT-Dateien im Tab Entschlüsseln).\n\n'
+              'Sie können auch einen Pfad auf der Kommandozeile übergeben: vctcrypt <datei> oder vctcrypt --decrypt <datei.VCT>.',
+          'Windows: giải nén VCTCrypt-Windows-x64.zip và chạy windows_context_menu.ps1 (chuột phải -> Chạy bằng PowerShell). Sau đó mọi tệp có mục “Encrypt with VCTCrypt” và “Decrypt with VCTCrypt”; ứng dụng mở đúng tab với tệp đã nạp. Dùng -Uninstall để gỡ.\n\n'
+              'macOS: mở DMG và chạy “Install Quick Actions.command”; Finder -> Dịch vụ sẽ có Encrypt / Decrypt with VCTCrypt.\n\n'
+              'Android: chia sẻ tệp bất kỳ tới VCTCrypt từ ứng dụng khác - tệp vào tab Mã hóa (tệp .VCT vào tab Giải mã).\n\n'
+              'Bạn cũng có thể truyền đường dẫn trên dòng lệnh: vctcrypt <tệp> hoặc vctcrypt --decrypt <tệp.VCT>.',
         ),
       ),
       _HelpEntry(

@@ -17,6 +17,7 @@ import 'package:share_plus/share_plus.dart';
 import '../crypto/vct_keys.dart' as keys;
 import '../i18n/strings.dart';
 import '../main.dart';
+import '../platform/key_vault.dart' as key_vault;
 import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
 import '../widgets/password_strength.dart';
@@ -103,6 +104,17 @@ class _KeysScreenState extends State<KeysScreen> {
           valid: true,
         );
       }
+      if (keys.isKeychainKey(bytes)) {
+        return _KeyEntry(
+          path: path,
+          isPublic: false,
+          displayName:
+              keys.keychainKeyName(bytes) ?? p.basenameWithoutExtension(path),
+          fingerprint: null,
+          valid: keys.keychainKeyId(bytes) != null,
+          isKeychain: true,
+        );
+      }
       // Private: the name is inside the encrypted body; showing the
       // file name is enough (and honest - we cannot read it without
       // the password).
@@ -133,6 +145,8 @@ class _KeysScreenState extends State<KeysScreen> {
     final pw2Ctl = TextEditingController();
     var obscure = true;
     var working = false;
+    var useKeychain = false;
+    final keychainSupported = key_vault.keyVaultSupported;
 
     // v2.7.5 (audit X-04): the wrap password protects a long-term ML-KEM
     // private key, yet this dialog ignored the auto-lock / panic pulse that
@@ -175,40 +189,71 @@ class _KeysScreenState extends State<KeysScreen> {
                     LengthLimitingTextInputFormatter(60),
                   ],
                 ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: pwCtl,
-                  obscureText: obscure,
-                  onChanged: (_) => setDialog(() {}),
-                  decoration: InputDecoration(
-                    labelText: strings.keyPwLabel,
-                    prefixIcon: const Icon(Icons.lock),
-                    suffixIcon: IconButton(
-                      icon: Icon(obscure
-                          ? Icons.visibility_off
-                          : Icons.visibility),
-                      onPressed: () => setDialog(() => obscure = !obscure),
+                if (keychainSupported) ...[
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: Icon(
+                      Icons.fingerprint,
+                      color: Theme.of(ctx).colorScheme.tertiary,
                     ),
-                    border: const OutlineInputBorder(),
+                    title: Text(
+                      strings.keychainOption,
+                      style: Theme.of(ctx).textTheme.bodyMedium,
+                    ),
+                    subtitle: Text(
+                      strings.keychainOptionHint,
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(ctx).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    value: useKeychain,
+                    onChanged: working
+                        ? null
+                        : (v) => setDialog(() {
+                              useKeychain = v;
+                              pwCtl.clear();
+                              pw2Ctl.clear();
+                            }),
                   ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: pw2Ctl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    labelText: strings.confirmPasswordLabel,
-                    prefixIcon: const Icon(Icons.lock),
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  strings.keyPwHint,
-                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                ],
+                if (!useKeychain) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: pwCtl,
+                    obscureText: obscure,
+                    onChanged: (_) => setDialog(() {}),
+                    decoration: InputDecoration(
+                      labelText: strings.keyPwLabel,
+                      prefixIcon: const Icon(Icons.lock),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscure
+                            ? Icons.visibility_off
+                            : Icons.visibility),
+                        onPressed: () => setDialog(() => obscure = !obscure),
                       ),
-                ),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: pw2Ctl,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: strings.confirmPasswordLabel,
+                      prefixIcon: const Icon(Icons.lock),
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    strings.keyPwHint,
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
                 if (_weakWrapPassword(pwCtl.text)) ...[
                   const SizedBox(height: 8),
                   Row(
@@ -253,17 +298,19 @@ class _KeysScreenState extends State<KeysScreen> {
                         _snackIn(ctx, strings.keyNameLabel, error: true);
                         return;
                       }
-                      if (pw.runes.length < 8) {
-                        _snackIn(ctx, strings.errPwShort, error: true);
-                        return;
-                      }
-                      if (pw != pw2Ctl.text) {
-                        _snackIn(ctx, strings.errPwMismatch, error: true);
-                        return;
+                      if (!useKeychain) {
+                        if (pw.runes.length < 8) {
+                          _snackIn(ctx, strings.errPwShort, error: true);
+                          return;
+                        }
+                        if (pw != pw2Ctl.text) {
+                          _snackIn(ctx, strings.errPwMismatch, error: true);
+                          return;
+                        }
                       }
                       // v2.7.2 (audit N-02): a weak wrap password is
                       // accepted only after an explicit second step.
-                      if (_weakWrapPassword(pw)) {
+                      if (!useKeychain && _weakWrapPassword(pw)) {
                         final ok = await showDialog<bool>(
                           context: ctx,
                           builder: (c2) => AlertDialog(
@@ -290,7 +337,7 @@ class _KeysScreenState extends State<KeysScreen> {
                       }
                       setDialog(() => working = true);
                       try {
-                        await _generate(name, pw);
+                        await _generate(name, pw, useKeychain: useKeychain);
                       } finally {
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       }
@@ -351,7 +398,8 @@ class _KeysScreenState extends State<KeysScreen> {
     );
   }
 
-  Future<void> _generate(String name, String password) async {
+  Future<void> _generate(String name, String password,
+      {bool useKeychain = false}) async {
     final strings = _strings;
     try {
       final dir = await keys.keysDirectory();
@@ -361,8 +409,16 @@ class _KeysScreenState extends State<KeysScreen> {
       keys.writeKeyFile(pubPath, pub.serialize());
 
       final privPath = await keys.uniqueKeyPath(dir, name, '.vctkey');
-      final wrapped = await priv.serializeWrapped(password);
-      keys.writeKeyFile(privPath, wrapped);
+      if (useKeychain) {
+        final id = keys.generateKeychainId();
+        final deviceKey = key_vault.generateDeviceKey();
+        final wrapped = await priv.serializeKeychain(id, deviceKey);
+        await key_vault.storeDeviceKey(id, deviceKey);
+        keys.writeKeyFile(privPath, wrapped);
+      } else {
+        final wrapped = await priv.serializeWrapped(password);
+        keys.writeKeyFile(privPath, wrapped);
+      }
 
       await _warnIfNotPersisted([pubPath, privPath]);
       await _reload();
@@ -466,6 +522,12 @@ class _KeysScreenState extends State<KeysScreen> {
       ),
     );
     if (confirmed != true) return;
+    if (e.isKeychain) {
+      try {
+        final id = keys.keychainKeyId(readBytes(e.path));
+        if (id != null) await key_vault.deleteDeviceKey(id);
+      } catch (_) {}
+    }
     deleteAt(e.path);
     await _reload();
     if (!mounted) return;
@@ -641,7 +703,7 @@ class _KeysScreenState extends State<KeysScreen> {
         e.valid
             ? (e.isPublic
                 ? '${strings.keyTypePublicLabel}\n${strings.keyFingerprint}: ${e.fingerprint} · ${strings.mlkemLabel}'
-                : '${strings.keyTypePrivateLabel} · ${strings.mlkemLabel}')
+                : '${strings.keyTypePrivateLabel} · ${e.isKeychain ? strings.keychainLabel : strings.mlkemLabel}')
             : '${strings.keyInvalidFile} · ${p.basename(e.path)}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -677,11 +739,13 @@ class _KeyEntry {
   final String displayName;
   final String? fingerprint;
   final bool valid;
+  final bool isKeychain;
   const _KeyEntry({
     required this.path,
     required this.isPublic,
     required this.displayName,
     this.fingerprint,
     required this.valid,
+    this.isKeychain = false,
   });
 }

@@ -67,6 +67,25 @@ jobs:
         # so this takes a few minutes.
         run: flutter test --reporter expanded
 
+      - name: Build CLI + smoke test (v3.0.0)
+        run: |
+          dart compile exe bin/vctcrypt.dart -o /tmp/vctcrypt-cli
+          /tmp/vctcrypt-cli version
+          TMP="$(mktemp -d)"
+          head -c 200000 /dev/urandom > "$TMP/in.bin"
+          VCTCRYPT_PASSWORD='ci-cli-pass-1' /tmp/vctcrypt-cli encrypt \
+            "$TMP/in.bin" -o "$TMP/out.VCT"
+          /tmp/vctcrypt-cli decrypt "$TMP/out.VCT" -p 'ci-cli-pass-1' \
+            -o "$TMP/plain.bin"
+          cmp "$TMP/in.bin" "$TMP/plain.bin"
+          /tmp/vctcrypt-cli keygen Alice -p 'ci-key-wrap-1' -o "$TMP" >/dev/null
+          VCTCRYPT_PASSWORD='ci-cli-pass-2' /tmp/vctcrypt-cli encrypt \
+            "$TMP/in.bin" -k "$TMP/Alice.vctpub" -o "$TMP/rec.VCT"
+          /tmp/vctcrypt-cli decrypt "$TMP/rec.VCT" -k "$TMP/Alice.vctkey" \
+            --key-password 'ci-key-wrap-1' -o "$TMP/rec.bin"
+          cmp "$TMP/in.bin" "$TMP/rec.bin"
+          echo "CLI smoke test OK"
+
   # ============================================================
   # Heavy 5-platform builds: ONLY on version tags (v*) or manual
   # dispatch. Plain main pushes stop at the analyze gate above -
@@ -184,12 +203,21 @@ jobs:
             $altDir = Get-ChildItem -Path "build\windows" -Recurse -Filter "vctcrypt.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
             if ($altDir) { $releaseDir = $altDir.DirectoryName }
           }
+          # v3.0.0: ship the Explorer context-menu installer next to the exe.
+          Copy-Item scripts\windows_context_menu.ps1 "$releaseDir\windows_context_menu.ps1" -Force
           Compress-Archive -Path "$releaseDir\*" -DestinationPath VCTCrypt-Windows-x64.zip
+
+      - name: Build CLI (Windows)
+        run: |
+          dart compile exe bin/vctcrypt.dart -o vctcrypt-cli.exe
+          Compress-Archive -Path vctcrypt-cli.exe -DestinationPath VCTCrypt-CLI-Windows-x64.zip
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VCTCrypt-Windows-EXE
-          path: VCTCrypt-Windows-x64.zip
+          path: |
+            VCTCrypt-Windows-x64.zip
+            VCTCrypt-CLI-Windows-x64.zip
           retention-days: 90
 
   # ============================================================
@@ -226,14 +254,30 @@ jobs:
             exit 1
           fi
           echo "Found app: $APP_PATH"
+          # v3.0.0: bundle Finder Quick Actions + installer into the DMG.
+          python3 scripts/make_macos_quick_actions.py macos_quick_actions
+          rm -rf dmgroot
+          mkdir -p dmgroot
+          cp -R "$APP_PATH" dmgroot/
+          mkdir -p dmgroot/"Quick Actions"
+          cp -R macos_quick_actions/*.workflow dmgroot/"Quick Actions"/
+          cp scripts/install_macos_quick_actions.sh dmgroot/"Install Quick Actions.command"
+          chmod +x dmgroot/"Install Quick Actions.command"
           # Remove any existing DMG to avoid interactive prompt
           rm -f VCTCrypt-macOS.dmg
-          hdiutil create -volname "VCTCrypt" -srcfolder "$APP_PATH" -ov -format UDZO VCTCrypt-macOS.dmg
+          hdiutil create -volname "VCTCrypt" -srcfolder dmgroot -ov -format UDZO VCTCrypt-macOS.dmg
+
+      - name: Build CLI (macOS)
+        run: |
+          dart compile exe bin/vctcrypt.dart -o vctcrypt-cli
+          zip -q VCTCrypt-CLI-macOS.zip vctcrypt-cli
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VCTCrypt-macOS-DMG
-          path: VCTCrypt-macOS.dmg
+          path: |
+            VCTCrypt-macOS.dmg
+            VCTCrypt-CLI-macOS.zip
           retention-days: 90
 
   # ============================================================
@@ -365,7 +409,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ninja-build libgtk-3-dev libblkid-dev liblzma-dev libfuse2 wget zsync
+          sudo apt-get install -y ninja-build libgtk-3-dev libblkid-dev liblzma-dev libfuse2 wget zsync libsecret-1-dev
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
@@ -514,6 +558,11 @@ jobs:
           # build is unsigned.
           sha256sum VCTCrypt-Linux-x86_64.AppImage > VCTCrypt-Linux-x86_64.AppImage.sha256
 
+      - name: Build CLI (Linux)
+        run: |
+          dart compile exe bin/vctcrypt.dart -o vctcrypt-cli
+          tar -czf VCTCrypt-CLI-Linux-x64.tar.gz vctcrypt-cli
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: VCTCrypt-Linux-AppImage
@@ -521,6 +570,7 @@ jobs:
             VCTCrypt-Linux-x86_64.AppImage
             VCTCrypt-Linux-x86_64.AppImage.sha256
             VCTCrypt-Linux-x86_64.AppImage.zsync
+            VCTCrypt-CLI-Linux-x64.tar.gz
           retention-days: 90
           if-no-files-found: warn
 
@@ -554,7 +604,7 @@ jobs:
           find artifacts -type f \( \
             -name '*.apk' -o -name '*.zip' -o -name '*.dmg' -o \
             -name '*.ipa' -o -name '*.AppImage' -o -name '*.sha256' -o \
-            -name '*.zsync' \) -exec cp {} release_assets/ \;
+            -name '*.zsync' -o -name '*.tar.gz' \) -exec cp {} release_assets/ \;
           cd release_assets
           sha256sum -- * > ../SHA256SUMS.txt
           echo '--- SHA256SUMS.txt ---'
@@ -576,6 +626,19 @@ jobs:
             | iOS (unsigned) | VCTCrypt-iOS-unsigned.ipa |
             | Android | VCTCrypt-Android.apk |
             | Linux | VCTCrypt-Linux-x86_64.AppImage |
+            | CLI (Windows) | VCTCrypt-CLI-Windows-x64.zip |
+            | CLI (macOS) | VCTCrypt-CLI-macOS.zip |
+            | CLI (Linux) | VCTCrypt-CLI-Linux-x64.tar.gz |
+
+            ### What's New in v3.0.0
+            - 🚀 **Streaming V5 container**: files are encrypted in 1 MiB AES-256-GCM chunks with the chunk index and a header MAC in every AAD. The 64 MB limit is gone - multi-gigabyte videos, disk images and photo archives now encrypt in constant memory
+            - 🧪 **Argon2id + V5 format**: one format replaces the V3 hybrid envelope, V4 authenticated header and V2 deniable slots. Password wraps use Argon2id (OWASP 19 MiB / t=2), a byte-level spec ships in `docs/V5_SPEC.md`
+            - 👥 **Multi-recipient**: wrap the file key to up to 32 `.vctpub` recipients; any one private key or the password opens it
+            - 🕵️ **Deniability, upgraded**: real/decoy/duress all live in V5, with equal-length bodies (random filler when no decoy is set) and uniform 3-way Argon2id work
+            - 💻 **CLI returns**: `vctcrypt` (Linux/macOS/Windows) shares the exact core library with the GUI - encrypt/decrypt/keygen/info, script- and CI-friendly
+            - 🔐 **System keychain keys**: new kpar 0x05 private keys are wrapped by a device key in Keychain / Keystore / TPM and unlocked with biometrics (Face ID / Touch ID / Hello); the browser hides the option
+            - 🖱️ **Desktop & mobile integration**: Windows Explorer context menu (`windows_context_menu.ps1`), macOS Finder Quick Actions (bundled in the DMG), Android share target - hand a file to VCTCrypt without hunting for it
+            - ♻️ **Backward compatible**: V1-V4 files open unchanged; the GUI encrypts V5 by default
 
             ### What's New in v2.8.0
             - 🌍 **Help & Usage is now in all five languages**: Vietnamese, French and German users no longer see Chinese-only documentation
@@ -694,7 +757,7 @@ jobs:
             No background networking. No analytics, no ads, no telemetry - keys never leave your device. The only network request is the optional Check for updates action (api.github.com), triggered by you.
 
             ### Algorithm
-            VCT-Crypt v1.2: Triple AES-256-GCM + PBKDF2 (600K iterations), optional ML-KEM-768 (FIPS 203) hybrid envelope
+            VCT-Crypt V5: chunked AES-256-GCM (chunk index + header MAC in AAD) + Argon2id (19 MiB, t=2) + ML-KEM-768 (FIPS 203) multi-recipient wraps. V1-V4 containers remain readable (PBKDF2 + 3-layer AES-GCM).
 
             Author: Tommy
           files: |

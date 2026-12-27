@@ -6,16 +6,21 @@ import 'dart:async';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography_flutter/cryptography_flutter.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, TargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, MethodChannel;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'i18n/strings.dart';
+import 'platform/vfs.dart' as vfs;
 import 'screens/home_screen.dart';
+import 'utils/launch_intent.dart';
 import 'utils/usage_stats.dart';
 
-void main() async {
+void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // v2.1.0: platform crypto acceleration - native PBKDF2 + AES-GCM on
@@ -26,6 +31,49 @@ void main() async {
   // pure-Dart implementations.
   if (!kIsWeb) {
     Cryptography.instance = FlutterCryptography.defaultInstance;
+    // v3.0.0: vfs_io is pure Dart now (shared with the CLI); the Flutter
+    // app registers the platform directories once here.
+    vfs.setDocumentsDirectoryProvider(
+        () async => (await getApplicationDocumentsDirectory()).path);
+    vfs.setExternalStorageDirectoryProvider(() async {
+      final ext = await getExternalStorageDirectories();
+      if (ext != null && ext.isNotEmpty) return ext.first.path;
+      return (await getApplicationDocumentsDirectory()).path;
+    });
+  }
+
+  // v3.0.0: launch arguments - CLI / Windows context menu / macOS Quick
+  // Action pass a file path (and optionally --decrypt).
+  String? launchPath;
+  var launchDecrypt = false;
+  for (final a in args) {
+    if (a == '--decrypt' || a == '-d') {
+      launchDecrypt = true;
+    } else if (!a.startsWith('-') && launchPath == null) {
+      launchPath = a;
+    }
+  }
+  if (launchPath != null) {
+    setLaunchIntent(launchPath, decrypt: launchDecrypt);
+  }
+
+  // v3.0.0: Android share target - MainActivity copies the shared content
+  // URI into cacheDir and hands over its path through this channel.
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    const shareChannel = MethodChannel('vctcrypt/share');
+    try {
+      final shared = await shareChannel.invokeMethod<String>('getSharedFile');
+      if (shared != null && shared.isNotEmpty) {
+        setLaunchIntent(shared);
+      }
+      shareChannel.setMethodCallHandler((call) async {
+        if (call.method == 'onSharedFile') {
+          final p = call.arguments as String?;
+          if (p != null && p.isNotEmpty) setLaunchIntent(p);
+        }
+        return null;
+      });
+    } catch (_) {}
   }
 
   final prefs = await SharedPreferences.getInstance();

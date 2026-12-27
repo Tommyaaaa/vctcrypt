@@ -42,6 +42,33 @@ File _tmpFile(String name, List<int> bytes) {
   return f;
 }
 
+
+/// v3.0.0: these legacy tests exercise the V4 container; inject the
+/// legacyV4 flag so they keep covering the old format while the default
+/// path moves to V5 (covered by test/v5_test.dart).
+Future<crypto.EncryptResult> _encryptV4(
+  String filePath,
+  String password,
+  crypto.ProgressCallback? onProgress, {
+  crypto.EncryptOptions? options,
+  String? outputPath,
+}) {
+  final o = options;
+  return crypto.encryptFile(
+    filePath,
+    password,
+    onProgress,
+    outputPath: outputPath,
+    options: crypto.EncryptOptions(
+      decoyPassword: o?.decoyPassword,
+      decoyFilePath: o?.decoyFilePath,
+      duressPassword: o?.duressPassword,
+      shredOriginal: o?.shredOriginal ?? false,
+      legacyV4: true,
+    ),
+  );
+}
+
 List<int> _rand(int n) {
   final r = Random.secure();
   return List<int>.generate(n, (_) => r.nextInt(256));
@@ -259,7 +286,7 @@ void main() {
     test('encrypt/decrypt roundtrip', () async {
       final src =
           _tmpFile('hello.txt', utf8.encode('hello VCTCrypt v1 roundtrip'));
-      final enc = await crypto.encryptFile(src.path, 'pass1234', null);
+      final enc = await _encryptV4(src.path, 'pass1234', null);
       expect(enc.success, isTrue);
       expect(enc.usedKem, isFalse);
       expect(enc.outputPath, endsWith('.VCT'));
@@ -276,7 +303,7 @@ void main() {
 
     test('wrong password -> WRONG_PASSWORD', () async {
       final src = _tmpFile('secret.bin', List.generate(1024, (i) => i & 0xFF));
-      final enc = await crypto.encryptFile(src.path, 'right-pass', null);
+      final enc = await _encryptV4(src.path, 'right-pass', null);
       final dec = await crypto.decryptFile(enc.outputPath!, 'wrong-pass', null);
       expect(dec.success, isFalse);
       expect(dec.error, 'WRONG_PASSWORD');
@@ -404,7 +431,7 @@ void main() {
       final src = _tmpFile('legacy.txt', utf8.encode('legacy data'));
       final (_, priv) = keys.generateKeyPair('L');
 
-      final enc = await crypto.encryptFile(src.path, 'legacy-pass', null);
+      final enc = await _encryptV4(src.path, 'legacy-pass', null);
       expect(enc.success, isTrue);
 
       final dec = await crypto.decryptFileWithKey(enc.outputPath!, priv, null);
@@ -502,7 +529,7 @@ void main() {
 
     test('decrypted output never escapes the input directory', () async {
       final src = _tmpFile('inside.txt', utf8.encode('contained payload'));
-      final enc = await crypto.encryptFile(src.path, 'pass1234', null);
+      final enc = await _encryptV4(src.path, 'pass1234', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final dec = await crypto.decryptFile(enc.outputPath!, 'pass1234', null);
@@ -534,7 +561,7 @@ void main() {
       for (final size in [50 * 1024, 400 * 1024]) {
         final src =
             _tmpFile('f$size.bin', List.generate(size, (i) => i & 0xFF));
-        final enc = await crypto.encryptFile(src.path, 'pw123456', null);
+        final enc = await _encryptV4(src.path, 'pw123456', null);
         expect(enc.success, isTrue, reason: enc.error ?? '');
 
         final blob = File(enc.outputPath!).readAsBytesSync();
@@ -562,7 +589,7 @@ void main() {
       final real = _tmpFile('real.txt', utf8.encode('REAL SECRET'));
       final cover = _tmpFile('cover.txt', utf8.encode('harmless cover data'));
 
-      final enc = await crypto.encryptFile(real.path, 'real-pass', null,
+      final enc = await _encryptV4(real.path, 'real-pass', null,
           options: crypto.EncryptOptions(
             decoyPassword: 'decoy-pass',
             decoyFilePath: cover.path,
@@ -589,7 +616,7 @@ void main() {
     test('duress password shreds the file and looks like a wrong password',
         () async {
       final real = _tmpFile('coercion.txt', utf8.encode('must stay hidden'));
-      final enc = await crypto.encryptFile(real.path, 'real-pass', null,
+      final enc = await _encryptV4(real.path, 'real-pass', null,
           options: const crypto.EncryptOptions(duressPassword: 'duress-pass'));
       expect(enc.success, isTrue, reason: enc.error ?? '');
       expect(enc.usedDuress, isTrue);
@@ -610,7 +637,7 @@ void main() {
 
     test('a plain wrong password does NOT destroy the file', () async {
       final real = _tmpFile('safe.txt', utf8.encode('keep me'));
-      final enc = await crypto.encryptFile(real.path, 'real-pass', null,
+      final enc = await _encryptV4(real.path, 'real-pass', null,
           options: const crypto.EncryptOptions(duressPassword: 'duress-pass'));
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
@@ -628,7 +655,7 @@ void main() {
     test('flipping the stored ciphertext length is detected', () async {
       final src =
           _tmpFile('tamper_len.bin', List.generate(2048, (i) => i & 0xFF));
-      final enc = await crypto.encryptFile(src.path, 'pw-tamper', null);
+      final enc = await _encryptV4(src.path, 'pw-tamper', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final blob = File(enc.outputPath!).readAsBytesSync();
@@ -641,7 +668,7 @@ void main() {
 
     test('flipping a salt byte is detected', () async {
       final src = _tmpFile('tamper_salt.bin', utf8.encode('salt-bound'));
-      final enc = await crypto.encryptFile(src.path, 'pw-tamper', null);
+      final enc = await _encryptV4(src.path, 'pw-tamper', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final blob = File(enc.outputPath!).readAsBytesSync();
@@ -656,7 +683,7 @@ void main() {
 
     test('unknown V4 layout version is rejected', () async {
       final src = _tmpFile('tamper_ver.bin', utf8.encode('version bound'));
-      final enc = await crypto.encryptFile(src.path, 'pw-tamper', null);
+      final enc = await _encryptV4(src.path, 'pw-tamper', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final blob = File(enc.outputPath!).readAsBytesSync();
@@ -699,7 +726,7 @@ void main() {
       final real = _tmpFile('real.txt', payload);
       final fake = _tmpFile('fake.txt', payload);
 
-      final enc = await crypto.encryptFile(real.path, 'real-pass', null,
+      final enc = await _encryptV4(real.path, 'real-pass', null,
           options: crypto.EncryptOptions(
             decoyPassword: 'decoy-pass',
             decoyFilePath: fake.path,
@@ -729,9 +756,9 @@ void main() {
       final a = _tmpFile('a.txt', utf8.encode('file A'));
       final b = _tmpFile('b.txt', utf8.encode('file B'));
 
-      final encA = await crypto.encryptFile(a.path, 'same-pass', null,
+      final encA = await _encryptV4(a.path, 'same-pass', null,
           options: const crypto.EncryptOptions(duressPassword: 'duress-one'));
-      final encB = await crypto.encryptFile(b.path, 'same-pass', null,
+      final encB = await _encryptV4(b.path, 'same-pass', null,
           options: const crypto.EncryptOptions(duressPassword: 'duress-two'));
       expect(encA.success, isTrue, reason: encA.error ?? '');
       expect(encB.success, isTrue, reason: encB.error ?? '');
@@ -751,7 +778,7 @@ void main() {
     test('V-05: the encrypted output name does not echo the original', () async {
       final src = _tmpFile('offshore-bank-credentials.docx',
           utf8.encode('top secret'));
-      final enc = await crypto.encryptFile(src.path, 'pass1234', null);
+      final enc = await _encryptV4(src.path, 'pass1234', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final name = enc.outputPath!.split(Platform.pathSeparator).last;
@@ -767,20 +794,20 @@ void main() {
       final src = _tmpFile('pw.bin', utf8.encode('payload'));
 
       for (final short in ['abc', 'short12', '密码四个']) {
-        final enc = await crypto.encryptFile(src.path, short, null);
+        final enc = await _encryptV4(src.path, short, null);
         expect(enc.success, isFalse, reason: short);
         expect(enc.error, 'PASSWORD_TOO_SHORT', reason: short);
       }
 
       // Runes, not UTF-16 code units: 8 emoji = 8 runes = accepted.
-      final emojiOk = await crypto.encryptFile(src.path, '😀' * 8, null);
+      final emojiOk = await _encryptV4(src.path, '😀' * 8, null);
       expect(emojiOk.success, isTrue, reason: emojiOk.error ?? '');
       final dec = await crypto.decryptFile(emojiOk.outputPath!, '😀' * 8, null);
       expect(dec.success, isTrue, reason: dec.error ?? '');
 
       // 7 emoji = 7 runes = rejected (16 UTF-16 units would have passed
       // the old .length check).
-      final emojiShort = await crypto.encryptFile(src.path, '😀' * 7, null);
+      final emojiShort = await _encryptV4(src.path, '😀' * 7, null);
       expect(emojiShort.success, isFalse);
       expect(emojiShort.error, 'PASSWORD_TOO_SHORT');
     });
@@ -841,7 +868,7 @@ void main() {
       final payload =
           List.generate(1024, (i) => (i * 7 + 3) & 0xFF);
       final src = _tmpFile('g3_v4_src.bin', payload);
-      final enc = await crypto.encryptFile(src.path, 'g3-pass-2026', null);
+      final enc = await _encryptV4(src.path, 'g3-pass-2026', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final original = File(enc.outputPath!).readAsBytesSync();
@@ -867,7 +894,7 @@ void main() {
     test('V4 flipped body byte is rejected', () async {
       final src =
           _tmpFile('g3_v4_body.bin', utf8.encode('g3 body integrity test'));
-      final enc = await crypto.encryptFile(src.path, 'g3-pass-2026', null);
+      final enc = await _encryptV4(src.path, 'g3-pass-2026', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final blob = File(enc.outputPath!).readAsBytesSync();
@@ -975,7 +1002,7 @@ void main() {
 
     test('X-02: decrypted originalName is sanitised', () async {
       final src = _tmpFile('photo\u202Egpj.exe', utf8.encode('bidi'));
-      final enc = await crypto.encryptFile(src.path, 'x02-pass-2026', null);
+      final enc = await _encryptV4(src.path, 'x02-pass-2026', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final dec =
@@ -991,7 +1018,7 @@ void main() {
       final src = _tmpFile('x05_real.bin', utf8.encode('real data here'));
       final decoy =
           _tmpFile('x05_decoy.bin', utf8.encode('decoy data here'));
-      final enc = await crypto.encryptFile(
+      final enc = await _encryptV4(
         src.path,
         'x05-pass-2026',
         null,
@@ -1028,7 +1055,7 @@ void main() {
     test('Y-01: tiny file with shredOriginal is not falsely rejected',
         () async {
       final src = _tmpFile('y01_tiny.bin', List<int>.filled(8, 0x41));
-      final enc = await crypto.encryptFile(
+      final enc = await _encryptV4(
         src.path,
         'y01-pass-2026',
         null,
@@ -1052,7 +1079,7 @@ void main() {
 
     test('Y-06: decrypt output equal to the container is rejected', () async {
       final src = _tmpFile('y06.bin', utf8.encode('same path guard'));
-      final enc = await crypto.encryptFile(src.path, 'y06-pass-2026', null);
+      final enc = await _encryptV4(src.path, 'y06-pass-2026', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
       final dec = await crypto.decryptFile(

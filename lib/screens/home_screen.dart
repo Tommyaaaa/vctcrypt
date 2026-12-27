@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../main.dart';
 import '../platform/vfs.dart';
+import '../utils/launch_intent.dart';
 import '../widgets/onboarding.dart';
 import 'encrypt_screen.dart';
 import 'decrypt_screen.dart';
@@ -33,6 +34,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final app = VCTCryptApp.of(context);
     // v1.3.0: user-selected start page. v1.6.0: 0..4 (Keys added).
     _currentIndex = app.startTab.clamp(0, 4);
+    // v3.0.0: a file handed to the app switches to the matching tab.
+    launchIntent.addListener(_onLaunchIntent);
+    final initial = launchIntent.value;
+    if (initial != null) {
+      _currentIndex = initial.decrypt ? 1 : 0;
+    }
     // v1.3.0: show the onboarding guide once, on first launch.
     if (!app.onboarded) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -41,6 +48,18 @@ class _HomeScreenState extends State<HomeScreen> {
         await VCTCryptApp.of(context).markOnboarded();
       });
     }
+  }
+
+  @override
+  void dispose() {
+    launchIntent.removeListener(_onLaunchIntent);
+    super.dispose();
+  }
+
+  void _onLaunchIntent() {
+    final i = launchIntent.value;
+    if (i == null || !mounted) return;
+    setState(() => _currentIndex = i.decrypt ? 1 : 0);
   }
 
   @override

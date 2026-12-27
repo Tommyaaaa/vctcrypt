@@ -76,6 +76,11 @@ Map<String, Uint8List> _hydrateKeys() {
 }
 
 bool get isWebPlatform => true;
+
+// v3.0.0: the browser has no filesystem directories; these no-ops keep the
+// shared main.dart compile-time identical on web and native.
+void setDocumentsDirectoryProvider(Future<String> Function()? provider) {}
+void setExternalStorageDirectoryProvider(Future<String> Function()? provider) {}
 bool get isMobileApp => false;
 
 Uint8List readBytes(String path) {
@@ -125,6 +130,40 @@ void writeBytes(String path, List<int> data) {
     }
   }
 }
+
+/// v3.0.0: browser-side streaming writer. The bytes still live in memory
+/// (that is all a page has), but the chunked V5 engine no longer makes
+/// full-size intermediate copies while producing them.
+class ByteWriter {
+  final String path;
+  final BytesBuilder _buf = BytesBuilder(copy: true);
+  int written = 0;
+  bool _closed = false;
+
+  ByteWriter._(this.path);
+
+  void add(List<int> data) {
+    if (_closed) throw StateError('writer closed');
+    if (data.isEmpty) return;
+    _buf.add(data);
+    written += data.length;
+  }
+
+  Future<void> flush() async {}
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    writeBytes(path, _buf.takeBytes());
+  }
+
+  Future<void> abort() async {
+    _closed = true;
+    _buf.clear();
+  }
+}
+
+ByteWriter openByteWriter(String path) => ByteWriter._(path);
 
 Future<void> shredAt(String path, {bool quick = false}) async {
   deleteAt(path);

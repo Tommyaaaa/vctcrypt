@@ -292,28 +292,29 @@ manifest_verify = read(MANIFEST) or ""
 if 'android:allowBackup="false"' not in manifest_verify:
     errors.append("allowBackup=false not verified in AndroidManifest.xml")
 
-# FLAG_SECURE: rewrite the generated MainActivity (Kotlin template).
+# FLAG_SECURE + share target: rewrite the generated MainActivity (Kotlin).
+# v3.0.0: extends FlutterFragmentActivity (required by local_auth), keeps
+# FLAG_SECURE, and copies an ACTION_SEND content URI into cacheDir/shared so
+# the Dart side can prefill the Encrypt/Decrypt tab.
 import glob
 
-sealed_ok = False
-for act in glob.glob("android/app/src/main/kotlin/**/MainActivity.kt",
-                     recursive=True):
-    text = read(act)
-    if text is None:
-        continue
-    if "FLAG_SECURE" in text:
-        sealed_ok = True
-        continue
-    pkg_match = re.search(r"^package\s+([\w.]+)", text, re.M)
-    package = pkg_match.group(1) if pkg_match else "com.tommy.vctcrypt"
-    write(act, f"""package {package}
+MAIN_ACTIVITY_TEMPLATE = """package __PKG__
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.WindowManager
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
-class MainActivity : FlutterActivity() {{
-    override fun onCreate(savedInstanceState: Bundle?) {{
+class MainActivity : FlutterFragmentActivity() {
+    private var pendingShared: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // v2.7.10 (audit AD-07): block screenshots, screen recording and
         // the recents thumbnail while passwords/plaintext are on screen.
@@ -321,14 +322,137 @@ class MainActivity : FlutterActivity() {{
             WindowManager.LayoutParams.FLAG_SECURE,
             WindowManager.LayoutParams.FLAG_SECURE,
         )
-    }}
-}}
-""")
+        // v3.0.0: Android share target (cold start).
+        pendingShared = copyShared(getIntent())
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val p = copyShared(intent)
+        if (p != null) {
+            pendingShared = p
+            flutterEngine?.dartExecutor?.binaryMessenger?.let {
+                MethodChannel(it, "vctcrypt/share")
+                    .invokeMethod("onSharedFile", p)
+            }
+        }
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vctcrypt/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "getSharedFile") {
+                    val p = pendingShared
+                    pendingShared = null
+                    result.success(p)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    private fun copyShared(intent: Intent?): String? {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return null
+        val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+        }
+        if (uri == null) return null
+        return try {
+            var name = "shared_file"
+            contentResolver.query(uri, null, null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (i >= 0) c.getString(i)?.let { name = it }
+                }
+            }
+            val safe = name.replace(Regex("[\\\\\\\\/:*?\\"<>|]"), "_").take(120)
+            val dir = File(cacheDir, "shared")
+            dir.mkdirs()
+            val out = File(dir, if (safe.isEmpty()) "shared_file" else safe)
+            contentResolver.openInputStream(uri)?.use { input ->
+                out.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            out.absolutePath
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+"""
+
+sealed_ok = False
+share_ok = False
+for act in glob.glob("android/app/src/main/kotlin/**/MainActivity.kt",
+                     recursive=True):
+    text = read(act)
+    if text is None:
+        continue
+    pkg_match = re.search(r"^package\s+([\w.]+)", text, re.M)
+    package = pkg_match.group(1) if pkg_match else "com.tommy.vctcrypt"
+    if "FLAG_SECURE" in text and "vctcrypt/share" in text:
+        sealed_ok = True
+        share_ok = True
+        continue
+    write(act, MAIN_ACTIVITY_TEMPLATE.replace("__PKG__", package))
     sealed_ok = True
+    share_ok = True
 if not sealed_ok:
     # v2.8.0 (audit AE-06): a silent WARNING let CI go green with FLAG_SECURE
     # missing. Treat it like the manifest patch: fail loudly.
     errors.append("MainActivity.kt not found; FLAG_SECURE not applied")
+if not share_ok:
+    errors.append("MainActivity.kt not found; share target not applied")
+
+# v3.0.0: share target intent-filter + singleTask + biometric permission.
+manifest = read(MANIFEST)
+if manifest is not None:
+    if "USE_BIOMETRIC" not in manifest:
+        manifest = re.sub(
+            r"(<manifest\b[^>]*>)",
+            r'\1\n    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>',
+            manifest,
+            count=1,
+        )
+    if "VCTCrypt share target" not in manifest:
+        def _patch_activity(m):
+            open_tag, body, close_tag = m.group(1), m.group(2), m.group(3)
+            if "launchMode" in open_tag:
+                open_tag = re.sub(
+                    r'android:launchMode="[^"]*"',
+                    'android:launchMode="singleTask"',
+                    open_tag,
+                )
+            else:
+                open_tag = open_tag[:-1] + ' android:launchMode="singleTask">'
+            if "VCTCrypt share target" not in body:
+                body = body + """
+            <!-- VCTCrypt share target (v3.0.0) -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        """
+            return open_tag + body + close_tag
+
+        manifest = re.sub(
+            r"(<activity\b[^>]*MainActivity[^>]*>)(.*?)(</activity>)",
+            _patch_activity,
+            manifest,
+            count=1,
+            flags=re.DOTALL,
+        )
+    write(MANIFEST, manifest)
+manifest_verify = read(MANIFEST) or ""
+if "USE_BIOMETRIC" not in manifest_verify:
+    errors.append("USE_BIOMETRIC permission not verified in AndroidManifest.xml")
+if "VCTCrypt share target" not in manifest_verify:
+    errors.append("Share target intent-filter not verified in AndroidManifest.xml")
 
 # ---------------------------------------------------------------
 # Report
@@ -345,6 +469,8 @@ print(f"App label -> {APP_LABEL}: " + ("OK" if label_ok else "FAILED"))
 print("Backup disabled (allowBackup=false): OK")
 print("FLAG_SECURE (screenshot/recents block): " +
       ("OK" if sealed_ok else "FAILED"))
+print("Android share target + biometric permission: " +
+      ("OK" if share_ok else "FAILED"))
 
 print("\n--- settings.gradle (plugin versions) ---")
 for line in (settings_content or "(missing)").splitlines():

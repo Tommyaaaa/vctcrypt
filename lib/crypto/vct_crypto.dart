@@ -58,8 +58,13 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import '../platform/vfs.dart' as vfs;
+import 'v5.dart' as v5;
 import 'vct_keys.dart';
+import 'vct_names.dart';
 import 'vendor/mlkem/mlkem.dart';
+
+export 'vct_names.dart' show sanitizeFileName;
+export 'v5.dart' show V5Params;
 
 // ---- Constants ----
 const _magicV1 =
@@ -199,6 +204,7 @@ const fmtV1Old = 2; // 11-byte buggy V1 magic (old Flutter builds)
 const fmtV2 = 3; // V2 with decoy/duress slots
 const fmtV3 = 4; // V3 hybrid envelope (password and/or ML-KEM-768)
 const fmtV4 = 5; // V4: authenticated header + HKDF key split (v2.5.0)
+const fmtV5 = 6; // V5: streaming chunks + Argon2id + multi-recipient (v3.0.0)
 
 // ---- Crypto primitives ----
 
@@ -416,6 +422,8 @@ int detectFormat(Uint8List data) {
   if (data.length < 11) return fmtNone;
 
   if (data.length >= 12) {
+    if (v5.isV5Magic(Uint8List.fromList(data.sublist(0, 12)))) return fmtV5;
+
     final v4 = utf8.encode(_magicV4);
     bool v4Match = true;
     for (int i = 0; i < 12; i++) {
@@ -473,8 +481,8 @@ int detectFormat(Uint8List data) {
 
 bool isVctFile(String path) {
   try {
-    final fileData = _readFile(path);
-    return detectFormat(fileData) != fmtNone;
+    // v3.0.0: only read the magic prefix - never the whole file.
+    return detectFormat(vfs.readPrefix(path, 12)) != fmtNone;
   } catch (_) {
     return false;
   }
@@ -528,6 +536,7 @@ class VctFileInfo {
   bool get isV2 => format == fmtV2;
   bool get isV3 => format == fmtV3;
   bool get isV4 => format == fmtV4;
+  bool get isV5 => format == fmtV5;
 }
 
 /// Read only the header of [path] and return its public metadata.
@@ -536,10 +545,8 @@ VctFileInfo inspectVctFile(String path) {
   final size = vfs.lengthOf(path);
   final modified = vfs.modifiedOf(path);
 
-  final n = size < _v3HeaderLen ? size : _v3HeaderLen;
-  final head = vfs.readPrefix(path, n);
-
-  final format = detectFormat(head);
+  final probe = vfs.readPrefix(path, 52);
+  final format = detectFormat(probe);
   if (format == fmtNone) {
     return VctFileInfo(
       format: fmtNone,
@@ -548,6 +555,21 @@ VctFileInfo inspectVctFile(String path) {
       headerLen: 0,
     );
   }
+
+  if (format == fmtV5) {
+    final info = v5.parseV5Prefix(probe);
+    final headerLen = info?.headerLen ?? 340;
+    return VctFileInfo(
+      format: format,
+      fileSize: size,
+      modified: modified,
+      realCtLen: info?.realPlainLen,
+      headerLen: headerLen,
+    );
+  }
+
+  final n = size < _v3HeaderLen ? size : _v3HeaderLen;
+  final head = n <= probe.length ? probe : vfs.readPrefix(path, n);
 
   if (format == fmtV3) {
     if (head.length < _v3HeaderLen) {
@@ -634,64 +656,6 @@ String _encFileName() {
     (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
   return 'vct-$id.VCT';
-}
-
-/// Collapse an untrusted, ciphertext-supplied file name into a safe basename.
-///
-/// The decrypted name is fully attacker controlled - joining it into a path
-/// un-sanitized allows a crafted .VCT to write anywhere on disk (Zip Slip /
-/// CWE-73). Only the last path segment is kept, '..' and '.' are dropped and
-/// characters that are illegal or dangerous on any platform are removed.
-///
-/// Public so the UI can display the same name that will be written, and so
-/// the test suite can exhaustively exercise the traversal cases.
-String sanitizeFileName(String raw) {
-  const fallback = 'decrypted_file';
-  if (raw.isEmpty) return fallback;
-
-  // 1) Strip NUL and control characters (incl. DEL).
-  var s = raw.replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '');
-  if (s.isEmpty) return fallback;
-
-  // 1b) v2.6.0 (V-16): strip bidi overrides and zero-width characters.
-  //     They are invisible in file managers, so "photo\u202Egpj.exe"
-  //     renders as "photoexe.jpg" - a classic extension-spoofing trick.
-  s = s.replaceAll(
-      RegExp(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '');
-  if (s.isEmpty) return fallback;
-
-  // 2) Treat both separators as separators, then keep the last real segment.
-  s = s.replaceAll('\\', '/');
-  final segs = s
-      .split('/')
-      .where((part) => part.isNotEmpty && part != '.' && part != '..')
-      .toList();
-  if (segs.isEmpty) return fallback;
-  var name = segs.last;
-
-  // 3) Trailing dots/spaces are silently ignored by Windows and can be used
-  //    to sneak a name past extension checks.
-  name = name.trim().replaceAll(RegExp(r'[. ]+$'), '');
-
-  // 4) Characters illegal on Windows (and never desired elsewhere).
-  name = name.replaceAll(RegExp(r'[<>:"\\/|?*]'), '_');
-
-  // 5) Avoid Windows reserved device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9).
-  const reserved = {
-    'CON', 'PRN', 'AUX', 'NUL', //
-    'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
-    'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
-  };
-  if (reserved.contains(name.split('.').first.toUpperCase())) {
-    name = '_$name';
-  }
-
-  // 6) Truncate by UTF-8 bytes (encoding first avoids splitting a character).
-  final bytes = utf8.encode(name);
-  if (bytes.length > 200) {
-    name = utf8.decode(bytes.sublist(0, 200), allowMalformed: true);
-  }
-  return name.isEmpty ? fallback : name;
 }
 
 /// Decide where an output file should be written.
@@ -1122,11 +1086,26 @@ class EncryptOptions {
   /// (random overwrite + verified output before deleting).
   final bool shredOriginal;
 
+  /// v3.0.0: recipient public keys (.vctpub). One file can be encrypted to
+  /// any number of recipients (up to 32); the password becomes optional
+  /// when at least one recipient is given.
+  final List<VctPublicKey> recipients;
+
+  /// v3.0.0: write the legacy V4 container instead of V5. Kept for
+  /// compatibility tests and old workflows; the GUI always uses V5.
+  final bool legacyV4;
+
+  /// v3.0.0: V5 KDF/chunk tuning. Defaults are the production profile.
+  final v5.V5Params v5Params;
+
   const EncryptOptions({
     this.decoyPassword,
     this.decoyFilePath,
     this.duressPassword,
     this.shredOriginal = false,
+    this.recipients = const [],
+    this.legacyV4 = false,
+    this.v5Params = const v5.V5Params(),
   });
 }
 
@@ -1211,6 +1190,60 @@ void _writeU64LE(BytesBuilder builder, int value) {
 }
 
 Future<EncryptResult> encryptFile(
+  String filePath,
+  String password,
+  ProgressCallback? onProgress, {
+  EncryptOptions? options,
+  String? outputPath,
+}) async {
+  // v3.0.0: V5 is the default format. Legacy V4 stays available through
+  // options.legacyV4 for old tests / explicit V4 output.
+  final legacyV4 = options?.legacyV4 ?? false;
+  if (!legacyV4) {
+    try {
+      final recipients = options?.recipients ?? const <VctPublicKey>[];
+      if (password.isEmpty && recipients.isEmpty) {
+        return EncryptResult(success: false, error: 'NO_UNLOCK_CHANNEL');
+      }
+      if (password.isNotEmpty && _passwordTooShort(password)) {
+        return EncryptResult(success: false, error: 'PASSWORD_TOO_SHORT');
+      }
+      final r = await v5.v5EncryptFile(
+        filePath,
+        password: password,
+        recipients: recipients,
+        decoyPassword: options?.decoyPassword,
+        decoyFilePath: options?.decoyFilePath,
+        duressPassword: options?.duressPassword,
+        params: options?.v5Params ?? const v5.V5Params(),
+        outputPath: outputPath,
+        onProgress: onProgress,
+        shredOriginal: options?.shredOriginal ?? false,
+      );
+      return EncryptResult(
+        success: true,
+        outputPath: r.outputPath,
+        outputSize: r.outputSize,
+        usedDecoy: r.usedDecoy,
+        usedDuress: r.usedDuress,
+        usedKem: r.usedKem,
+        shreddedOriginal: r.shreddedOriginal,
+      );
+    } on v5.V5Exception catch (e) {
+      return EncryptResult(success: false, error: e.code);
+    } on RangeError {
+      return EncryptResult(success: false, error: 'CORRUPT');
+    } on ArgumentError {
+      return EncryptResult(success: false, error: 'BAD_KEY_FILE');
+    } catch (_) {
+      return EncryptResult(success: false, error: 'IO_ERROR');
+    }
+  }
+  return _encryptFileV4(filePath, password, onProgress,
+      options: options, outputPath: outputPath);
+}
+
+Future<EncryptResult> _encryptFileV4(
   String filePath,
   String password,
   ProgressCallback? onProgress, {
@@ -2050,6 +2083,39 @@ Future<DecryptResult> decryptFileWithKey(
     if (outputPath != null && vfs.samePath(outputPath, filePath)) {
       return DecryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
     }
+    // v3.0.0: V5 files are decrypted with the streaming engine.
+    final probe = vfs.readPrefix(filePath, 12);
+    final probeFmt = detectFormat(probe);
+    if (probeFmt == fmtV5) {
+      try {
+        final r = await v5.v5DecryptKey(
+          filePath,
+          privateKey,
+          outputPath: outputPath,
+          onProgress: onProgress,
+        );
+        return DecryptResult(
+          success: true,
+          outputPath: r.outputPath,
+          originalName: r.originalName,
+          outputSize: r.outputSize,
+          isDecoy: r.isDecoy,
+        );
+      } on v5.V5Exception catch (e) {
+        return DecryptResult(success: false, error: e.code);
+      } on RangeError {
+        return DecryptResult(success: false, error: 'CORRUPT');
+      } on FormatException {
+        return DecryptResult(success: false, error: 'BAD_KEY_FILE');
+      } on ArgumentError {
+        return DecryptResult(success: false, error: 'BAD_KEY_FILE');
+      } catch (_) {
+        return DecryptResult(success: false, error: 'IO_ERROR');
+      }
+    }
+    if (probeFmt == fmtNone) {
+      return DecryptResult(success: false, error: 'NOT_VCT');
+    }
     // v2.6.0 (V-06): same ceiling as the password decrypt path.
     try {
       final srcLen = vfs.lengthOf(filePath);
@@ -2489,6 +2555,42 @@ Future<DecryptResult> decryptFile(
     // v2.7.6 (audit Y-06): same-path guard on the password path too.
     if (outputPath != null && vfs.samePath(outputPath, filePath)) {
       return DecryptResult(success: false, error: 'OUTPUT_SAME_AS_INPUT');
+    }
+    // v3.0.0: V5 is detected from the magic prefix and decrypted with the
+    // streaming engine - no whole-file read, no 160 MB ceiling.
+    final probe = vfs.readPrefix(filePath, 12);
+    final probeFmt = detectFormat(probe);
+    if (probeFmt == fmtV5) {
+      try {
+        final r = await v5.v5DecryptPassword(
+          filePath,
+          password,
+          outputPath: outputPath,
+          onProgress: onProgress,
+        );
+        return DecryptResult(
+          success: true,
+          outputPath: r.outputPath,
+          originalName: r.originalName,
+          outputSize: r.outputSize,
+          isDecoy: r.isDecoy,
+        );
+      } on v5.V5Exception catch (e) {
+        return DecryptResult(
+          success: false,
+          error: e.code,
+          duressTriggered: e.duressTriggered,
+        );
+      } on RangeError {
+        return DecryptResult(success: false, error: 'CORRUPT');
+      } on FormatException {
+        return DecryptResult(success: false, error: 'CORRUPT');
+      } catch (_) {
+        return DecryptResult(success: false, error: 'IO_ERROR');
+      }
+    }
+    if (probeFmt == fmtNone) {
+      return DecryptResult(success: false, error: 'NOT_VCT');
     }
     // v2.5.0 (M2): refuse a container that cannot fit comfortably in memory.
     try {

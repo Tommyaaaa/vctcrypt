@@ -13,8 +13,10 @@ import '../crypto/vct_crypto.dart' as crypto;
 import '../crypto/vct_keys.dart' as keys;
 import '../i18n/strings.dart';
 import '../main.dart';
+import '../platform/key_vault.dart' as key_vault;
 import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
+import '../utils/launch_intent.dart';
 import '../utils/usage_stats.dart';
 import '../widgets/file_drop_zone.dart';
 import '../widgets/file_info_dialog.dart';
@@ -52,6 +54,10 @@ class _DecryptScreenState extends State<DecryptScreen> {
   String? _keyPath;
   final _keyPwController = TextEditingController();
   bool _obscureKeyPw = true;
+  // v3.0.0: keychain-wrapped private key (kpar 0x05) - unlocked through
+  // the OS keychain + biometrics instead of a wrap password.
+  bool _keyIsKeychain = false;
+  LaunchIntent? _handledIntent;
 
   @override
   void didChangeDependencies() {
@@ -59,12 +65,32 @@ class _DecryptScreenState extends State<DecryptScreen> {
     if (!_lockBound) {
       _lockPulse = VCTCryptApp.of(context).lockPulse;
       _lockPulse!.addListener(_onAutoLock);
+      launchIntent.addListener(_onLaunchIntent);
       _lockBound = true;
+      _onLaunchIntent();
     }
+  }
+
+  void _onLaunchIntent() {
+    final intent = launchIntent.value;
+    if (intent == null || !intent.decrypt || identical(intent, _handledIntent)) {
+      return;
+    }
+    _handledIntent = intent;
+    if (isWebPlatform && _filePath != null && _filePath != intent.path) {
+      try {
+        deleteAt(_filePath!);
+      } catch (_) {}
+    }
+    setState(() {
+      _filePath = intent.path;
+      _resultText = null;
+    });
   }
 
   @override
   void dispose() {
+    launchIntent.removeListener(_onLaunchIntent);
     _lockPulse?.removeListener(_onAutoLock);
     _pwController.dispose();
     _keyPwController.dispose();
@@ -185,6 +211,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
       }
       setState(() {
         _keyPath = path;
+        _keyIsKeychain = keys.isKeychainKey(bytes);
+        _keyPwController.clear();
         _resultText = null;
       });
     } catch (_) {
@@ -195,6 +223,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
   void _clearKeyFile() {
     setState(() {
       _keyPath = null;
+      _keyIsKeychain = false;
       _resultText = null;
     });
   }
@@ -211,7 +240,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
       _showSnackBar(strings.errBadKeyFile, isError: true);
       return;
     }
-    if (_keyPwController.text.isEmpty) {
+    if (!_keyIsKeychain && _keyPwController.text.isEmpty) {
       _showSnackBar(strings.errPwShort, isError: true);
       return;
     }
@@ -223,12 +252,43 @@ class _DecryptScreenState extends State<DecryptScreen> {
       _isError = false;
     });
 
-    // ---- Unwrap the private key (PBKDF2 600K + AES-256-GCM) ----
+    // ---- Unwrap the private key (password PBKDF2 or OS keychain) ----
     keys.VctPrivateKey privateKey;
     try {
       final keyBytes = readBytes(_keyPath!);
-      privateKey = await keys.VctPrivateKey.parseWrapped(
-          keyBytes, _keyPwController.text);
+      if (_keyIsKeychain) {
+        final id = keys.keychainKeyId(keyBytes);
+        if (id == null) {
+          throw const keys.KeyFileException(keys.errBadKeyFile);
+        }
+        final authOk = await key_vault.authenticateBiometric(
+            strings.keychainBiometricReason);
+        if (!authOk) {
+          if (!mounted) return;
+          setState(() {
+            _processing = false;
+            _resultText = strings.keychainAuthFailed;
+            _isError = true;
+            _statusText = strings.statusReady;
+          });
+          return;
+        }
+        final deviceKey = await key_vault.readDeviceKey(id);
+        if (deviceKey == null) {
+          if (!mounted) return;
+          setState(() {
+            _processing = false;
+            _resultText = strings.keychainKeyMissing;
+            _isError = true;
+            _statusText = strings.statusReady;
+          });
+          return;
+        }
+        privateKey = await keys.VctPrivateKey.parseKeychain(keyBytes, deviceKey);
+      } else {
+        privateKey = await keys.VctPrivateKey.parseWrapped(
+            keyBytes, _keyPwController.text);
+      }
     } on keys.KeyFileException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -501,28 +561,48 @@ class _DecryptScreenState extends State<DecryptScreen> {
                         ),
                         if (_keyPath != null) ...[
                           const SizedBox(height: 12),
-                          TextField(
-                            controller: _keyPwController,
-                            obscureText: _obscureKeyPw,
-                            decoration: InputDecoration(
-                              labelText: strings.keyPwLabel,
-                              prefixIcon: const Icon(Icons.key),
-                              suffixIcon: IconButton(
-                                icon: Icon(_obscureKeyPw
-                                    ? Icons.visibility_off
-                                    : Icons.visibility),
-                                onPressed: () => setState(
-                                    () => _obscureKeyPw = !_obscureKeyPw),
+                          if (_keyIsKeychain)
+                            Row(
+                              children: [
+                                Icon(Icons.fingerprint,
+                                    size: 18,
+                                    color: theme.colorScheme.tertiary),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    strings.keychainUnlockHint,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.tertiary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            TextField(
+                              controller: _keyPwController,
+                              obscureText: _obscureKeyPw,
+                              decoration: InputDecoration(
+                                labelText: strings.keyPwLabel,
+                                prefixIcon: const Icon(Icons.key),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_obscureKeyPw
+                                      ? Icons.visibility_off
+                                      : Icons.visibility),
+                                  onPressed: () => setState(
+                                      () => _obscureKeyPw = !_obscureKeyPw),
+                                ),
+                                border: const OutlineInputBorder(),
                               ),
-                              border: const OutlineInputBorder(),
                             ),
-                          ),
                           const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
                             child: FilledButton.tonalIcon(
                               onPressed: _processing ? null : _decryptWithKey,
-                              icon: const Icon(Icons.key),
+                              icon: Icon(_keyIsKeychain
+                                  ? Icons.fingerprint
+                                  : Icons.key),
                               label: Text(strings.keyUnlockBtn),
                             ),
                           ),

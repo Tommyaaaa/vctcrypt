@@ -106,6 +106,16 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
+      const _Entry('3.0.0', [
+        'V5 theo luồng: chia tệp thành khối AES-256-GCM 1 MiB, chỉ số khối và MAC phần đầu nằm trong AAD; bỏ giới hạn 64 MB, bộ nhớ không đổi',
+        'Argon2id thay PBKDF2 cho mật khẩu và thẻ cưỡng bức; định dạng V5 thống nhất V3/V4/mồi/cưỡng bức, đặc tả từng byte tại docs/V5_SPEC.md',
+        'Nhiều người nhận: bọc khóa nội dung cho tối đa 32 khóa .vctpub; bất kỳ khóa riêng nào hoặc mật khẩu đều mở được',
+        'Phần thân thật và mồi dài bằng nhau (khi không đặt mồi thì là dữ liệu ngẫu nhiên); giải mã mật khẩu luôn chạy ba nhánh Argon2id cùng khối lượng',
+        'CLI vctcrypt (Linux/macOS/Windows) dùng chung thư viện lõi với GUI: encrypt/decrypt/keygen/info',
+        'Khóa trong chuỗi khóa hệ thống (kpar 0x05): bọc bằng khóa thiết bị trong Keychain/Keystore/TPM, mở bằng sinh trắc học',
+        'Tích hợp hệ thống: menu chuột phải Windows, Quick Actions macOS, mục tiêu chia sẻ Android, tham số dòng lệnh',
+        'Tương thích ngược: tệp V1–V4 vẫn mở bình thường; GUI mặc định ghi V5',
+      ], major: true),
       const _Entry('2.8.0', [
         'Hướng dẫn sử dụng đã được dịch đầy đủ sang tiếng Việt, Pháp và Đức (trước đây người dùng ba ngôn ngữ này chỉ thấy tiếng Trung)',
         'Không còn lộ văn bản ngoại lệ ở mọi đường dẫn (AE-01): mã hóa, mã hóa lai, giải mã bằng khóa riêng và giải mã ghi chú đều trả mã lỗi sạch',
@@ -189,6 +199,19 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '3.0.0',
+          [
+            'V5 流式容器：按 1 MiB 分块 AES-256-GCM 加密，块序号与头部 MAC 写入 AAD；64 MB 上限消失，内存占用恒定',
+            'Argon2id 取代 PBKDF2 处理密码与胁迫标签；V5 统一收编 V3 混合加密、V4 认证头与可否认分区，字节级规范见 docs/V5_SPEC.md',
+            '多接收者：内容密钥可包装给最多 32 个 .vctpub，任意一把私钥或密码都能解开',
+            '真实与伪装正文等长（未设伪装时以随机填充），密码解密始终以相同工作量执行三路 Argon2id',
+            'CLI 回归：vctcrypt（Linux/macOS/Windows）与 GUI 共用同一核心库，支持 encrypt/decrypt/keygen/info',
+            '密钥进系统钥匙串（kpar 0x05）：由 Keychain / Keystore / TPM 中的设备密钥包裹，生物识别解锁',
+            '系统集成：Windows 右键菜单、macOS 快速操作、Android 分享目标、命令行启动参数',
+            '向后兼容：V1–V4 文件照常打开；GUI 默认写入 V5',
+          ],
+          major: true),
       const _Entry(
           '2.8.0',
           [
@@ -401,6 +424,19 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '3.0.0',
+        [
+          'Streaming V5 container: 1 MiB AES-256-GCM chunks with the chunk index and header MAC in every AAD - the 64 MB limit is gone and memory use is constant',
+          'Argon2id replaces PBKDF2 for password wraps and the duress tag; V5 unifies the V3 hybrid envelope, V4 authenticated header and deniable slots - byte spec in docs/V5_SPEC.md',
+          'Multi-recipient: wrap the content key to up to 32 .vctpub keys; any one private key or the password opens the file',
+          'Real and decoy bodies have equal length (random filler when no decoy is set) and password decryption always performs three Argon2id derivations with identical work',
+          'CLI returns: vctcrypt (Linux/macOS/Windows) shares the core library with the GUI - encrypt, decrypt, keygen, info',
+          'System-keychain keys (kpar 0x05): wrapped by a device key in Keychain / Keystore / TPM and unlocked with biometrics',
+          'System integration: Windows Explorer context menu, macOS Quick Actions, Android share target, command-line launch arguments',
+          'Backward compatible: V1-V4 files open unchanged; the GUI writes V5 by default',
+        ],
+        major: true),
     const _Entry(
         '2.8.0',
         [

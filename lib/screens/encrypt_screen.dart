@@ -17,6 +17,7 @@ import '../i18n/strings.dart';
 import '../main.dart';
 import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
+import '../utils/launch_intent.dart';
 import '../utils/password_generator.dart';
 import '../widgets/password_strength.dart';
 import '../utils/usage_stats.dart';
@@ -53,9 +54,12 @@ class _EncryptScreenState extends State<EncryptScreen> {
   bool _resultShredded = false;
   bool _resultKem = false;
 
-  // ---- Recipient public key state (v1.6.0) ----
-  bool _recipientOn = false;
-  keys.VctPublicKey? _recipientPub;
+  // ---- Recipient public keys (v1.6.0, multi-recipient since v3.0.0) ----
+  final List<keys.VctPublicKey> _recipientPubs = [];
+  bool get _recipientOn => _recipientPubs.isNotEmpty;
+
+  // v3.0.0: external launch intent (context menu / Quick Action / share).
+  LaunchIntent? _handledIntent;
 
   // ---- Advanced options state ----
   final _decoyPwController = TextEditingController();
@@ -77,12 +81,33 @@ class _EncryptScreenState extends State<EncryptScreen> {
     if (!_lockBound) {
       _lockPulse = VCTCryptApp.of(context).lockPulse;
       _lockPulse!.addListener(_onAutoLock);
+      launchIntent.addListener(_onLaunchIntent);
       _lockBound = true;
+      _onLaunchIntent();
     }
+  }
+
+  void _onLaunchIntent() {
+    final intent = launchIntent.value;
+    if (intent == null || intent.decrypt || identical(intent, _handledIntent)) {
+      return;
+    }
+    _handledIntent = intent;
+    setState(() {
+      _files
+        ..clear()
+        ..add(intent.path);
+      _decoyPwController.clear();
+      _decoyPw2Controller.clear();
+      _decoyFilePath = null;
+      _resultText = null;
+      _failures = [];
+    });
   }
 
   @override
   void dispose() {
+    launchIntent.removeListener(_onLaunchIntent);
     _lockPulse?.removeListener(_onAutoLock);
     _pwController.dispose();
     _pw2Controller.dispose();
@@ -239,6 +264,10 @@ class _EncryptScreenState extends State<EncryptScreen> {
   /// file is allowed there and validated against the container magic.
   Future<void> _pickRecipient() async {
     final strings = _strings;
+    if (_recipientPubs.length >= 32) {
+      _showSnackBar(strings.errTooManyRecipients, isError: true);
+      return;
+    }
     final picked = await pickFilesForApp(
       allowedExtensions: isMobileApp ? null : ['vctpub', 'VCTPUB'],
     );
@@ -248,9 +277,9 @@ class _EncryptScreenState extends State<EncryptScreen> {
       final bytes = readBytes(path);
       final pub = keys.VctPublicKey.parse(bytes);
       setState(() {
-        _recipientPub = pub;
-        // Picking a key implies turning the recipient channel on.
-        _recipientOn = true;
+        if (!_recipientPubs.any((p) => p.fingerprint == pub.fingerprint)) {
+          _recipientPubs.add(pub);
+        }
         _resultText = null;
       });
     } catch (_) {
@@ -258,10 +287,16 @@ class _EncryptScreenState extends State<EncryptScreen> {
     }
   }
 
+  void _removeRecipient(keys.VctPublicKey pub) {
+    setState(() {
+      _recipientPubs.removeWhere((p) => p.fingerprint == pub.fingerprint);
+      _resultText = null;
+    });
+  }
+
   void _clearRecipient() {
     setState(() {
-      _recipientOn = false;
-      _recipientPub = null;
+      _recipientPubs.clear();
       _resultText = null;
     });
   }
@@ -292,12 +327,8 @@ class _EncryptScreenState extends State<EncryptScreen> {
     }
 
     if (useKem) {
-      if (_recipientPub == null) {
-        _showSnackBar(strings.errRecipientRequired, isError: true);
-        return;
-      }
-      // With a recipient the password is OPTIONAL: empty = key-only
-      // file, non-empty = dual-channel (password OR key).
+      // With at least one recipient the password is OPTIONAL: empty =
+      // key-only file, non-empty = dual-channel (password OR any key).
       if (mainPw.isNotEmpty) {
         if (mainPw.runes.length < 8) {
           _showSnackBar(strings.errPwShort, isError: true);
@@ -307,12 +338,6 @@ class _EncryptScreenState extends State<EncryptScreen> {
           _showSnackBar(strings.errPwMismatch, isError: true);
           return;
         }
-      }
-      // V3 has no decoy/duress slots - guard even though the UI hides
-      // them while a recipient is selected.
-      if (decoyPw.isNotEmpty || duressPw.isNotEmpty || _decoyFilePath != null) {
-        _showSnackBar(strings.errHybridAdvanced, isError: true);
-        return;
       }
     } else {
       if (mainPw.runes.length < 8) {
@@ -325,8 +350,8 @@ class _EncryptScreenState extends State<EncryptScreen> {
       }
     }
 
-    // ---- Advanced option validation (V2 path only) ----
-    if (!useKem) {
+    // ---- Advanced option validation ----
+    {
       if (decoyPw.isNotEmpty) {
         // v1.3.0: the decoy partition is single-file only.
         if (_files.length > 1) {
@@ -370,15 +395,26 @@ class _EncryptScreenState extends State<EncryptScreen> {
       }
     }
 
-    // V-03: a .vctpub carries no proof of origin, so show the recipient
-    // fingerprint and make the user confirm before encrypting to it.
-    if (useKem && _recipientPub != null) {
+    // V-03: a .vctpub carries no proof of origin, so show every recipient
+    // fingerprint and make the user confirm before encrypting to them.
+    if (useKem) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(strings.recipientConfirmTitle),
-          content: Text(strings.recipientConfirmBody(
-              _recipientPub!.name, _recipientPub!.fingerprint)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < _recipientPubs.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  Text(strings.recipientConfirmBody(
+                      _recipientPubs[i].name, _recipientPubs[i].fingerprint)),
+                ],
+              ],
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
@@ -407,11 +443,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
       decoyFilePath: decoyPw.isNotEmpty ? _decoyFilePath : null,
       duressPassword: duressPw.isNotEmpty ? duressPw : null,
       shredOriginal: _shredOriginal,
-    );
-    final hybridOptions = crypto.HybridEncryptOptions(
-      password: mainPw.isNotEmpty ? mainPw : null,
-      recipient: _recipientPub,
-      shredOriginal: _shredOriginal,
+      recipients: List.of(_recipientPubs),
     );
 
     // v1.3.0: batch loop - encrypt every selected file in sequence.
@@ -431,26 +463,16 @@ class _EncryptScreenState extends State<EncryptScreen> {
         setState(
             () => _statusText = strings.batchEncrypting(i + 1, _files.length));
       }
-      final result = useKem
-          ? await crypto.encryptFileHybrid(
-              _files[i],
-              hybridOptions,
-              (msg) {
-                if (mounted) {
-                  setState(() => _statusText = _strings.progressMessage(msg));
-                }
-              },
-            )
-          : await crypto.encryptFile(
-              _files[i],
-              mainPw,
-              (msg) {
-                if (mounted) {
-                  setState(() => _statusText = _strings.progressMessage(msg));
-                }
-              },
-              options: options,
-            );
+      final result = await crypto.encryptFile(
+        _files[i],
+        mainPw,
+        (msg) {
+          if (mounted) {
+            setState(() => _statusText = _strings.progressMessage(msg));
+          }
+        },
+        options: options,
+      );
       if (result.success) {
         okCount++;
         totalBytes += result.outputSize ?? 0;
@@ -635,14 +657,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
                 ],
                 const SizedBox(height: 24),
 
-                // ---- Recipient public key (v1.6.0, optional) ----
+                // ---- Recipient public keys (v1.6.0, multi-recipient v3.0.0) ----
                 Card(
                   margin: EdgeInsets.zero,
                   clipBehavior: Clip.antiAlias,
                   child: Theme(
                     data: theme.copyWith(dividerColor: Colors.transparent),
                     child: ExpansionTile(
-                      initiallyExpanded: false,
+                      initiallyExpanded: _recipientOn,
                       leading: Icon(
                         _recipientOn ? Icons.key : Icons.vpn_key_outlined,
                         color: _recipientOn
@@ -654,17 +676,17 @@ class _EncryptScreenState extends State<EncryptScreen> {
                         style: theme.textTheme.titleSmall,
                       ),
                       subtitle: Text(
-                        _recipientPub != null
-                            ? '${_recipientPub!.name} · ${_recipientPub!.fingerprint} · ${strings.mlkemLabel}'
+                        _recipientOn
+                            ? '${_recipientPubs.length} · ${_recipientPubs.map((e) => e.name).join(', ')}'
                             : strings.recipientNone,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: _recipientPub != null
+                          color: _recipientOn
                               ? theme.colorScheme.tertiary
                               : theme.colorScheme.onSurfaceVariant,
                           fontWeight:
-                              _recipientPub != null ? FontWeight.w600 : null,
+                              _recipientOn ? FontWeight.w600 : null,
                         ),
                       ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -675,24 +697,20 @@ class _EncryptScreenState extends State<EncryptScreen> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        // v2.5.0 (M7): selecting a recipient silently switched
-                        // the file to V3, which has no decoy/duress slots.
-                        if (_recipientPub != null) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        if (_recipientPubs.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
-                              Icon(Icons.info_outline,
-                                  size: 16, color: theme.colorScheme.tertiary),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  strings.recipientDeniabilityNote,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.tertiary,
+                              for (final pub in _recipientPubs)
+                                Chip(
+                                  label: Text(
+                                    '${pub.name} · ${pub.fingerprint}',
+                                    style: theme.textTheme.labelSmall,
                                   ),
+                                  onDeleted: () => _removeRecipient(pub),
                                 ),
-                              ),
                             ],
                           ),
                         ],
@@ -707,7 +725,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                                 label: Text(strings.recipientPickBtn),
                               ),
                             ),
-                            if (_recipientPub != null) ...[
+                            if (_recipientOn) ...[
                               const SizedBox(width: 8),
                               OutlinedButton(
                                 onPressed: _clearRecipient,
@@ -716,18 +734,6 @@ class _EncryptScreenState extends State<EncryptScreen> {
                             ],
                           ],
                         ),
-                        if (_recipientPub != null) ...[
-                          const SizedBox(height: 8),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              strings.recipientUseKey,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            value: _recipientOn,
-                            onChanged: (v) => setState(() => _recipientOn = v),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -855,32 +861,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                       children: [
                         // ---- Decoy partition (single-file mode only) ----
-                        // v1.6.0: V3 hybrid files have no decoy/duress
-                        // slots - show why instead of the sections.
-                        if (_recipientOn)
-                          Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.info_outline,
-                                  size: 18,
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    strings.hybridAdvancedDisabled,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (_files.length > 1)
+                        if (_files.length > 1)
                           Padding(
                             padding: const EdgeInsets.all(12),
                             child: Row(
@@ -919,23 +900,21 @@ class _EncryptScreenState extends State<EncryptScreen> {
                             onGenerate: _openGeneratorForDecoy,
                             onChanged: () => setState(() {}),
                           ),
-                        // ---- Duress password (not available in V3) ----
-                        if (!_recipientOn) ...[
-                          const SizedBox(height: 16),
-                          _DuressSection(
-                            strings: strings,
-                            duressPwController: _duressPwController,
-                            duressPw2Controller: _duressPw2Controller,
-                            obscureDuressPw: _obscureDuressPw,
-                            obscureDuressPw2: _obscureDuressPw2,
-                            onToggleDuressPw: () => setState(
-                                () => _obscureDuressPw = !_obscureDuressPw),
-                            onToggleDuressPw2: () => setState(
-                                () => _obscureDuressPw2 = !_obscureDuressPw2),
-                            onGenerate: _openGeneratorForDuress,
-                            onChanged: () => setState(() {}),
-                          ),
-                        ],
+                        // ---- Duress password ----
+                        const SizedBox(height: 16),
+                        _DuressSection(
+                          strings: strings,
+                          duressPwController: _duressPwController,
+                          duressPw2Controller: _duressPw2Controller,
+                          obscureDuressPw: _obscureDuressPw,
+                          obscureDuressPw2: _obscureDuressPw2,
+                          onToggleDuressPw: () => setState(
+                              () => _obscureDuressPw = !_obscureDuressPw),
+                          onToggleDuressPw2: () => setState(
+                              () => _obscureDuressPw2 = !_obscureDuressPw2),
+                          onGenerate: _openGeneratorForDuress,
+                          onChanged: () => setState(() {}),
+                        ),
                         const SizedBox(height: 16),
 
                         // ---- Secure shred (native only) ----
