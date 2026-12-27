@@ -406,19 +406,22 @@ class _KeysScreenState extends State<KeysScreen> {
       final (pub, priv) = keys.generateKeyPair(name);
 
       final pubPath = await keys.uniqueKeyPath(dir, name, '.vctpub');
-      keys.writeKeyFile(pubPath, pub.serialize());
-
       final privPath = await keys.uniqueKeyPath(dir, name, '.vctkey');
+
+      List<int> privBytes;
       if (useKeychain) {
         final id = keys.generateKeychainId();
         final deviceKey = key_vault.generateDeviceKey();
         final wrapped = await priv.serializeKeychain(id, deviceKey);
+        // Store the device key first: if the OS keychain rejects the write,
+        // no orphan .vctpub is left behind and no unreadable .vctkey exists.
         await key_vault.storeDeviceKey(id, deviceKey);
-        keys.writeKeyFile(privPath, wrapped);
+        privBytes = wrapped;
       } else {
-        final wrapped = await priv.serializeWrapped(password);
-        keys.writeKeyFile(privPath, wrapped);
+        privBytes = await priv.serializeWrapped(password);
       }
+      keys.writeKeyFile(pubPath, pub.serialize());
+      keys.writeKeyFile(privPath, privBytes);
 
       await _warnIfNotPersisted([pubPath, privPath]);
       await _reload();
@@ -426,11 +429,19 @@ class _KeysScreenState extends State<KeysScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(strings.keyGenOkBody(dir))),
       );
-    } catch (e) {
+    } on keys.KeyFileException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(strings.errorMessage(e.code)),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.errWrite),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -477,11 +488,11 @@ class _KeysScreenState extends State<KeysScreen> {
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.toString()),
+          content: Text(strings.errWrite),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
