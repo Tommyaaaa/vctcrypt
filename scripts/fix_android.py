@@ -185,6 +185,66 @@ if BUILD_TOOLS not in verify_app:
     errors.append("buildToolsVersion not verified in app/build.gradle")
 
 # ---------------------------------------------------------------
+# 5b) v3.0.0: minSdk 23 (flutter_secure_storage) + AppCompat theme
+#     (local_auth BiometricPrompt needs FragmentActivity + Theme.AppCompat
+#     to avoid crashes on Android 8 and below).
+# ---------------------------------------------------------------
+app_gradle2 = read("android/app/build.gradle") or ""
+new_app2, n_min = re.subn(
+    r"minSdk\s*=\s*(?:flutter\.minSdkVersion|\d+)",
+    "minSdk = 23",
+    app_gradle2,
+)
+if n_min == 0 and "minSdk = 23" not in new_app2:
+    errors.append("minSdk patch did not match app/build.gradle")
+if "androidx.appcompat:appcompat" not in new_app2:
+    new_app2 = new_app2.rstrip() + """
+
+dependencies {
+    // v3.0.0: local_auth BiometricPrompt requires an AppCompat theme.
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
+"""
+write("android/app/build.gradle", new_app2)
+verify_app2 = read("android/app/build.gradle") or ""
+if "minSdk = 23" not in verify_app2:
+    errors.append("minSdk 23 not verified in app/build.gradle")
+if "androidx.appcompat:appcompat" not in verify_app2:
+    errors.append("appcompat dependency not verified in app/build.gradle")
+
+# LaunchTheme parent -> Theme.AppCompat.DayNight (values + values-night)
+styles_ok = 0
+for style_path in (
+    "android/app/src/main/res/values/styles.xml",
+    "android/app/src/main/res/values-night/styles.xml",
+):
+    st = read(style_path)
+    if st is None:
+        continue
+    st2, n_style = re.subn(
+        r'(<style\s+name="LaunchTheme"\s+parent=")[^"]*(")',
+        r"\1Theme.AppCompat.DayNight\2",
+        st,
+    )
+    # NormalTheme becomes the activity theme once Flutter draws its first
+    # frame; BiometricPrompt (local_auth) requires an AppCompat descendant.
+    st2, n_style2 = re.subn(
+        r'(<style\s+name="NormalTheme"\s+parent=")[^"]*(")',
+        r"\1Theme.AppCompat.DayNight.NoActionBar\2",
+        st2,
+    )
+    if n_style > 0 or n_style2 > 0:
+        write(style_path, st2)
+    if (
+        'name="LaunchTheme"' in st2
+        and 'name="NormalTheme"' in st2
+        and st2.count("Theme.AppCompat") >= 2
+    ):
+        styles_ok += 1
+if styles_ok == 0:
+    errors.append("LaunchTheme/NormalTheme AppCompat parent not applied to styles.xml")
+
+# ---------------------------------------------------------------
 # 6) Force Kotlin 1.9.24 on every subproject (root build.gradle)
 # ---------------------------------------------------------------
 root_gradle = read("android/build.gradle")
@@ -471,6 +531,8 @@ print("FLAG_SECURE (screenshot/recents block): " +
       ("OK" if sealed_ok else "FAILED"))
 print("Android share target + biometric permission: " +
       ("OK" if share_ok else "FAILED"))
+print("minSdk 23 + AppCompat theme (local_auth): " +
+      ("OK" if styles_ok > 0 else "FAILED"))
 
 print("\n--- settings.gradle (plugin versions) ---")
 for line in (settings_content or "(missing)").splitlines():
