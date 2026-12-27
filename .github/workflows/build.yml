@@ -768,6 +768,7 @@ jobs:
             artifacts/*/*.AppImage
             artifacts/*/*.AppImage.zsync
             artifacts/*/*.AppImage.sha256
+            artifacts/*/*.tar.gz
             SHA256SUMS.txt
           fail_on_unmatched_files: false
 
