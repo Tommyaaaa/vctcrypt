@@ -182,6 +182,544 @@ class ExpressiveListTile extends StatelessWidget {
   }
 }
 
+/// Destination model for the floating bottom bar.
+class ExpressiveNavDestination {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+
+  const ExpressiveNavDestination({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
+}
+
+/// M3 Expressive floating bottom navigation bar: an elevated, fully rounded
+/// pill that floats over the bottom edge, with a shape-morphing active
+/// indicator and expressive motion. Used on phones and typical desktop/web
+/// windows; ultra-wide windows keep the adaptive rail.
+class ExpressiveFloatingNavBar extends StatelessWidget {
+  final List<ExpressiveNavDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final double maxWidth;
+
+  const ExpressiveFloatingNavBar({
+    super.key,
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelected,
+    this.maxWidth = 620,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(38),
+              border: Border.all(
+                color: scheme.outlineVariant.withOpacity(dark ? 0.35 : 0.55),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(dark ? 0.45 : 0.16),
+                  blurRadius: 28,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: scheme.primary.withOpacity(dark ? 0.10 : 0.12),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    child: _FloatingNavItem(
+                      destination: destinations[i],
+                      selected: i == selectedIndex,
+                      onTap: () => onSelected(i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingNavItem extends StatelessWidget {
+  final ExpressiveNavDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FloatingNavItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fg = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(32),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: expressiveMedium,
+                  curve: expressiveDecelerate,
+                  width: selected ? 58 : 44,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: selected ? scheme.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: selected
+                        ? [
+                            BoxShadow(
+                              color: scheme.primary.withOpacity(0.35),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: AnimatedScale(
+                    scale: selected ? 1.08 : 1.0,
+                    duration: expressiveFast,
+                    curve: expressiveDecelerate,
+                    child: Icon(
+                      selected ? destination.selectedIcon : destination.icon,
+                      size: 22,
+                      color: fg,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedDefaultTextStyle(
+                    duration: expressiveFast,
+                    curve: expressiveDecelerate,
+                    style: theme.textTheme.labelSmall!.copyWith(
+                      color: selected ? scheme.primary : fg,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                    ),
+                    child: Text(destination.label, maxLines: 1),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One option of an expressive button group / choice group / select field.
+class ExpressiveGroupOption<T> {
+  final T value;
+  final String label;
+  final IconData? icon;
+  final String? badge;
+
+  const ExpressiveGroupOption({
+    required this.value,
+    required this.label,
+    this.icon,
+    this.badge,
+  });
+}
+
+/// M3 Expressive connected button group (single-select, row of equal
+/// segments with 2dp gaps, round/square shape morphing on selection).
+class ExpressiveButtonGroup<T> extends StatelessWidget {
+  final List<ExpressiveGroupOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  const ExpressiveButtonGroup({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: scheme.outlineVariant.withOpacity(0.4)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < options.length; i++) ...[
+            if (i > 0) const SizedBox(width: 2),
+            Expanded(
+              child: _ExpressiveGroupButton<T>(
+                option: options[i],
+                selected: options[i].value == selected,
+                onTap: () => onSelected(options[i].value),
+                connected: true,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// M3 Expressive button-group style selector that wraps onto multiple rows
+/// (auto-lock, start page, clipboard etc).
+class ExpressiveChoiceGroup<T> extends StatelessWidget {
+  final List<ExpressiveGroupOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  const ExpressiveChoiceGroup({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 2,
+      runSpacing: 2,
+      children: [
+        for (final opt in options)
+          _ExpressiveGroupButton<T>(
+            option: opt,
+            selected: opt.value == selected,
+            onTap: () => onSelected(opt.value),
+            connected: false,
+          ),
+      ],
+    );
+  }
+}
+
+class _ExpressiveGroupButton<T> extends StatelessWidget {
+  final ExpressiveGroupOption<T> option;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool connected;
+
+  const _ExpressiveGroupButton({
+    required this.option,
+    required this.selected,
+    required this.onTap,
+    required this.connected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final child = AnimatedContainer(
+      duration: expressiveFast,
+      curve: expressiveDecelerate,
+      padding: EdgeInsets.symmetric(
+        horizontal: connected ? 8 : 14,
+        vertical: connected ? 11 : 10,
+      ),
+      decoration: BoxDecoration(
+        color: selected
+            ? scheme.primaryContainer
+            : (connected ? Colors.transparent : scheme.surfaceContainerHigh),
+        borderRadius: BorderRadius.circular(selected ? 26 : 10),
+      ),
+      child: Row(
+        mainAxisSize: connected ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (option.icon != null) ...[
+            Icon(option.icon, size: 18, color: fg),
+            if (option.label.isNotEmpty) const SizedBox(width: 6),
+          ],
+          if (option.label.isNotEmpty)
+            Flexible(
+              child: Text(
+                option.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: fg,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(26),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// M3 Expressive select field: tonal rounded trigger + modal bottom sheet
+/// with tonal list items and check marks. Replaces the old radio list for
+/// language selection.
+class ExpressiveSelectField<T> extends StatelessWidget {
+  final String sheetTitle;
+  final IconData leadingIcon;
+  final T value;
+  final List<ExpressiveGroupOption<T>> options;
+  final ValueChanged<T> onChanged;
+
+  const ExpressiveSelectField({
+    super.key,
+    required this.sheetTitle,
+    required this.leadingIcon,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  ExpressiveGroupOption<T>? get _current {
+    for (final o in options) {
+      if (o.value == value) return o;
+    }
+    return options.isEmpty ? null : options.first;
+  }
+
+  Future<void> _open(BuildContext context) async {
+    final current = _current;
+    final picked = await showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withOpacity(0.45),
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SizedBox(
+              width: double.infinity,
+              child: Material(
+                color: Theme.of(ctx).colorScheme.surfaceContainerHigh,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Theme.of(ctx).colorScheme.outlineVariant,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            Icon(leadingIcon,
+                                size: 22,
+                                color: Theme.of(ctx).colorScheme.primary),
+                            const SizedBox(width: 8),
+                            Text(
+                              sheetTitle,
+                              style: Theme.of(ctx).textTheme.titleLarge,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 420),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final opt in options)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 2),
+                                  child: ExpressiveListTile(
+                                    selected: opt.value == current?.value,
+                                    leading:
+                                        Icon(opt.icon ?? leadingIcon, size: 22),
+                                    title: Text(opt.label),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (opt.badge != null) ...[
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: Theme.of(ctx)
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              opt.badge!,
+                                              style: Theme.of(ctx)
+                                                  .textTheme
+                                                  .labelSmall,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                        ],
+                                        if (opt.value == current?.value)
+                                          Icon(
+                                            Icons.check_circle_rounded,
+                                            size: 22,
+                                            color: Theme.of(ctx)
+                                                .colorScheme
+                                                .primary,
+                                          ),
+                                      ],
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(ctx).pop(opt.value),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && picked != value) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final current = _current;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(expressiveRadius),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(expressiveRadius),
+        onTap: () => _open(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(expressiveRadius),
+            border: Border.all(
+              color: scheme.outlineVariant.withOpacity(0.55),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(leadingIcon,
+                    size: 22, color: scheme.onSecondaryContainer),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  current?.label ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (current?.badge != null) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child:
+                      Text(current!.badge!, style: theme.textTheme.labelMedium),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Icon(Icons.expand_more_rounded, color: scheme.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Subtle press/hover scale wrapper used on tappable cards.
 class ExpressiveScale extends StatefulWidget {
   final Widget child;

@@ -11,6 +11,7 @@ import '../i18n/strings.dart';
 import '../main.dart';
 import '../utils/usage_stats.dart';
 import '../utils/update_checker.dart';
+import '../widgets/expressive.dart';
 import '../widgets/onboarding.dart';
 import 'about_screen.dart';
 import 'changelog_screen.dart';
@@ -45,31 +46,23 @@ class SettingsScreen extends StatelessWidget {
                   title: strings.languageSection,
                 ),
                 const SizedBox(height: 12),
-                // v2.2.5: vertical list - every language name reads in
-                // full horizontally, no cramped pill row.
-                Card(
-                  margin: EdgeInsets.zero,
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (final lang in AppLanguage.values) ...[
-                        if (lang != AppLanguage.values.first)
-                          const Divider(height: 1, indent: 56),
-                        RadioListTile<AppLanguage>(
-                          value: lang,
-                          groupValue: appState.lang,
-                          onChanged: (value) => appState.changeLanguage(value!),
-                          secondary: Text(
-                            lang.code.toUpperCase(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          title: Text(lang.displayName),
-                        ),
-                      ],
-                    ],
-                  ),
+                // v3.0.3: M3E select field + bottom-sheet option list
+                // replaces the old radio list (every language name still
+                // reads in full, with a code badge).
+                ExpressiveSelectField<AppLanguage>(
+                  sheetTitle: strings.languageSection,
+                  leadingIcon: Icons.translate_rounded,
+                  value: appState.lang,
+                  options: [
+                    for (final lang in AppLanguage.values)
+                      ExpressiveGroupOption<AppLanguage>(
+                        value: lang,
+                        label: lang.displayName,
+                        icon: Icons.translate,
+                        badge: lang.code.toUpperCase(),
+                      ),
+                  ],
+                  onChanged: (lang) => appState.changeLanguage(lang),
                 ),
                 const SizedBox(height: 32),
 
@@ -79,28 +72,28 @@ class SettingsScreen extends StatelessWidget {
                   title: strings.themeSection,
                 ),
                 const SizedBox(height: 12),
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(
+                // v3.0.3: M3E connected button group (2dp gaps + shape
+                // morphing selected pill), replacing SegmentedButton.
+                ExpressiveButtonGroup<int>(
+                  options: [
+                    ExpressiveGroupOption(
                       value: 0,
-                      icon: const Icon(Icons.light_mode_outlined),
-                      label: Text(strings.themeLight),
+                      icon: Icons.light_mode_outlined,
+                      label: strings.themeLight,
                     ),
-                    ButtonSegment(
+                    ExpressiveGroupOption(
                       value: 1,
-                      icon: const Icon(Icons.dark_mode_outlined),
-                      label: Text(strings.themeDark),
+                      icon: Icons.dark_mode_outlined,
+                      label: strings.themeDark,
                     ),
-                    ButtonSegment(
+                    ExpressiveGroupOption(
                       value: 2,
-                      icon: const Icon(Icons.auto_mode),
-                      label: Text(strings.themeSystem),
+                      icon: Icons.auto_mode,
+                      label: strings.themeSystem,
                     ),
                   ],
-                  selected: {appState.themeIndex},
-                  onSelectionChanged: (selected) {
-                    appState.changeTheme(selected.first);
-                  },
+                  selected: appState.themeIndex,
+                  onSelected: (i) => appState.changeTheme(i),
                 ),
                 const SizedBox(height: 16),
                 // v1.3.0: accent (seed) color picker
@@ -186,20 +179,22 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
+                        ExpressiveChoiceGroup<int>(
+                          options: [
                             for (final minutes in const [-1, 1, 5, 10, 30])
-                              ChoiceChip(
+                              ExpressiveGroupOption(
+                                value: minutes,
                                 label: minutes < 0
-                                    ? Text(strings.autoLockOff)
-                                    : Text(strings.autoLockMinutes(minutes)),
-                                selected: appState.autoLockMinutes == minutes,
-                                onSelected: (_) =>
-                                    appState.setAutoLockMinutes(minutes),
+                                    ? strings.autoLockOff
+                                    : strings.autoLockMinutes(minutes),
+                                icon: minutes < 0
+                                    ? Icons.timer_off_outlined
+                                    : Icons.timer_outlined,
                               ),
                           ],
+                          selected: appState.autoLockMinutes,
+                          onSelected: (minutes) =>
+                              appState.setAutoLockMinutes(minutes),
                         ),
                       ],
                     ),
@@ -250,10 +245,8 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
+                        ExpressiveChoiceGroup<int>(
+                          options: [
                             // v1.6.0: five tabs, including Keys.
                             for (final (i, label) in <(int, String)>[
                               (0, strings.navEncrypt),
@@ -262,12 +255,10 @@ class SettingsScreen extends StatelessWidget {
                               (3, strings.navNotes),
                               (4, strings.navSettings),
                             ])
-                              ChoiceChip(
-                                label: Text(label),
-                                selected: appState.startTab == i,
-                                onSelected: (_) => appState.setStartTab(i),
-                              ),
+                              ExpressiveGroupOption(value: i, label: label),
                           ],
+                          selected: appState.startTab,
+                          onSelected: (i) => appState.setStartTab(i),
                         ),
                       ],
                     ),
@@ -302,21 +293,22 @@ class SettingsScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
+                        ExpressiveChoiceGroup<int>(
+                          options: [
                             for (final seconds in const [-1, 15, 30, 60])
-                              ChoiceChip(
+                              ExpressiveGroupOption(
+                                value: seconds,
                                 label: seconds < 0
-                                    ? Text(strings.autoLockOff)
-                                    : Text(strings.clipSeconds(seconds)),
-                                selected:
-                                    appState.clipboardClearSeconds == seconds,
-                                onSelected: (_) =>
-                                    appState.setClipboardClearSeconds(seconds),
+                                    ? strings.autoLockOff
+                                    : strings.clipSeconds(seconds),
+                                icon: seconds < 0
+                                    ? Icons.content_paste_off_outlined
+                                    : Icons.content_paste_outlined,
                               ),
                           ],
+                          selected: appState.clipboardClearSeconds,
+                          onSelected: (seconds) =>
+                              appState.setClipboardClearSeconds(seconds),
                         ),
                       ],
                     ),
@@ -463,14 +455,23 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Row(
       children: [
-        Icon(icon, size: 20, color: theme.colorScheme.primary),
-        const SizedBox(width: 8),
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: scheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(icon, size: 20, color: scheme.onSecondaryContainer),
+        ),
+        const SizedBox(width: 12),
         Text(
           title,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w900,
           ),
         ),
       ],
@@ -505,26 +506,51 @@ class _SeedSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: () => onTap(color),
-      borderRadius: BorderRadius.circular(24),
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected
-                ? theme.colorScheme.primary
-                : theme.colorScheme.outlineVariant,
-            width: selected ? 3 : 1,
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AnimatedScale(
+        scale: selected ? 1.06 : 1.0,
+        duration: expressiveFast,
+        curve: expressiveDecelerate,
+        child: InkWell(
+          onTap: () => onTap(color),
+          customBorder: const CircleBorder(),
+          child: AnimatedContainer(
+            duration: expressiveFast,
+            curve: expressiveDecelerate,
+            width: 50,
+            height: 50,
+            padding: EdgeInsets.all(selected ? 4 : 6),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? scheme.primary : Colors.transparent,
+                width: selected ? 2.5 : 1,
+              ),
+              color: selected
+                  ? scheme.primaryContainer.withOpacity(0.45)
+                  : Colors.transparent,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? scheme.surface
+                      : scheme.outlineVariant.withOpacity(0.7),
+                  width: selected ? 2 : 1,
+                ),
+              ),
+              child: selected
+                  ? const Icon(Icons.check_rounded,
+                      color: Colors.white, size: 20)
+                  : null,
+            ),
           ),
         ),
-        child: selected
-            ? const Icon(Icons.check, color: Colors.white, size: 20)
-            : null,
       ),
     );
   }

@@ -15,6 +15,7 @@ import 'package:flutter/services.dart'
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'crypto/v5.dart' as v5;
 import 'crypto/vct_keys.dart' as keys;
 import 'i18n/strings.dart';
 import 'platform/vfs.dart' as vfs;
@@ -23,18 +24,27 @@ import 'utils/launch_intent.dart';
 import 'utils/usage_stats.dart';
 import 'widgets/expressive.dart';
 
-/// v3.0.2 (补充-4): show a one-time warning when importing or unlocking an
-/// old kpar 0x03 private-key container, whose display name is not part of
-/// the authenticated data.
+/// v3.0.2 (补充-4) / v3.0.3 (AI-05): show a one-time warning per legacy
+/// kpar 0x03 private-key container (whose display name is not authenticated).
+/// The flag is keyed by the container's SHA-256 so a forged header cannot
+/// consume the warning intended for a different, genuine old key.
 Future<void> maybeWarnLegacyKeyName(
     BuildContext context, AppStrings strings, Uint8List bytes) async {
   if (!keys.isLegacyKeyNameUnauthenticated(bytes)) return;
+  String fp;
   try {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool('legacyKeyWarned') ?? false) return;
-    await prefs.setBool('legacyKeyWarned', true);
+    final digest = await Sha256().hash(bytes);
+    fp = digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   } catch (_) {
     return;
+  }
+  final prefKey = 'legacyKeyWarned.$fp';
+  SharedPreferences? prefs;
+  try {
+    prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(prefKey) ?? false) return;
+  } catch (_) {
+    prefs = null;
   }
   if (!context.mounted) return;
   await showDialog<void>(
@@ -51,6 +61,45 @@ Future<void> maybeWarnLegacyKeyName(
       ],
     ),
   );
+  try {
+    await prefs?.setBool(prefKey, true);
+  } catch (_) {}
+}
+
+/// v3.0.3 (AI-01): warn once when a recipient-key V5 container is opened,
+/// because the key path never evaluates the duress tag. Files created by
+/// v3.0.2+ cannot combine recipients with duress, but an older container
+/// (v3.0.0/v3.0.1) might still carry a duress password that a key holder
+/// would bypass. The header does not record whether duress was configured,
+/// so any V5 container with recipient slots gets this one-time notice.
+Future<void> maybeWarnDuressKeyPath(
+    BuildContext context, AppStrings strings, String path) async {
+  if (!v5.v5HasRecipientSlots(path)) return;
+  SharedPreferences? prefs;
+  try {
+    prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('duressKeyPathWarned') ?? false) return;
+  } catch (_) {
+    prefs = null;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: const Icon(Icons.local_fire_department_outlined),
+      title: Text(strings.keyDuressWarnTitle),
+      content: Text(strings.keyDuressWarnBody),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(strings.dialogOk),
+        ),
+      ],
+    ),
+  );
+  try {
+    await prefs?.setBool('duressKeyPathWarned', true);
+  } catch (_) {}
 }
 
 void main(List<String> args) async {
@@ -79,20 +128,13 @@ void main(List<String> args) async {
   // Action pass a file path (and optionally --decrypt).
   // v3.0.2 (AH-06): support `--` and accept a path that itself starts with
   // `-` (e.g. `-invoice.pdf`) instead of silently ignoring it.
-  String? launchPath;
-  var launchDecrypt = false;
-  var afterSeparator = false;
-  for (final a in args) {
-    if (!afterSeparator && a == '--') {
-      afterSeparator = true;
-      continue;
-    }
-    if (!afterSeparator && (a == '--decrypt' || a == '-d')) {
-      launchDecrypt = true;
-      continue;
-    }
-    if (launchPath == null) launchPath = a;
-  }
+  // v3.0.3 (AI-03): keep `--` as the explicit path separator and still skip
+  // unknown `-` options *before* it (e.g. `--unknown /etc/passwd` must not
+  // select /etc/passwd); after `--` everything, including `--decrypt`, is a
+  // path.
+  final launchArgs = parseLaunchArgs(args);
+  final launchPath = launchArgs.path;
+  final launchDecrypt = launchArgs.decrypt;
   if (launchPath != null) {
     setLaunchIntent(launchPath, decrypt: launchDecrypt);
   }
@@ -424,7 +466,7 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
         titleTextStyle: TextStyle(
           fontFamily: 'Noto Sans SC',
           fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w900,
           letterSpacing: -0.2,
           color: scheme.onSurface,
         ),
@@ -568,9 +610,9 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
     return base.copyWith(textTheme: _expressiveText(base.textTheme));
   }
 
-  /// v3.0.2 Expressive typography: strong display/headline hierarchy
-  /// (w800, tighter tracking), w700 titles and medium-weight body copy,
-  /// replacing the old "bump everything by two weights" rule.
+  /// v3.0.2 Expressive typography; v3.0.3 uses the static Medium/Bold/Black
+  /// font instances (500/700/900) so body copy stays Medium (not Thin) and
+  /// headings reach Black for a clear hierarchy.
   TextTheme _expressiveText(TextTheme base) {
     TextStyle? s(
       TextStyle? style,
@@ -586,19 +628,19 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
 
     return base.copyWith(
       displayLarge:
-          s(base.displayLarge, FontWeight.w800, spacing: -0.8, height: 1.12),
+          s(base.displayLarge, FontWeight.w900, spacing: -0.8, height: 1.12),
       displayMedium:
-          s(base.displayMedium, FontWeight.w800, spacing: -0.6, height: 1.14),
+          s(base.displayMedium, FontWeight.w900, spacing: -0.6, height: 1.14),
       displaySmall:
-          s(base.displaySmall, FontWeight.w800, spacing: -0.4, height: 1.16),
+          s(base.displaySmall, FontWeight.w900, spacing: -0.4, height: 1.16),
       headlineLarge:
-          s(base.headlineLarge, FontWeight.w800, spacing: -0.4, height: 1.18),
+          s(base.headlineLarge, FontWeight.w900, spacing: -0.4, height: 1.18),
       headlineMedium:
-          s(base.headlineMedium, FontWeight.w800, spacing: -0.3, height: 1.2),
+          s(base.headlineMedium, FontWeight.w900, spacing: -0.3, height: 1.2),
       headlineSmall:
-          s(base.headlineSmall, FontWeight.w800, spacing: -0.2, height: 1.22),
+          s(base.headlineSmall, FontWeight.w900, spacing: -0.2, height: 1.22),
       titleLarge:
-          s(base.titleLarge, FontWeight.w800, spacing: -0.2, height: 1.25),
+          s(base.titleLarge, FontWeight.w900, spacing: -0.2, height: 1.25),
       titleMedium:
           s(base.titleMedium, FontWeight.w700, spacing: -0.1, height: 1.3),
       titleSmall: s(base.titleSmall, FontWeight.w700, height: 1.3),
@@ -606,8 +648,8 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       bodyMedium: s(base.bodyMedium, FontWeight.w500, height: 1.45),
       bodySmall: s(base.bodySmall, FontWeight.w500, height: 1.4),
       labelLarge: s(base.labelLarge, FontWeight.w700),
-      labelMedium: s(base.labelMedium, FontWeight.w600),
-      labelSmall: s(base.labelSmall, FontWeight.w600),
+      labelMedium: s(base.labelMedium, FontWeight.w700),
+      labelSmall: s(base.labelSmall, FontWeight.w700),
     );
   }
 }

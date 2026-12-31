@@ -104,6 +104,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
         ..._ownedOutputs,
         _outputPath,
         _filePath,
+        _keyPath,
       }) {
         if (path == null) continue;
         try {
@@ -239,6 +240,12 @@ class _DecryptScreenState extends State<DecryptScreen> {
         _showSnackBar(strings.errBadKeyFile, isError: true);
         return;
       }
+      // v3.0.3: drop the previous web key copy before selecting a new one.
+      if (isWebPlatform && _keyPath != null && _keyPath != path) {
+        try {
+          deleteAt(_keyPath!);
+        } catch (_) {}
+      }
       setState(() {
         _keyPath = path;
         _keyIsKeychain = keys.isKeychainKey(bytes);
@@ -251,6 +258,11 @@ class _DecryptScreenState extends State<DecryptScreen> {
   }
 
   void _clearKeyFile() {
+    if (isWebPlatform && _keyPath != null) {
+      try {
+        deleteAt(_keyPath!);
+      } catch (_) {}
+    }
     setState(() {
       _keyPath = null;
       _keyIsKeychain = false;
@@ -274,6 +286,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
       _showSnackBar(strings.errPwShort, isError: true);
       return;
     }
+    // Capture the selected path: auto-lock can clear _filePath while the
+    // decrypt runs, and the post-decrypt advisory must not dereference null.
+    final selectedPath = _filePath!;
 
     _resetResult();
     setState(() {
@@ -326,9 +341,12 @@ class _DecryptScreenState extends State<DecryptScreen> {
         privateKey =
             await keys.VctPrivateKey.parseKeychain(keyBytes, deviceKey);
       } else {
-        if (mounted) await maybeWarnLegacyKeyName(context, strings, keyBytes);
         privateKey = await keys.VctPrivateKey.parseWrapped(
             keyBytes, _keyPwController.text);
+        // v3.0.3 (AI-05): only warn after the container actually parses with
+        // the supplied key password; the fingerprint flag prevents a forged
+        // header from suppressing warnings for genuine old keys.
+        if (mounted) await maybeWarnLegacyKeyName(context, strings, keyBytes);
       }
     } on keys.KeyFileException catch (e) {
       if (!mounted) return;
@@ -351,7 +369,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
     }
 
     final result = await crypto.decryptFileWithKey(
-      _filePath!,
+      selectedPath,
       privateKey,
       (msg) {
         if (mounted)
@@ -382,6 +400,13 @@ class _DecryptScreenState extends State<DecryptScreen> {
       }
       _statusText = _strings.statusReady;
     });
+
+    // v3.0.3 (AI-01): warn once after a successful key-path decrypt if the
+    // container is V5 with recipient slots (old hybrid containers may carry
+    // an unevaluated duress password).
+    if (result.success && mounted) {
+      await maybeWarnDuressKeyPath(context, strings, selectedPath);
+    }
   }
 
   Future<void> _decrypt() async {

@@ -21,7 +21,7 @@ import 'dart:io';
 
 import 'package:vctcrypt/core/vct_core.dart';
 
-const _cliVersion = '3.0.2';
+const _cliVersion = '3.0.3';
 
 void main(List<String> argv) async {
   if (argv.isEmpty || argv.first == '-h' || argv.first == '--help') {
@@ -440,13 +440,20 @@ int _info(List<String> argv) {
     }
     stderr.writeln('Error: IO_ERROR');
     return 1;
-  } catch (e) {
-    final s = e.toString();
-    if (s.contains('RangeError') || s.contains('FormatException')) {
-      stderr.writeln('Error: CORRUPT');
-    } else {
-      stderr.writeln('Error: IO_ERROR');
-    }
+  } on ArgumentError {
+    // v3.0.3 (AI-08): typed catches instead of matching error.toString() -
+    // RangeError is an ArgumentError, and structural parser failures
+    // (FormatException / StateError) are CORRUPT.
+    stderr.writeln('Error: CORRUPT');
+    return 1;
+  } on FormatException {
+    stderr.writeln('Error: CORRUPT');
+    return 1;
+  } on StateError {
+    stderr.writeln('Error: CORRUPT');
+    return 1;
+  } catch (_) {
+    stderr.writeln('Error: IO_ERROR');
     return 1;
   }
 }

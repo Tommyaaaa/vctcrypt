@@ -486,35 +486,35 @@ class HelpScreen extends StatelessWidget {
             'Công cụ dòng lệnh (CLI)'),
         _p(
           lang,
-          'VCTCrypt 3.0.2 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
+          'VCTCrypt 3.0.3 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
               'vctcrypt encrypt <file> [--key pub.vctpub ...] [-o out] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <file.VCT> [-o out]\n'
               'vctcrypt decrypt <file.VCT> --key priv.vctkey [-o out]\n'
               'vctcrypt keygen <name> [-o dir]\n'
               'vctcrypt info <file.VCT>\n\n'
               'Passwords are prompted with echo disabled (or read from piped stdin) by default, keeping them out of shell history and ps. For automation use VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD or VCTCRYPT_DURESS_PASSWORD. Every subcommand accepts --help. --shred overwrites and deletes the input (and the decoy source) after verification - best effort only on SSD/COW/FUSE.',
-          'VCTCrypt 3.0.2 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
+          'VCTCrypt 3.0.3 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
               'vctcrypt encrypt <文件> [--key pub.vctpub ...] [-o 输出] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <文件.VCT> [-o 输出]\n'
               'vctcrypt decrypt <文件.VCT> --key priv.vctkey [-o 输出]\n'
               'vctcrypt keygen <名称> [-o 目录]\n'
               'vctcrypt info <文件.VCT>\n\n'
               '默认以隐藏输入方式提示密码（或读取管道首行），不会进入 shell 历史或 ps。自动化请使用环境变量 VCTCRYPT_PASSWORD、VCTCRYPT_KEY_PASSWORD、VCTCRYPT_DECOY_PASSWORD、VCTCRYPT_DURESS_PASSWORD。每个子命令都支持 --help。--shred 在校验后覆盖并删除输入文件（及伪装源文件）——在 SSD/COW/FUSE 上仅为尽力而为。',
-          'VCTCrypt 3.0.2 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
+          'VCTCrypt 3.0.3 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
               'vctcrypt encrypt <fichier> [--key pub.vctpub ...] [-o sortie] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <fichier.VCT> [-o sortie]\n'
               'vctcrypt decrypt <fichier.VCT> --key priv.vctkey [-o sortie]\n'
               'vctcrypt keygen <nom> [-o dossier]\n'
               'vctcrypt info <fichier.VCT>\n\n'
               'Les mots de passe sont demandés sans écho (ou lus sur l’entrée standard) par défaut, hors historique shell et ps. Pour l’automatisation : VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Chaque sous-commande accepte --help. --shred écrase et supprime l’entrée (et la source leurre) après vérification - au mieux seulement sur SSD/COW/FUSE.',
-          'VCTCrypt 3.0.2 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
+          'VCTCrypt 3.0.3 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
               'vctcrypt encrypt <datei> [--key pub.vctpub ...] [-o ziel] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <datei.VCT> [-o ziel]\n'
               'vctcrypt decrypt <datei.VCT> --key priv.vctkey [-o ziel]\n'
               'vctcrypt keygen <name> [-o ordner]\n'
               'vctcrypt info <datei.VCT>\n\n'
               'Passwörter werden standardmäßig ohne Echo abgefragt (oder aus gepiptem stdin gelesen) und landen nicht in Shell-Historie oder ps. Für Automatisierung: VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Jeder Unterbefehl kennt --help. --shred überschreibt und löscht die Eingabe (und die Täuschungsquelle) nach der Prüfung - auf SSD/COW/FUSE nur nach bestem Bemühen.',
-          'VCTCrypt 3.0.2 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
+          'VCTCrypt 3.0.3 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
               'vctcrypt encrypt <tệp> [--key pub.vctpub ...] [-o đầu-ra] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <tệp.VCT> [-o đầu-ra]\n'
               'vctcrypt decrypt <tệp.VCT> --key priv.vctkey [-o đầu-ra]\n'

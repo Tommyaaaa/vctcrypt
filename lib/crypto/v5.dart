@@ -204,6 +204,19 @@ V5Prefix? parseV5Prefix(Uint8List data) {
   );
 }
 
+/// v3.0.3 (AI-01): true when [path] looks like a V5 container with at least
+/// one ML-KEM recipient slot. Used by the GUI to show the one-time
+/// key-path duress advisory for older hybrid containers.
+bool v5HasRecipientSlots(String path) {
+  try {
+    if (vfs.lengthOf(path) < _prefixLen) return false;
+    final p = parseV5Prefix(vfs.readPrefix(path, _prefixLen));
+    return p != null && p.recipientCount > 0;
+  } catch (_) {
+    return false;
+  }
+}
+
 // ---- Low-level helpers ----
 
 Uint8List _secureBytes(int len) {

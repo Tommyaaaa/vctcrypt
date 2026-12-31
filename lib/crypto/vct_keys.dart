@@ -31,6 +31,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import '../platform/vfs.dart' as vfs;
+import 'vct_names.dart' show truncateUtf8;
 import 'vendor/mlkem/mlkem.dart';
 
 // ---- Constants ----
@@ -181,18 +182,10 @@ String _safeKeyName(String raw) {
   var name = out.toString().trim();
   if (name.isEmpty || name == '.' || name == '..') name = 'key';
   // v2.7.6 (audit Y-07): serialise() limits the name to _maxName UTF-8
-  // BYTES, not UTF-16 code units. Truncating 120 code units let 120 Han
-  // characters (360 bytes) through, so re-exporting threw BAD_KEY_FILE,
-  // and "…emoji" could be cut into a lone high surrogate.
-  final buf = StringBuffer();
-  var used = 0;
-  for (final r in name.runes) {
-    final bytes = utf8.encode(String.fromCharCode(r)).length;
-    if (used + bytes > _maxName) break;
-    buf.writeCharCode(r);
-    used += bytes;
-  }
-  name = buf.toString();
+  // BYTES, not UTF-16 code units. v3.0.3 (AI-07): use the same shared
+  // UTF-8 boundary helper as the file-name sanitiser and V5 payload header
+  // instead of a duplicate rune loop.
+  name = truncateUtf8(name, _maxName);
   if (name.isEmpty) name = 'key';
   // v2.8.0 (self-found): Windows refuses names that end in '.' or ' ', and
   // treats CON / PRN / AUX / NUL / COM1-9 / LPT1-9 (with any extension) as

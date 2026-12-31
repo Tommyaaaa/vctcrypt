@@ -1,7 +1,7 @@
 name: vctcrypt
 description: VCTCrypt - VCT File Encryption Tool with triple AES-256-GCM encryption.
 publish_to: "none"
-version: 3.0.2+35
+version: 3.0.3+36
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -66,6 +66,14 @@ flutter:
   # the Han-Nom locale. Noto Sans SC covers Latin (including Vietnamese
   # diacritics) and common Hanzi, so it is the only bundled font now.
   fonts:
+    # v3.0.3: static weight instances (Medium 500 / Bold 700 / Black 900).
+    # The old variable font defaulted to the wght=100 (Thin) master, which
+    # made every label look thin and washed out on light backgrounds.
     - family: Noto Sans SC
       fonts:
-        - asset: assets/fonts/NotoSansSC.ttf
+        - asset: assets/fonts/NotoSansSC-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansSC-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansSC-Black.ttf
+          weight: 900

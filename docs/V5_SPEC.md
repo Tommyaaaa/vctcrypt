@@ -425,3 +425,9 @@ default.
 * **Duress quick wipe [3.0.2]** — first 4 KiB overwrite + unlink.
 * **KDF ceilings** — 64 MiB / 3 passes (§7).
 * **Recipient scanning** — full scan of both partitions (§6.2).
+* **Legacy hybrid containers [3.0.3]** — v3.0.0/v3.0.1 could create files
+  with recipient slots and a duress tag. New files reject the combination,
+  and the header does not record whether duress was configured; when a V5
+  container with recipient slots is opened with a private key, the GUI shows
+  a one-time advisory that the key path does not evaluate the duress tag
+  (`AI-01`).

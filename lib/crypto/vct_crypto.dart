@@ -2588,9 +2588,11 @@ Future<DecryptResult> decryptFile(
           error: e.code,
           duressTriggered: e.duressTriggered,
         );
-      } on RangeError {
+      } on ArgumentError {
         return DecryptResult(success: false, error: 'CORRUPT');
       } on FormatException {
+        return DecryptResult(success: false, error: 'CORRUPT');
+      } on StateError {
         return DecryptResult(success: false, error: 'CORRUPT');
       } catch (_) {
         return DecryptResult(success: false, error: 'IO_ERROR');
@@ -2655,16 +2657,21 @@ Future<DecryptResult> decryptFile(
 
     // Should be unreachable: every non-None format is handled above.
     return DecryptResult(success: false, error: 'NOT_VCT');
-  } on RangeError {
+  } on ArgumentError {
     // v2.7.10 (audit AD-06): malformed length fields used to surface a raw
     // Dart RangeError (internal type/index details) in the UI. Report the
     // same neutral CORRUPT as every other structural failure.
+    // v3.0.3 (AI-06): classify by exception type - RangeError/ArgumentError,
+    // FormatException and StateError from parsers are structural; only the
+    // remaining environment/I/O failures become IO_ERROR.
+    return DecryptResult(success: false, error: 'CORRUPT');
+  } on FormatException {
+    return DecryptResult(success: false, error: 'CORRUPT');
+  } on StateError {
     return DecryptResult(success: false, error: 'CORRUPT');
   } catch (_) {
     // v2.7.10 (audit AD-06): never echo internal exception text - it can
-    // contain paths or type names. v3.0.2 (AF-01): structural failures are
-    // returned as CORRUPT by the helpers; reaching the catch-all means an
-    // I/O or environment failure, matching the encrypt path.
+    // contain paths or type names.
     return DecryptResult(success: false, error: 'IO_ERROR');
   }
 }

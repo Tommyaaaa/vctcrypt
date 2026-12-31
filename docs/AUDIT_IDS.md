@@ -9,6 +9,21 @@ version.
 Status legend: **fixed** = code + regression test (where testable);
 **documented** = accepted trade-off recorded in docs; **open** = known gap.
 
+## v3.0.3 (AI round on 3.0.2)
+
+| ID | Finding | Status | Evidence |
+|----|---------|--------|----------|
+| AI-01 | Existing v3.0.0/3.0.1 containers with recipients + duress were neither rejected nor warned on the key path | fixed | one-time `keyDuressWarnTitle/Body` dialog after successful key decrypt when `v5HasRecipientSlots(path)` is true (`maybeWarnDuressKeyPath`); header cannot reveal whether duress was set, so the advisory covers any recipient-slot V5 container |
+| AI-02 | Web store cap 256 MB < 160 MB container + 160 MB plaintext, so max-size containers failed with MEMORY_FULL | fixed | `vfs_web.dart` `_maxStoreBytes = 384 MiB`; MEMORY_FULL copy suggests cancelling the selection; README notes the web budget |
+| AI-03 | Launch args treated unknown `-` options as file paths and `-- --decrypt a.vct` misread `--decrypt`; CLI/GUI inconsistent | fixed | `parseLaunchArgs` in `utils/launch_intent.dart`: `--` ends options, unknown `-` options before `--` skipped, after `--` everything is a path; used by `main.dart`; unit tests |
+| AI-04 | Dropped-file read failure in `importDroppedFile` was mislabelled `FILE_TOO_LARGE` | fixed | `vfs_web.dart` sets `DROP_READ_ERROR`; localized `errDropRead` and `errorMessage` mapping |
+| AI-05 | Legacy key warning consumed a global flag before validation; a forged kpar 0x03 header could suppress future genuine warnings | fixed | flag keyed by SHA-256 of the key container (`legacyKeyWarned.<fingerprint>`); decrypt warns only after `parseWrapped` succeeds |
+| AI-06 | `decryptFile` catch-all mapped structural `StateError` to `IO_ERROR` | fixed | typed catches: `ArgumentError` (incl. `RangeError`), `FormatException`, `StateError` → `CORRUPT`; remaining failures → `IO_ERROR`; same for V5/key paths |
+| AI-07 | `_safeKeyName` duplicate rune loop claimed to share UTF-8 truncation | fixed | now calls `truncateUtf8` from `vct_names.dart` |
+| AI-08 | CLI `_info` matched `e.toString()` for RangeError/FormatException, missing typed `StateError` | fixed | typed `on ArgumentError` / `on FormatException` / `on StateError` → `CORRUPT`; `FileSystemException` / `V5Exception` / generic → stable codes |
+| AI-09 | Duress quick-wipe / KDF-rewrite limits only in Help, not beside the duress fields | fixed | `duressLimitsNote` shown inside the Encrypt duress section (5 languages) |
+| proactive | Web key-path copies could outlive key clear/dispose; advisory path read nullable `_filePath` after await | fixed | `_keyPath` wiped on new pick, clear, auto-lock and dispose; `selectedPath` captured before async decrypt |
+
 ## v3.0.2 (AH / 补充 round on 3.0.1 + earlier AF/AG debt)
 
 | ID | Finding | Status | Evidence |

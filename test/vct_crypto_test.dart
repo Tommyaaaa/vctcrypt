@@ -27,6 +27,7 @@ import 'package:vctcrypt/crypto/vct_crypto.dart' as crypto;
 import 'package:vctcrypt/crypto/vct_keys.dart' as keys;
 import 'package:vctcrypt/crypto/vct_names.dart' as names;
 import 'package:vctcrypt/i18n/strings.dart';
+import 'package:vctcrypt/utils/launch_intent.dart' as launch;
 import 'package:vctcrypt/widgets/password_strength.dart';
 
 const _katAsset = 'test/mlkem768_kat.json';
@@ -1148,6 +1149,41 @@ void main() {
       expect(keys.isLegacyKeyNameUnauthenticated(legacy), isTrue);
       expect(keys.isLegacyKeyNameUnauthenticated(authed), isFalse);
       expect(keys.isLegacyKeyNameUnauthenticated(pub), isFalse);
+    });
+  });
+
+  // ============================================================
+  // 14. v3.0.3 regressions (AI-03 launch args)
+  // ============================================================
+  group('v3.0.3 launch argument parsing (AI-03)', () {
+    test('separator allows dash-prefixed paths and literal options', () {
+      final a = launch.parseLaunchArgs(['--', '-invoice.pdf']);
+      expect(a.path, '-invoice.pdf');
+      expect(a.decrypt, isFalse);
+
+      final b = launch.parseLaunchArgs(['--decrypt', '--', '-x.vct']);
+      expect(b.path, '-x.vct');
+      expect(b.decrypt, isTrue);
+
+      final c = launch.parseLaunchArgs(['--', '--decrypt', 'extra.vct']);
+      expect(c.path, '--decrypt');
+      expect(c.decrypt, isFalse);
+    });
+
+    test('unknown options before -- are skipped, not treated as paths', () {
+      final a = launch.parseLaunchArgs(['--help']);
+      expect(a.path, isNull);
+      expect(a.decrypt, isFalse);
+
+      final b = launch.parseLaunchArgs(['--version', '--dart-define=X']);
+      expect(b.path, isNull);
+
+      final c = launch.parseLaunchArgs(['--unknown', 'report.vct']);
+      expect(c.path, 'report.vct');
+
+      final d = launch.parseLaunchArgs(['-d', 'report.vct']);
+      expect(d.path, 'report.vct');
+      expect(d.decrypt, isTrue);
     });
   });
 }

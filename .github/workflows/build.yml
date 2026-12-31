@@ -638,6 +638,13 @@ jobs:
             | CLI (macOS) | VCTCrypt-CLI-macOS.zip |
             | CLI (Linux) | VCTCrypt-CLI-Linux-x64.tar.gz |
 
+            ### What's New in v3.0.3
+            - 🧭 **M3 Expressive floating bottom bar**: an elevated pill navigation bar with animated active indicator on phones, tablets and typical desktop/web windows; ultra-wide windows keep a floating rounded rail
+            - 🎛️ **Expressive selectors in Settings**: language select field with a tonal bottom-sheet option list, connected button group for theme mode (2dp gaps + shape-morphing selection), shape-morphing choice pills for auto-lock / start page / clipboard, animated accent swatches, and tonal section headers
+            - 🔤 **Readable fonts fixed**: static Noto Sans SC Medium / Bold / Black instances (500/700/900) replace the variable font whose default wght=100 (Thin) master made text faint and washed out on white backgrounds
+            - 🛡️ **Audit fixes (AI-01..09)**: one-time key-path duress advisory on V5 recipient containers; web store cap raised to 384 MB so 160 MB containers decrypt; `--` launch args and unknown `-` options handled correctly; dropped-file read errors reported; legacy key warning keyed per container fingerprint after successful parse; typed decrypt error classification (`CORRUPT` vs `IO_ERROR`); shared UTF-8 truncation; typed CLI `info` error mapping; duress quick-wipe / KDF limits shown inline in the Encrypt screen
+            - 🧽 **Proactive fixes**: web key copies wiped on new pick/clear/auto-lock/dispose; post-decrypt advisory uses a captured path instead of a nullable field
+
             ### What's New in v3.0.2
             - 🎨 **Material 3 Expressive-style refresh**: emphasised motion curves, fade-through page transitions, pill buttons, 28dp cards, stronger display/headline hierarchy and new expressive list items. (This is a Flutter app, so the Android Compose Material 3 alpha dependency does not apply; the expressive layer is implemented on Flutter 3.24 Material 3)
             - 🧹 **Calmer Encrypt screen**: the large VCTCrypt gradient card looked out of place on a working form - it is replaced by a compact intro row

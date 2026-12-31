@@ -122,6 +122,9 @@ class AppStrings {
     'Clear stored keys': 'Xóa khóa đã lưu',
     'Keys stored in this browser were cleared.':
         'Đã xóa các khóa được lưu trong trình duyệt này.',
+    'What\'s new in v3.0.3': 'Có gì mới trong v3.0.3',
+    '• M3 Expressive floating pill bottom bar with animated active indicator (phone, tablet and typical desktop/web windows); ultra-wide windows keep the floating rail\n• New expressive selectors in Settings: language select field + bottom sheet, connected button group for theme mode, shape-morphing choice pills for auto-lock/start page/clipboard, animated accent swatches\n• Static Medium/Bold/Black Noto Sans SC fonts replace the variable font whose default Thin master made text look washed out on white\n• Audit fixes: key-path duress advisory, 384 MB web store cap (160 MB containers now decrypt), safer launch args, drop-read error, per-key legacy warning, typed error mapping, inline duress limits\n• Proactive: web key copies wiped on clear/dispose, safer async warning path, stronger section hierarchy':
+        '• Thanh điều hướng nổi dạng viên thuốc theo M3 Expressive với chỉ báo động (điện thoại, máy tính bảng và cửa sổ web/desktop thông thường); màn hình siêu rộng dùng thanh bên nổi\n• Bộ chọn Expressive mới trong Cài đặt: trường chọn ngôn ngữ + bảng dưới, nhóm nút liên kết cho chế độ giao diện, nút thẻ biến hình cho tự khóa/trang mở đầu/bộ nhớ tạm, ô màu nhấn động\n• Phông Noto Sans SC tĩnh Medium/Bold/Black thay cho phông biến thiên có mặc định Thin làm chữ mờ trên nền trắng\n• Sửa theo kiểm toán: cảnh báo cưỡng bức trên nhánh khóa, hạn mức lưu web 384 MB (mở được tệp 160 MB), tham số khởi chạy an toàn hơn, lỗi đọc tệp kéo thả, cảnh báo khóa cũ theo dấu vân tay, ánh xạ lỗi theo kiểu, ghi chú giới hạn cưỡng bức ngay trong mục\n• Chủ động: xóa bản sao khóa web khi bỏ chọn/đóng, đường cảnh báo bất đồng bộ an toàn hơn, phân cấp tiêu đề rõ hơn',
     'What\'s new in v3.0.2': 'Có gì mới trong v3.0.2',
     '• Material 3 Expressive-style refresh: emphasised motion, pill buttons, 28dp cards, stronger type hierarchy and new expressive list items\n• Calmer Encrypt screen: the large VCTCrypt gradient card is replaced by a compact intro row\n• Security fixes: clearing stored web keys now turns the remember switch off; duress + recipient keys are rejected\n• Honest notes: duress is a quick 4 KB wipe and rewritten KDF parameters can disable the trap\n• Old V1-V4 write errors report IO_ERROR; multi-select/drop rejections are shown; Argon2id pinned to RFC 9106 test vector':
         '• Giao diện theo Material 3 Expressive: chuyển động nhấn mạnh, nút dạng viên thuốc, thẻ 28dp, phân cấp chữ rõ hơn và mục danh sách mới\n• Màn hình Mã hóa gọn hơn: bỏ thẻ chuyển sắc VCTCrypt lớn, thay bằng dòng giới thiệu ngắn\n• Sửa bảo mật: xóa khóa web đã lưu cũng tắt công tắc ghi nhớ; từ chối kết hợp cưỡng bức + khóa người nhận\n• Ghi chú trung thực: xóa cưỡng bức là xóa nhanh 4 KB và sửa tham số KDF có thể vô hiệu bẫy\n• Lỗi ghi V1-V4 cũ báo IO_ERROR; hiện cảnh báo khi chọn/kéo thả bị từ chối; Argon2id ghim vector RFC 9106',
@@ -467,13 +470,21 @@ class AppStrings {
     'yes': 'có',
     'OK': 'OK',
     'no': 'không',
-    'Browser memory is full. Download or clear some files, then try again.':
-        'Bộ nhớ trình duyệt đã đầy. Hãy tải xuống hoặc xóa bớt tệp rồi thử lại.',
+    'Browser memory is full. Download or clear some files, cancel the current selection and try again.':
+        'Bộ nhớ trình duyệt đã đầy. Hãy tải xuống hoặc xóa bớt tệp, bỏ chọn tệp hiện tại rồi thử lại.',
     '\$n file(s) were skipped because they are too large or browser memory is full.':
         'Đã bỏ qua \$n tệp vì quá lớn hoặc bộ nhớ trình duyệt đầy.',
     'Legacy key file warning': 'Cảnh báo khóa cũ',
     'This key file uses the old container layout (kpar 0x03), where the embedded display name is not authenticated. The key material is intact, but the name could have been altered. Generate a new key pair if the name matters.':
         'Tệp khóa này dùng bố cục cũ (kpar 0x03), tên hiển thị bên trong không được xác thực. Khóa vẫn nguyên vẹn nhưng tên có thể đã bị sửa. Hãy tạo cặp khóa mới nếu tên quan trọng.',
+    'Could not read the dropped file. Try picking it again.':
+        'Không thể đọc tệp được kéo thả. Hãy chọn lại tệp.',
+    'Quick wipe: overwrites only the first 4 KB, then deletes the file. If the Argon2id parameters in the header are rewritten within the accepted range (8-64 MiB, 1-3 passes), the duress trap will not fire and the file becomes unreadable. Appending/truncating bytes or changing flags/version still destroys it.':
+        'Xóa nhanh: chỉ ghi đè 4 KB đầu rồi xóa tệp. Nếu tham số Argon2id trong header bị sửa trong phạm vi hợp lệ (8-64 MiB, 1-3 vòng), bẫy cưỡng bức sẽ không kích hoạt và tệp không mở được. Thêm/cắt byte hoặc đổi cờ/phiên bản vẫn kích hoạt hủy.',
+    'Duress password is not checked with recipient keys':
+        'Mật khẩu cưỡng bức không được kiểm tra với khóa người nhận',
+    'This file was encrypted to recipient keys, so the key path does not evaluate the duress password. New files cannot combine recipient keys with duress, but an older container created with both may still open with a key without being destroyed. If you need duress protection, re-encrypt the file with a password only.':
+        'Tệp này được mã hóa cho khóa người nhận, nên nhánh mở bằng khóa không kiểm tra mật khẩu cưỡng bức. Tệp mới không thể kết hợp khóa người nhận với cưỡng bức, nhưng tệp cũ tạo với cả hai vẫn có thể mở bằng khóa mà không bị hủy. Nếu cần bảo vệ cưỡng bức, hãy mã hóa lại chỉ bằng mật khẩu.',
   };
 
   static final List<(RegExp, List<String>, String)> _viTemplates =
@@ -563,7 +574,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v3.0.2';
+  String get appVersion => 'v3.0.3';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -1220,12 +1231,39 @@ class AppStrings {
       "Fichier trop volumineux pour le navigateur (64 Mo pour un fichier à chiffrer, 160 Mo pour un conteneur .VCT).",
       'Datei zu groß für den Browser (64 MB für zu verschlüsselnde Dateien, 160 MB für .VCT-Container).',
       '');
-  // v3.0.2 (AF-02/AF-04): the in-memory store itself hit its 256 MB cap.
+  // v3.0.2 (AF-02/AF-04) / v3.0.3 (AI-02): the in-memory store hit its cap.
   String get errMemoryFull => tr(
-      'Browser memory is full. Download or clear some files, then try again.',
-      '浏览器内存已满，请先下载或清除部分文件后再试。',
-      'La mémoire du navigateur est pleine. Téléchargez ou effacez des fichiers, puis réessayez.',
-      'Der Browserspeicher ist voll. Laden Sie Dateien herunter oder entfernen Sie einige und versuchen Sie es erneut.',
+      'Browser memory is full. Download or clear some files, cancel the current selection and try again.',
+      '浏览器内存已满，请先下载或清除部分文件，取消当前选择后再试。',
+      'La mémoire du navigateur est pleine. Téléchargez ou effacez des fichiers, annulez la sélection actuelle puis réessayez.',
+      'Der Browserspeicher ist voll. Laden Sie Dateien herunter oder entfernen Sie einige, heben Sie die aktuelle Auswahl auf und versuchen Sie es erneut.',
+      '');
+  // v3.0.3 (AI-04): a dropped file could not be read from the browser.
+  String get errDropRead => tr(
+      'Could not read the dropped file. Try picking it again.',
+      '无法读取拖入的文件，请重新选择。',
+      'Impossible de lire le fichier déposé. Essayez de le sélectionner à nouveau.',
+      'Die abgelegte Datei konnte nicht gelesen werden. Bitte erneut auswählen.',
+      '');
+  // v3.0.3 (AI-09): honest limits shown right inside the duress section.
+  String get duressLimitsNote => tr(
+      'Quick wipe: overwrites only the first 4 KB, then deletes the file. If the Argon2id parameters in the header are rewritten within the accepted range (8-64 MiB, 1-3 passes), the duress trap will not fire and the file becomes unreadable. Appending/truncating bytes or changing flags/version still destroys it.',
+      '快速擦除：只覆写前 4 KB 再删除文件。若文件头中的 Argon2id 参数在允许范围内（8–64 MiB、1–3 轮）被改写，胁迫陷阱不会触发且文件无法打开；追加/截断字节或修改 flags/版本仍会触发销毁。',
+      'Effacement rapide : seuls les 4 premiers Ko sont écrasés, puis le fichier est supprimé. Si les paramètres Argon2id de l\'en-tête sont réécrits dans la plage acceptée (8-64 Mio, 1-3 passes), le piège ne se déclenche pas et le fichier devient illisible. Ajouter/tronquer des octets ou modifier les drapeaux/la version détruit toujours le fichier.',
+      'Schnelles Löschen: Nur die ersten 4 KB werden überschrieben, dann wird die Datei gelöscht. Werden die Argon2id-Parameter im Header innerhalb des zulässigen Bereichs (8-64 MiB, 1-3 Durchläufe) umgeschrieben, löst die Falle nicht aus und die Datei ist nicht mehr lesbar. Anhängen/Kürzen von Bytes oder Ändern von Flags/Version zerstört sie weiterhin.',
+      '');
+  // v3.0.3 (AI-01): one-time advisory on the recipient-key decrypt path.
+  String get keyDuressWarnTitle => tr(
+      'Duress password is not checked with recipient keys',
+      '收件人公钥不检查胁迫密码',
+      'Le mot de passe de contrainte n\'est pas vérifié avec les clés de destinataire',
+      'Zwangs-Passwort wird bei Empfängerschlüsseln nicht geprüft',
+      '');
+  String get keyDuressWarnBody => tr(
+      'This file was encrypted to recipient keys, so the key path does not evaluate the duress password. New files cannot combine recipient keys with duress, but an older container created with both may still open with a key without being destroyed. If you need duress protection, re-encrypt the file with a password only.',
+      '该文件使用了收件人公钥，因此用私钥解密时不会检查胁迫密码。新文件已禁止“收件人公钥 + 胁迫密码”组合，但旧版本用两者同时创建的文件仍可能被私钥直接打开而不会销毁。若需要胁迫保护，请只用密码重新加密。',
+      'Ce fichier a été chiffré avec des clés de destinataire ; le chemin par clé n\'évalue donc pas le mot de passe de contrainte. Les nouveaux fichiers interdisent cette combinaison, mais un ancien conteneur créé avec les deux peut encore s\'ouvrir avec une clé sans être détruit. Si vous avez besoin de la contrainte, rechiffrez le fichier avec un mot de passe uniquement.',
+      'Diese Datei wurde mit Empfängerschlüsseln verschlüsselt; der Schlüsselpfad prüft daher kein Zwangs-Passwort. Neue Dateien können beides nicht kombinieren, ein älterer Container mit beidem lässt sich jedoch weiterhin mit einem Schlüssel öffnen, ohne zerstört zu werden. Wenn Sie Zwangsschutz benötigen, verschlüsseln Sie die Datei nur mit einem Passwort.',
       '');
   // v3.0.2 (AF-03): some files from a multi-select pick were refused.
   String errPickSomeSkipped(int n) => tr(
@@ -1562,14 +1600,14 @@ class AppStrings {
       'Les clés stockées dans ce navigateur ont été effacées.',
       'Die in diesem Browser gespeicherten Schlüssel wurden gelöscht.',
       'Đã xóa các khóa được lưu trong trình duyệt này.');
-  String get whatsNewTitle => tr('What\'s new in v3.0.2', 'v3.0.2 新功能',
-      'Nouveautés de la v3.0.2', 'Neu in v3.0.2', 'Có gì mới trong v3.0.2');
+  String get whatsNewTitle => tr('What\'s new in v3.0.3', 'v3.0.3 新功能',
+      'Nouveautés de la v3.0.3', 'Neu in v3.0.3', 'Có gì mới trong v3.0.3');
   String get whatsNewBody => tr(
-      '• Material 3 Expressive-style refresh: emphasised motion, pill buttons, 28dp cards, stronger type hierarchy and new expressive list items\n• Calmer Encrypt screen: the large VCTCrypt gradient card is replaced by a compact intro row\n• Security fixes: clearing stored web keys now turns the remember switch off; duress + recipient keys are rejected\n• Honest notes: duress is a quick 4 KB wipe and rewritten KDF parameters can disable the trap\n• Old V1-V4 write errors report IO_ERROR; multi-select/drop rejections are shown; Argon2id pinned to RFC 9106 test vector',
-      '• Material 3 Expressive 风格改版：强调动效、胶囊按钮、28dp 圆角卡片、更清晰的字重层级与新版列表项\n• 加密页更清爽：移除大号 VCTCrypt 渐变卡片，改为紧凑说明行\n• 安全修复：清除已存网页密钥会同时关闭“记住密钥”开关；拒绝胁迫密码与收件人公钥组合\n• 如实说明：胁迫销毁为前 4 KB 快速覆写；改写 KDF 参数可能使陷阱失效\n• 旧 V1–V4 写盘失败改报 IO_ERROR；多选/拖放被拒会有提示；Argon2id 钉住 RFC 9106 官方向量',
-      '• Refonte style Material 3 Expressive : mouvements accentués, boutons pilule, cartes 28 dp, hiérarchie typographique renforcée et nouvelles listes\n• Écran Chiffrer plus calme : la grande carte dégradée VCTCrypt laisse place à une ligne d\'introduction compacte\n• Correctifs : effacer les clés web éteint aussi le commutateur de mémorisation ; contrainte + clés destinataires refusées\n• Notes honnêtes : la contrainte est un effacement rapide de 4 Ko et des paramètres KDF réécrits peuvent désarmer le piège\n• Erreurs d\'écriture V1-V4 en IO_ERROR ; rejets multi-sélection/glisser-déposer signalés ; Argon2id épinglé au vecteur RFC 9106',
-      '• Material-3-Expressive-Update: betonte Bewegung, Pill-Buttons, 28-dp-Karten, klarere Typografie und neue ausdrucksstarke Listen\n• Ruhigerer Verschlüsseln-Bildschirm: große VCTCrypt-Verlaufskarte durch kompakte Intro-Zeile ersetzt\n• Sicherheitsfixes: Web-Schlüssel löschen schaltet „Schlüssel merken“ mit ab; Zwang + Empfängerschlüssel werden abgelehnt\n• Ehrliche Hinweise: Zwang ist ein schnelles 4-KB-Löschen, geänderte KDF-Parameter können die Falle deaktivieren\n• Alte V1-V4-Schreibfehler melden IO_ERROR; Ablehnungen bei Mehrfachauswahl/Drop werden angezeigt; Argon2id an RFC-9106-Vektor gebunden',
-      '• Giao diện theo Material 3 Expressive: chuyển động nhấn mạnh, nút dạng viên thuốc, thẻ 28dp, phân cấp chữ rõ hơn và mục danh sách mới\n• Màn hình Mã hóa gọn hơn: bỏ thẻ chuyển sắc VCTCrypt lớn, thay bằng dòng giới thiệu ngắn\n• Sửa bảo mật: xóa khóa web đã lưu cũng tắt công tắc ghi nhớ; từ chối kết hợp cưỡng bức + khóa người nhận\n• Ghi chú trung thực: xóa cưỡng bức là xóa nhanh 4 KB và sửa tham số KDF có thể vô hiệu bẫy\n• Lỗi ghi V1-V4 cũ báo IO_ERROR; hiện cảnh báo khi chọn/kéo thả bị từ chối; Argon2id ghim vector RFC 9106');
+      '• M3 Expressive floating pill bottom bar with animated active indicator (phone, tablet and typical desktop/web windows); ultra-wide windows keep the floating rail\n• New expressive selectors in Settings: language select field + bottom sheet, connected button group for theme mode, shape-morphing choice pills for auto-lock/start page/clipboard, animated accent swatches\n• Static Medium/Bold/Black Noto Sans SC fonts replace the variable font whose default Thin master made text look washed out on white\n• Audit fixes: key-path duress advisory, 384 MB web store cap (160 MB containers now decrypt), safer launch args, drop-read error, per-key legacy warning, typed error mapping, inline duress limits\n• Proactive: web key copies wiped on clear/dispose, safer async warning path, stronger section hierarchy',
+      '• M3 Expressive 悬浮胶囊底栏与动态选中指示（手机、平板及常见桌面/网页窗口）；超宽屏保留悬浮侧栏\n• 设置页新选择器：语言选择字段 + 底部弹层、主题模式连接按钮组、自动锁定/启动页/剪贴板形变选择胶囊、动态强调色色板\n• 使用静态 Medium/Bold/Black 思源黑体，替换默认落在 Thin 字重的可变字体，修复白底字体过细看不清\n• 审计修复：私钥路径胁迫提示、网页存储上限 384 MB（可解密 160 MB 容器）、更安全的启动参数、拖入读取失败提示、旧密钥按容器指纹提示、类型化错误映射、胁迫限制就地说明\n• 主动优化：清除/释放时擦除网页密钥副本、异步提示路径更安全、强化分区标题层级',
+      '• Barre de navigation flottante en pilule M3 Expressive avec indicateur animé (téléphone, tablette et fenêtres web/bureau courantes) ; les écrans ultra-larges gardent le rail flottant\n• Nouveaux sélecteurs expressifs dans Réglages : champ de langue + panneau inférieur, groupe de boutons connectés pour le thème, pastilles morphing pour verrouillage/écran d\'accueil/presse-papiers, nuancier animé\n• Polices statiques Noto Sans SC Medium/Bold/Black à la place de la police variable dont le maître Thin rendait le texte pâle sur fond blanc\n• Correctifs : avis de contrainte sur le chemin clé, plafond web 384 Mo (conteneurs de 160 Mo déchiffrables), arguments de lancement plus sûrs, erreur de lecture du dépôt, alerte clé ancienne par empreinte, erreurs typées, limites de contrainte affichées sur place\n• Proactif : copies de clés web effacées à la désélection/fermeture, chemin d\'alerte asynchrone plus sûr, hiérarchie des titres renforcée',
+      '• M3-Expressive schwebende Pill-Navigationsleiste mit animiertem Aktiv-Indikator (Handy, Tablet und übliche Desktop-/Web-Fenster); sehr breite Fenster behalten die schwebende Leiste\n• Neue expressive Auswahlfelder in Einstellungen: Sprach-Auswahlfeld + Bottom-Sheet, verbundene Buttongruppe für den Theme-Modus, formmorphende Auswahl-Pills für Auto-Sperre/Startseite/Zwischenablage, animierte Akzentfarben\n• Statische Noto-Sans-SC-Schriften Medium/Bold/Black ersetzen die Variable Font mit Thin-Standard, die Text auf Weiß blass wirken ließ\n• Audit-Fixes: Zwangshinweis auf dem Schlüsselpfad, 384-MB-Webspeicher (160-MB-Container entschlüsselbar), sicherere Startargumente, Drop-Lesefehler, Alt-Schlüsselwarnung pro Fingerabdruck, typisierte Fehlerabbildung, Zwangsgrenzen direkt im Abschnitt\n• Proaktiv: Web-Schlüsselkopien beim Abwählen/Schließen gelöscht, sichererer asynchroner Hinweispfad, stärkere Abschnittshierarchie',
+      '• Thanh điều hướng nổi dạng viên thuốc theo M3 Expressive với chỉ báo động (điện thoại, máy tính bảng và cửa sổ web/desktop thông thường); màn hình siêu rộng dùng thanh bên nổi\n• Bộ chọn Expressive mới trong Cài đặt: trường chọn ngôn ngữ + bảng dưới, nhóm nút liên kết cho chế độ giao diện, nút thẻ biến hình cho tự khóa/trang mở đầu/bộ nhớ tạm, ô màu nhấn động\n• Phông Noto Sans SC tĩnh Medium/Bold/Black thay cho phông biến thiên có mặc định Thin làm chữ mờ trên nền trắng\n• Sửa theo kiểm toán: cảnh báo cưỡng bức trên nhánh khóa, hạn mức lưu web 384 MB (mở được tệp 160 MB), tham số khởi chạy an toàn hơn, lỗi đọc tệp kéo thả, cảnh báo khóa cũ theo dấu vân tay, ánh xạ lỗi theo kiểu, ghi chú giới hạn cưỡng bức ngay trong mục\n• Chủ động: xóa bản sao khóa web khi bỏ chọn/đóng, đường cảnh báo bất đồng bộ an toàn hơn, phân cấp tiêu đề rõ hơn');
   String get aboutAlgoValue => tr(
       'VCT-Crypt v5\nChunked AES-256-GCM + Argon2id\nML-KEM-768 (FIPS 203)\n+ Streaming, multi-gigabyte files\n+ Multi-recipient & CLI',
       'VCT-Crypt v5\n分块 AES-256-GCM + Argon2id\nML-KEM-768（FIPS 203）\n+ 流式处理，支持超大文件\n+ 多收件人 & 命令行工具',
@@ -1926,6 +1964,8 @@ class AppStrings {
         return errHybridAdvanced;
       case 'MEMORY_FULL':
         return errMemoryFull;
+      case 'DROP_READ_ERROR':
+        return errDropRead;
       default:
         return code;
     }

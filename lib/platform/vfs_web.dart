@@ -28,7 +28,11 @@ const String _lsPersistFlag = 'vctcrypt.keysPersist';
 /// silently, so an over-budget pick is now refused with a visible message.
 const int _maxPickedBytes = 64 * 1024 * 1024;
 const int _maxPickedVctBytes = 160 * 1024 * 1024;
-const int _maxStoreBytes = 256 * 1024 * 1024;
+// v3.0.3 (AI-02): a maximum-size VCT container (160 MiB) plus its decrypted
+// plaintext (up to 160 MiB) must both fit while decrypting, so the previous
+// 256 MiB total cap made real 160 MiB containers impossible to open. 384 MiB
+// leaves headroom for keys and the writer copy while still bounding the store.
+const int _maxStoreBytes = 384 * 1024 * 1024;
 
 final Map<String, Uint8List> _store = _hydrateKeys();
 final Random _rng = Random.secure();
@@ -352,7 +356,8 @@ String? storePickedFileBytes(String name, Uint8List bytes) {
 String? _lastStoreRejectCode;
 
 /// Why the last `storePickedFileBytes` / `importDroppedFile` call refused a
-/// file (`FILE_TOO_LARGE` or `MEMORY_FULL`), or null on success.
+/// file (`FILE_TOO_LARGE`, `MEMORY_FULL` or `DROP_READ_ERROR`), or null on
+/// success.
 String? takeStoreRejectCode() {
   final c = _lastStoreRejectCode;
   _lastStoreRejectCode = null;
@@ -376,6 +381,9 @@ Future<String?> importDroppedFile(String path, String name) async {
     final buffer = loaded.response as ByteBuffer;
     return storePickedFileBytes(name, Uint8List.view(buffer));
   } catch (_) {
+    // v3.0.3 (AI-04): tell the user a dropped file could not be read instead
+    // of mislabelling every import failure as FILE_TOO_LARGE.
+    _lastStoreRejectCode = 'DROP_READ_ERROR';
     return null;
   }
 }

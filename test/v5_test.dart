@@ -587,6 +587,25 @@ void main() {
     }
   });
 
+  // v3.0.3 (AI-01): helper used by the GUI advisory on the key path.
+  test('v5HasRecipientSlots detects recipient-slot containers', () async {
+    final d = _tmp();
+    try {
+      final input = _write(d, 'slot.bin', _bytes(4000, 21));
+      final (pub, _) = generateKeyPair('Alice');
+      final withKey = '${d.path}/withkey.vct';
+      await _enc(input, withKey, password: '', recipients: [pub]);
+      expect(v5HasRecipientSlots(withKey), isTrue);
+
+      final pwOnly = '${d.path}/pwonly.vct';
+      await _enc(input, pwOnly);
+      expect(v5HasRecipientSlots(pwOnly), isFalse);
+      expect(v5HasRecipientSlots('${d.path}/missing.vct'), isFalse);
+    } finally {
+      _rm(d);
+    }
+  });
+
   test('V5 shredOriginal also shreds the decoy source (AF-15)', () async {
     final d = _tmp();
     try {

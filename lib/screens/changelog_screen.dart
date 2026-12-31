@@ -107,6 +107,17 @@ List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
       const _Entry(
+          '3.0.3',
+          [
+            'Thanh điều hướng dưới nổi dạng viên thuốc kèm chỉ báo động (điện thoại/máy tính bảng/cửa sổ web thông thường); màn hình siêu rộng dùng thanh bên nổi bo tròn',
+            'Bộ chọn Expressive mới trong Cài đặt: trường chọn ngôn ngữ + bảng dưới, nhóm nút liên kết cho chế độ giao diện, nút thẻ biến hình cho tự khóa/trang mở đầu/bộ nhớ tạm, ô màu nhấn động, tiêu đề mục có nền biểu tượng',
+            'Phông Noto Sans SC tĩnh Medium/Bold/Black thay cho phông biến thiên mặc định Thin — chữ trên nền trắng đậm và rõ hơn',
+            'AI-01/02: cảnh báo một lần cho tệp V5 mở bằng khóa người nhận (nhánh khóa không kiểm tra cưỡng bức); hạn mức lưu web lên 384 MB để mở được container 160 MB',
+            'AI-03..09: tham số khởi chạy `--`/bỏ qua option lạ, lỗi đọc tệp kéo thả, cảnh báo khóa cũ theo dấu vân tay sau khi phân tích thành công, phân loại lỗi giải mã theo kiểu, cắt UTF-8 dùng chung, CLI info bắt lỗi theo kiểu, ghi chú giới hạn cưỡng bức ngay trong mục',
+            'Chủ động: xóa bản sao khóa web khi chọn khóa mới/bỏ chọn/đóng, giữ đường dẫn an toàn cho cảnh báo sau giải mã',
+          ],
+          major: true),
+      const _Entry(
           '3.0.2',
           [
             'Giao diện theo Material 3 Expressive: đường cong chuyển động nhấn mạnh, chuyển trang mờ dần, nút dạng viên thuốc, thẻ bo 28dp, phân cấp chữ rõ hơn và mục danh sách kiểu mới',
@@ -227,6 +238,17 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '3.0.3',
+          [
+            'M3 Expressive 悬浮胶囊底栏 + 动态选中指示（手机/平板/常见网页桌面窗口）；超宽屏为悬浮圆角侧栏',
+            '设置页新选择器：语言选择字段 + 底部弹层、主题模式连接按钮组、自动锁定/启动页/剪贴板形变选择胶囊、动态强调色色板、带底色图标的分区标题',
+            '使用静态 Medium/Bold/Black 思源黑体，替换默认落入 Thin 字重的可变字体，白底文字不再过细发虚',
+            'AI-01/02：用收件人私钥打开 V5 时一次性提示“私钥路径不检查胁迫密码”；网页存储上限提至 384 MB，160 MB 容器可正常解密',
+            'AI-03..09：启动参数支持 `--` 并跳过未知 - 选项、拖入读取失败提示、旧密钥按容器指纹在解析成功后提示、解密异常按类型区分 CORRUPT/IO_ERROR、UTF-8 截断统一、CLI info 类型化错误映射、胁迫限制就地显示',
+            '主动优化：切换/清除/释放时删除网页密钥副本，异步警告使用固定路径避免空指针',
+          ],
+          major: true),
       const _Entry(
           '3.0.2',
           [
@@ -460,6 +482,17 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '3.0.3',
+        [
+          'M3 Expressive floating pill bottom bar with animated active indicator (phone, tablet and typical desktop/web windows); ultra-wide windows keep a floating rounded rail',
+          'New expressive selectors in Settings: language select field + bottom sheet, connected button group for theme mode, shape-morphing choice pills for auto-lock/start page/clipboard, animated accent swatches, tonal section headers',
+          'Static Noto Sans SC Medium/Bold/Black fonts replace the variable font whose default Thin master made text look thin and washed out on white backgrounds',
+          'AI-01/02: one-time advisory when opening a V5 recipient-key container (the key path does not check duress); web store cap raised to 384 MB so 160 MB containers decrypt',
+          'AI-03..09: launch args support `--` and skip unknown `-` options, dropped-file read errors are shown, legacy key warnings are keyed per container after parsing, decrypt errors are classified by type, shared UTF-8 truncation, typed CLI `info` errors, inline duress limits in the Encrypt screen',
+          'Proactive: web key copies are wiped on clear/dispose/auto-lock, and the post-decrypt advisory uses a captured path instead of a nullable field',
+        ],
+        major: true),
     const _Entry(
         '3.0.2',
         [

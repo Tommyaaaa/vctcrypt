@@ -142,117 +142,124 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
+    final navDestinations = [
+      ExpressiveNavDestination(
+        icon: Icons.lock_outline,
+        selectedIcon: Icons.lock,
+        label: strings.navEncrypt,
+      ),
+      ExpressiveNavDestination(
+        icon: Icons.lock_open_outlined,
+        selectedIcon: Icons.lock_open,
+        label: strings.navDecrypt,
+      ),
+      ExpressiveNavDestination(
+        icon: Icons.vpn_key_outlined,
+        selectedIcon: Icons.key,
+        label: strings.navKeys,
+      ),
+      ExpressiveNavDestination(
+        icon: Icons.sticky_note_2_outlined,
+        selectedIcon: Icons.sticky_note_2,
+        label: strings.navNotes,
+      ),
+      ExpressiveNavDestination(
+        icon: Icons.settings_outlined,
+        selectedIcon: Icons.settings,
+        label: strings.navSettings,
+      ),
+    ];
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDesktop = constraints.maxWidth >= 720;
+        // v3.0.3: the M3E floating pill bottom bar is the primary navigation
+        // on phones, tablets and typical desktop/web windows. Only very wide
+        // windows (>= 1600 px) switch to the adaptive floating rail.
+        final isWide = constraints.maxWidth >= 1600;
+        final scheme = theme.colorScheme;
 
-        if (isDesktop) {
+        if (isWide) {
           return withShortcuts(Scaffold(
             body: Row(
               children: [
-                ColoredBox(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  child: NavigationRail(
-                    selectedIndex: _currentIndex,
-                    onDestinationSelected: (i) =>
-                        setState(() => _currentIndex = i),
-                    extended: constraints.maxWidth >= 1100,
-                    minExtendedWidth: 220,
-                    leading: Padding(
-                      padding: const EdgeInsets.only(top: 24, bottom: 16),
-                      child: Column(
-                        children: [
-                          // v3.0.2: gradient app mark (the large hero card was
-                          // removed from the Encrypt screen).
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              gradient: heroGradient(theme),
-                            ),
-                            child: const Icon(Icons.shield_rounded,
-                                color: Colors.white, size: 26),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(expressiveRadius),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(
+                              theme.brightness == Brightness.dark
+                                  ? 0.35
+                                  : 0.08),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(expressiveRadius),
+                      child: NavigationRail(
+                        backgroundColor: scheme.surfaceContainerLow,
+                        selectedIndex: _currentIndex,
+                        onDestinationSelected: (i) =>
+                            setState(() => _currentIndex = i),
+                        extended: constraints.maxWidth >= 1800,
+                        minExtendedWidth: 220,
+                        leading: Padding(
+                          padding: const EdgeInsets.only(top: 20, bottom: 14),
+                          child: Column(
+                            children: [
+                              // v3.0.2: gradient app mark (the large hero card was
+                              // removed from the Encrypt screen).
+                              Container(
+                                width: 46,
+                                height: 46,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  gradient: heroGradient(theme),
+                                ),
+                                child: const Icon(Icons.shield_rounded,
+                                    color: Colors.white, size: 26),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                strings.appName,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            strings.appName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                        ),
+                        destinations: [
+                          for (final d in navDestinations)
+                            NavigationRailDestination(
+                              icon: Icon(d.icon),
+                              selectedIcon: Icon(d.selectedIcon),
+                              label: Text(d.label),
                             ),
-                          ),
                         ],
                       ),
                     ),
-                    destinations: [
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.lock_outline),
-                        selectedIcon: const Icon(Icons.lock),
-                        label: Text(strings.navEncrypt),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.lock_open_outlined),
-                        selectedIcon: const Icon(Icons.lock_open),
-                        label: Text(strings.navDecrypt),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.vpn_key_outlined),
-                        selectedIcon: const Icon(Icons.key),
-                        label: Text(strings.navKeys),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.sticky_note_2_outlined),
-                        selectedIcon: const Icon(Icons.sticky_note_2),
-                        label: Text(strings.navNotes),
-                      ),
-                      NavigationRailDestination(
-                        icon: const Icon(Icons.settings_outlined),
-                        selectedIcon: const Icon(Icons.settings),
-                        label: Text(strings.navSettings),
-                      ),
-                    ],
                   ),
                 ),
-                const VerticalDivider(width: 1),
+                const SizedBox(width: 8),
                 Expanded(child: _animatedScreen(screens)),
               ],
             ),
           ));
         }
 
-        // Mobile layout
+        // Phone / tablet / typical web window: M3E floating bottom bar.
         return withShortcuts(Scaffold(
+          backgroundColor: scheme.surface,
           body: _animatedScreen(screens),
-          bottomNavigationBar: NavigationBar(
+          bottomNavigationBar: ExpressiveFloatingNavBar(
+            destinations: navDestinations,
             selectedIndex: _currentIndex,
-            onDestinationSelected: (i) => setState(() => _currentIndex = i),
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.lock_outline),
-                selectedIcon: const Icon(Icons.lock),
-                label: strings.navEncrypt,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.lock_open_outlined),
-                selectedIcon: const Icon(Icons.lock_open),
-                label: strings.navDecrypt,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.vpn_key_outlined),
-                selectedIcon: const Icon(Icons.key),
-                label: strings.navKeys,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.sticky_note_2_outlined),
-                selectedIcon: const Icon(Icons.sticky_note_2),
-                label: strings.navNotes,
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.settings_outlined),
-                selectedIcon: const Icon(Icons.settings),
-                label: strings.navSettings,
-              ),
-            ],
+            onSelected: (i) => setState(() => _currentIndex = i),
           ),
         ));
       },
