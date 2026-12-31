@@ -1,6 +1,9 @@
 # VCTCrypt V5 container format — byte-level specification
 
 Version 1 (file version byte `0x01`), introduced by VCTCrypt 3.0.0.
+VCTCrypt 3.0.1 keeps the same on-disk format and adds the cryptographic
+hardening notes marked **[3.0.1]** below (CSPRNG filler, tighter KDF caps,
+duress check ordering, recipient/decoy exclusion).
 
 V5 replaces the legacy V1–V4 formats with a single streaming container:
 
@@ -13,11 +16,14 @@ V5 replaces the legacy V1–V4 formats with a single streaming container:
 * **Argon2id** — password wraps and the duress tag use Argon2id
   (RFC 9106) instead of PBKDF2.
 * **Multi-recipient** — the content key is wrapped to `N` ML-KEM-768 public
-  keys (FIPS 203), in addition to (or instead of) passwords.
+  keys (FIPS 203), in addition to (or instead of) passwords. Recipient
+  slots cannot be combined with a decoy partition (see §9.1).
 * **Deniability** — every file has a real partition and a decoy partition of
-  **identical length**. When no decoy is configured the decoy partition is
-  random filler. A duress password is checked with the same Argon2id work as
-  the real/decoy passwords and destroys the container.
+  **identical length**. When no decoy is configured the decoy partition is a
+  cryptographically secure random filler **[3.0.1]** (an OS-seeded
+  AES-256-CTR keystream, indistinguishable from ciphertext). A duress
+  password is checked with the same Argon2id work as the real/decoy passwords
+  and destroys the container.
 
 All multi-byte integers are **unsigned little-endian** unless stated otherwise.
 
@@ -92,8 +98,8 @@ shorter files are `CORRUPT`, longer files are `TRAILING_DATA`.
 | 14 | 4 | `chunk_size` | 4096 … 16777216; default 1048576 |
 | 18 | 8 | `real_plain_len` | payload length (header + data + padding) |
 | 26 | 8 | `decoy_plain_len` | must equal `real_plain_len` |
-| 34 | 4 | `argon_mem_kib` | 8192 … 262144; default 19456 |
-| 38 | 4 | `argon_iters` | 1 … 10; default 2 |
+| 34 | 4 | `argon_mem_kib` | 8192 … 65536; default 19456 **[3.0.1]** |
+| 38 | 4 | `argon_iters` | 1 … 3; default 2 **[3.0.1]** |
 | 42 | 4 | `argon_parallelism` | 1 … 4; default 1 |
 | 46 | 2 | `recipient_count` (`N`) | 0 … 32 |
 | 48 | 4 | `reserved` | must be `0`; nonzero → `UNSUPPORTED_FORMAT` |
@@ -240,7 +246,14 @@ body         = record_0 || record_1 || … || record_{num_chunks-1}
 ```
 
 `header_mac` is `real_header_mac` for `pId = 0` and `decoy_header_mac` for
-`pId = 1`. When no decoy is configured the decoy body is `rand(body_len)`.
+`pId = 1`.
+
+**[3.0.1]** When no decoy is configured the decoy body is a CSPRNG keystream
+of `body_len` bytes: AES-256-CTR keyed with 32 bytes from the OS CSPRNG and a
+16-byte counter block from the OS CSPRNG. (VCTCrypt 3.0.0 used a 32-bit
+xorshift PRNG here, which made "no decoy configured" detectable and
+forgeable; decryption does not depend on how the filler was produced, so
+3.0.0 files remain readable.)
 
 File order: `HEADER || real body || decoy body`.
 
@@ -250,24 +263,44 @@ File order: `HEADER || real body || decoy body`.
 
 ### 6.1 Password path
 
-1. Parse and validate the prefix and full header; check the exact file
-   length (`H + 2*body_len`).
+**[3.0.1]** Order revised so that tampering with the container can no longer
+disable the duress destruction. The fixed 276-byte header window is read and
+the three Argon2id derivations are computed **before** length, flags, version
+or structure validation:
+
+1. Read the first `min(file_size, 276)` bytes. Check the V5 magic; parse the
+   Argon2id parameters from the prefix. If the file is shorter than 276 bytes
+   or the parameters are outside the §7 range, reject (`FILE_TOO_SMALL` /
+   `CORRUPT`) without running any KDF.
 2. Compute, with identical parameters and work:
    `real_key = Argon2id(pw, real_pw_salt)`,
    `decoy_key = Argon2id(pw, decoy_pw_salt)`,
    `duress_key = Argon2id(pw, duress_salt)`.
 3. `duress_ok = constant_time_eq(HMAC(duress_key, "VCT5::DURESS"||duress_salt), duress_tag)`.
-4. Try the real password wrap and verify `real_header_mac` under the
+   If `duress_ok`: shred the container (`quick` overwrite + unlink) and report
+   `WRONG_PASSWORD`. This happens **before** structural validation, so
+   appending/truncating bytes, flipping the flags byte, or changing the
+   version still triggers destruction.
+4. Validate version, flags, reserved fields, `recipient_count`, header
+   length and the exact file length (`H + 2*body_len`). Failures →
+   `UNSUPPORTED_FORMAT` / `CORRUPT` / `TRAILING_DATA`.
+5. Try the real password wrap and verify `real_header_mac` under the
    unwrapped CEK. Then try the decoy wrap and `decoy_header_mac`.
-5. Outcomes:
+6. Outcomes:
    * real match → decrypt the real body;
    * else decoy match → decrypt the decoy body (same UI/output flow);
-   * else `duress_ok` → shred the container (`quick` overwrite + unlink) and
-     report `WRONG_PASSWORD` (identical to a wrong password);
    * else → `WRONG_PASSWORD`.
 
 All three Argon2id derivations and both wrap attempts always run, so timing
 does not reveal which password class matched.
+
+**Duress repeat behaviour.** The first duress attempt is indistinguishable
+from a wrong password. Because the container has been destroyed, subsequent
+attempts see the file missing (or no longer a VCT container) - the deniability
+guarantee covers the attempt that triggers the destruction, not eternal
+replays. (A header whose KDF parameters were rewritten outside §7 is rejected
+as `CORRUPT` without KDF work; such a file is unreadable with every password,
+including the real one.)
 
 ### 6.2 Recipient path
 
@@ -281,7 +314,11 @@ CEK      = AESGCM-decrypt(wrap_key, slot.wrap_nonce, slot.wrap_ct, slot.wrap_tag
 
 If the wrap authenticates and `HMAC(CEK, "VCT5::HDR" || u8(pId) || HEADER_CORE)`
 equals the partition's header MAC, that partition is decrypted. Real slots
-are tried before decoy slots. If no slot matches → `KEY_NOT_APPLICABLE`.
+take priority over decoy slots. **[3.0.1]** The scan does not return early:
+every slot in both partitions is processed and the first matching result is
+used, so the time taken does not reveal the matching slot index or whether
+the match was real or decoy (both bodies have equal length). If no slot
+matches → `KEY_NOT_APPLICABLE`.
 
 ### 6.3 Body decryption
 
@@ -297,14 +334,19 @@ discarded, never committed.
 | Field | Accepted range |
 |-------|----------------|
 | `chunk_size` | 4096 … 16777216 |
-| `argon_mem_kib` | 8192 … 262144 |
-| `argon_iters` | 1 … 10 |
+| `argon_mem_kib` | 8192 … 65536 **[3.0.1]** |
+| `argon_iters` | 1 … 3 **[3.0.1]** |
 | `argon_parallelism` | 1 … 4 |
 | `recipient_count` | 0 … 32 |
 | length fields | 1 … 2^50 |
 | `flags`, `reserved` | must be 0 |
 
 Any out-of-range value is rejected before any expensive work is done.
+**[3.0.1]** The previous ceilings (262144 KiB / 10 passes) allowed a ~340-byte
+file to force roughly 7 s and 270 MiB of Argon2id work; the tighter cap is
+enforced on both encryption (`BAD_PARAMS`) and decryption (`CORRUPT`). The
+default profile (19 MiB / t=2 / p=1) is unchanged, so every GUI/CLI file and
+all normal 3.0.0 files stay readable.
 
 ---
 
@@ -317,13 +359,24 @@ Any out-of-range value is rejected before any expensive work is done.
   header MAC and the full prefix; the header is authenticated by the header
   MAC under the CEK; the file must have exactly the expected length.
 * **Deniability** — real and decoy bodies have identical length; unused
-  slots/tags are random; wrong, decoy and duress passwords perform identical
-  work and produce the same visible error.
+  slots/tags are random; **[3.0.1]** the no-decoy filler is a CSPRNG
+  keystream rather than a 32-bit PRNG, so a file without a decoy is
+  computationally indistinguishable from one with a decoy; wrong, decoy and
+  duress passwords perform identical work and produce the same visible error
+  on the first attempt (the duress hit destroys the container, so later
+  attempts see it missing).
 * **Recipient binding** — each KEM slot binds the partition id, slot index
   and ciphertext into both the wrap key and the wrap AAD, preventing slot
   swaps or cross-file grafts.
 * **Password KDF** — Argon2id with OWASP-recommended 19 MiB / t=2 / p=1
-  (parameters recorded in the header and bounded on read).
+  (parameters recorded in the header and bounded on read; **[3.0.1]** capped
+  at 64 MiB / 3 passes to limit denial-of-service from crafted headers).
+* **Implementation note [3.0.1]** — the AES-256-GCM implementation is a
+  table-driven pure-Dart fallback (for web and constant-memory streaming). It
+  is not hardened against cache-timing attacks by a local attacker sharing a
+  core with the victim; this matches the documented threat model (offline
+  container, stolen file) and is the trade-off for constant-time-free bulk
+  performance. Key material and secrets use the platform CSPRNG.
 
 ---
 
@@ -340,4 +393,18 @@ Any out-of-range value is rejected before any expensive work is done.
 | Decoy | separate nested partition | equal-length parallel body |
 | Duress | PBKDF2 tag | Argon2id tag |
 
-V1–V4 files remain readable by VCTCrypt 3.0.0; V5 is written by default.
+V1–V4 files remain readable by VCTCrypt 3.0.0 and later; V5 is written by
+default.
+
+### 9.1 Format-level rules added in 3.0.1
+
+* **Recipient slots + decoy are mutually exclusive.** A recipient private key
+  always decrypts the real partition, so a file encrypted to recipients must
+  not carry a decoy partition. Both the GUI and `v5EncryptFile` reject the
+  combination (`DECOY_WITH_RECIPIENTS`). Duress tagging still works in
+  recipient mode only when a password channel is also configured (the duress
+  tag is matched in the password path).
+* **Decoy filler** — CSPRNG AES-256-CTR keystream (§5).
+* **Duress check order** — before structural validation (§6.1).
+* **KDF ceilings** — 64 MiB / 3 passes (§7).
+* **Recipient scanning** — full scan of both partitions (§6.2).

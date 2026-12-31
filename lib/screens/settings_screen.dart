@@ -58,8 +58,7 @@ class SettingsScreen extends StatelessWidget {
                         RadioListTile<AppLanguage>(
                           value: lang,
                           groupValue: appState.lang,
-                          onChanged: (value) =>
-                              appState.changeLanguage(value!),
+                          onChanged: (value) => appState.changeLanguage(value!),
                           secondary: Text(
                             lang.code.toUpperCase(),
                             style: theme.textTheme.labelSmall?.copyWith(
@@ -479,17 +478,17 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// v1.3.0: selectable accent (seed) colors.
-const Color _defaultSeed = Color(0xFF4A148C);
+/// v1.3.0: selectable accent (seed) colors. v3.0.1: ocean blue default.
+const Color _defaultSeed = Color(0xFF0277BD);
 const List<Color> _kSeedColors = [
-  Color(0xFF4A148C), // deep purple (default)
-  Color(0xFF1A237E), // indigo
-  Color(0xFF01579B), // blue
+  Color(0xFF0277BD), // ocean blue (default)
   Color(0xFF00695C), // teal
-  Color(0xFF1B5E20), // green
+  Color(0xFF2E7D32), // green
+  Color(0xFF283593), // indigo
   Color(0xFFE65100), // orange
-  Color(0xFF8D6E63), // brown
-  Color(0xFFAD1457), // pink
+  Color(0xFF6D4C41), // cocoa
+  Color(0xFFAD1457), // rose
+  Color(0xFF455A64), // slate
 ];
 
 /// v1.3.0: one circular color swatch in the accent color picker.

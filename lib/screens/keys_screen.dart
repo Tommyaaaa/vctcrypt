@@ -160,6 +160,7 @@ class _KeysScreenState extends State<KeysScreen> {
       pw2Ctl.clear();
       dialogSetState?.call(() {});
     }
+
     lockPulse.addListener(onLock);
 
     try {
@@ -170,189 +171,190 @@ class _KeysScreenState extends State<KeysScreen> {
           builder: (ctx, setDialog) {
             dialogSetState = setDialog;
             return AlertDialog(
-          title: Text(strings.genKeyBtn),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: nameCtl,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: strings.keyNameLabel,
-                    hintText: strings.keyNameHint,
-                    prefixIcon: const Icon(Icons.badge_outlined),
-                    border: const OutlineInputBorder(),
-                  ),
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(60),
-                  ],
-                ),
-                if (keychainSupported) ...[
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: Icon(
-                      Icons.fingerprint,
-                      color: Theme.of(ctx).colorScheme.tertiary,
-                    ),
-                    title: Text(
-                      strings.keychainOption,
-                      style: Theme.of(ctx).textTheme.bodyMedium,
-                    ),
-                    subtitle: Text(
-                      strings.keychainOptionHint,
-                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(ctx).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                    value: useKeychain,
-                    onChanged: working
-                        ? null
-                        : (v) => setDialog(() {
-                              useKeychain = v;
-                              pwCtl.clear();
-                              pw2Ctl.clear();
-                            }),
-                  ),
-                ],
-                if (!useKeychain) ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: pwCtl,
-                    obscureText: obscure,
-                    onChanged: (_) => setDialog(() {}),
-                    decoration: InputDecoration(
-                      labelText: strings.keyPwLabel,
-                      prefixIcon: const Icon(Icons.lock),
-                      suffixIcon: IconButton(
-                        icon: Icon(obscure
-                            ? Icons.visibility_off
-                            : Icons.visibility),
-                        onPressed: () => setDialog(() => obscure = !obscure),
+              title: Text(strings.genKeyBtn),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: nameCtl,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: strings.keyNameLabel,
+                        hintText: strings.keyNameHint,
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                        border: const OutlineInputBorder(),
                       ),
-                      border: const OutlineInputBorder(),
+                      inputFormatters: [
+                        LengthLimitingTextInputFormatter(60),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: pw2Ctl,
-                    obscureText: true,
-                    decoration: InputDecoration(
-                      labelText: strings.confirmPasswordLabel,
-                      prefixIcon: const Icon(Icons.lock),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    strings.keyPwHint,
-                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    if (keychainSupported) ...[
+                      const SizedBox(height: 12),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(
+                          Icons.fingerprint,
+                          color: Theme.of(ctx).colorScheme.tertiary,
                         ),
-                  ),
-                ],
-                if (_weakWrapPassword(pwCtl.text)) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.warning_amber_rounded,
-                          size: 18,
-                          color: Theme.of(ctx).colorScheme.error),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          strings.keyPwWeakAt(
-                            PasswordStrength.formatBits(
-                                PasswordStrength.estimateBits(pwCtl.text)),
-                            _crackTime(
-                                strings,
-                                PasswordStrength.estimateBits(pwCtl.text)),
-                          ),
+                        title: Text(
+                          strings.keychainOption,
+                          style: Theme.of(ctx).textTheme.bodyMedium,
+                        ),
+                        subtitle: Text(
+                          strings.keychainOptionHint,
                           style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                                color: Theme.of(ctx).colorScheme.error,
+                                color:
+                                    Theme.of(ctx).colorScheme.onSurfaceVariant,
                               ),
                         ),
+                        value: useKeychain,
+                        onChanged: working
+                            ? null
+                            : (v) => setDialog(() {
+                                  useKeychain = v;
+                                  pwCtl.clear();
+                                  pw2Ctl.clear();
+                                }),
                       ),
                     ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: working ? null : () => Navigator.of(ctx).pop(),
-              child: Text(strings.cancel),
-            ),
-            FilledButton.icon(
-              onPressed: working
-                  ? null
-                  : () async {
-                      final name = nameCtl.text.trim();
-                      final pw = pwCtl.text;
-                      if (name.isEmpty) {
-                        _snackIn(ctx, strings.keyNameLabel, error: true);
-                        return;
-                      }
-                      if (!useKeychain) {
-                        if (pw.runes.length < 8) {
-                          _snackIn(ctx, strings.errPwShort, error: true);
-                          return;
-                        }
-                        if (pw != pw2Ctl.text) {
-                          _snackIn(ctx, strings.errPwMismatch, error: true);
-                          return;
-                        }
-                      }
-                      // v2.7.2 (audit N-02): a weak wrap password is
-                      // accepted only after an explicit second step.
-                      if (!useKeychain && _weakWrapPassword(pw)) {
-                        final ok = await showDialog<bool>(
-                          context: ctx,
-                          builder: (c2) => AlertDialog(
-                            title: Text(strings.weakPwTitle),
-                            content: Text(strings.keyPwWeakAt(
-                              PasswordStrength.formatBits(
-                                  PasswordStrength.estimateBits(pw)),
-                              _crackTime(
-                                  strings, PasswordStrength.estimateBits(pw)),
-                            )),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(c2).pop(false),
-                                child: Text(strings.cancel),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.of(c2).pop(true),
-                                child: Text(strings.useAnyway),
-                              ),
-                            ],
+                    if (!useKeychain) ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: pwCtl,
+                        obscureText: obscure,
+                        onChanged: (_) => setDialog(() {}),
+                        decoration: InputDecoration(
+                          labelText: strings.keyPwLabel,
+                          prefixIcon: const Icon(Icons.lock),
+                          suffixIcon: IconButton(
+                            icon: Icon(obscure
+                                ? Icons.visibility_off
+                                : Icons.visibility),
+                            onPressed: () =>
+                                setDialog(() => obscure = !obscure),
                           ),
-                        );
-                        if (ok != true) return;
-                      }
-                      setDialog(() => working = true);
-                      try {
-                        await _generate(name, pw, useKeychain: useKeychain);
-                      } finally {
-                        if (ctx.mounted) Navigator.of(ctx).pop();
-                      }
-                    },
-              icon: working
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.key),
-              label: Text(strings.genKeyBtn),
-            ),
-          ],
-        );
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: pw2Ctl,
+                        obscureText: true,
+                        decoration: InputDecoration(
+                          labelText: strings.confirmPasswordLabel,
+                          prefixIcon: const Icon(Icons.lock),
+                          border: const OutlineInputBorder(),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        strings.keyPwHint,
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                    if (_weakWrapPassword(pwCtl.text)) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.warning_amber_rounded,
+                              size: 18, color: Theme.of(ctx).colorScheme.error),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              strings.keyPwWeakAt(
+                                PasswordStrength.formatBits(
+                                    PasswordStrength.estimateBits(pwCtl.text)),
+                                _crackTime(strings,
+                                    PasswordStrength.estimateBits(pwCtl.text)),
+                              ),
+                              style:
+                                  Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                        color: Theme.of(ctx).colorScheme.error,
+                                      ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: working ? null : () => Navigator.of(ctx).pop(),
+                  child: Text(strings.cancel),
+                ),
+                FilledButton.icon(
+                  onPressed: working
+                      ? null
+                      : () async {
+                          final name = nameCtl.text.trim();
+                          final pw = pwCtl.text;
+                          if (name.isEmpty) {
+                            _snackIn(ctx, strings.keyNameLabel, error: true);
+                            return;
+                          }
+                          if (!useKeychain) {
+                            if (pw.runes.length < 8) {
+                              _snackIn(ctx, strings.errPwShort, error: true);
+                              return;
+                            }
+                            if (pw != pw2Ctl.text) {
+                              _snackIn(ctx, strings.errPwMismatch, error: true);
+                              return;
+                            }
+                          }
+                          // v2.7.2 (audit N-02): a weak wrap password is
+                          // accepted only after an explicit second step.
+                          if (!useKeychain && _weakWrapPassword(pw)) {
+                            final ok = await showDialog<bool>(
+                              context: ctx,
+                              builder: (c2) => AlertDialog(
+                                title: Text(strings.weakPwTitle),
+                                content: Text(strings.keyPwWeakAt(
+                                  PasswordStrength.formatBits(
+                                      PasswordStrength.estimateBits(pw)),
+                                  _crackTime(strings,
+                                      PasswordStrength.estimateBits(pw)),
+                                )),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(c2).pop(false),
+                                    child: Text(strings.cancel),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () => Navigator.of(c2).pop(true),
+                                    child: Text(strings.useAnyway),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (ok != true) return;
+                          }
+                          setDialog(() => working = true);
+                          try {
+                            await _generate(name, pw, useKeychain: useKeychain);
+                          } finally {
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                          }
+                        },
+                  icon: working
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.key),
+                  label: Text(strings.genKeyBtn),
+                ),
+              ],
+            );
           },
         ),
       );
@@ -410,6 +412,14 @@ class _KeysScreenState extends State<KeysScreen> {
 
       List<int> privBytes;
       if (useKeychain) {
+        // v3.0.1 (AF-13): never create a keychain key that cannot be gated.
+        if (!await key_vault.biometricAvailable()) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.keychainUnavailable)),
+          );
+          return;
+        }
         final id = keys.generateKeychainId();
         final deviceKey = key_vault.generateDeviceKey();
         final wrapped = await priv.serializeKeychain(id, deviceKey);
@@ -456,9 +466,8 @@ class _KeysScreenState extends State<KeysScreen> {
     // any file there and validate the container magic ourselves. The
     // browser build reads the picked bytes from memory.
     final picked = await pickFilesForApp(
-      allowedExtensions: isMobileApp
-          ? null
-          : ['vctpub', 'vctkey', 'VCTPUB', 'VCTKEY'],
+      allowedExtensions:
+          isMobileApp ? null : ['vctpub', 'vctkey', 'VCTPUB', 'VCTKEY'],
     );
     if (picked == null || picked.isEmpty) return;
     final srcPath = picked.first.path;
@@ -653,6 +662,60 @@ class _KeysScreenState extends State<KeysScreen> {
                 ],
                 const SizedBox(height: 20),
 
+                // v3.0.1 (W-10): browser keys are session-only unless the
+                // user opts in; stored keys can be wiped from here.
+                if (isWebPlatform) ...[
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SwitchListTile(
+                            value: keyPersistenceEnabled,
+                            onChanged: (v) {
+                              setKeyPersistenceEnabled(v);
+                              setState(() {});
+                            },
+                            secondary: Icon(Icons.save_outlined,
+                                color: theme.colorScheme.primary),
+                            title: Text(
+                              strings.webKeysPersist,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(
+                              strings.webKeysPersistHint,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          if (persistedKeyCount > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 12, top: 4),
+                              child: TextButton.icon(
+                                onPressed: () {
+                                  clearPersistedKeys();
+                                  _reload();
+                                  setState(() {});
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(strings.webKeysCleared),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.delete_sweep_outlined,
+                                    size: 18),
+                                label: Text(strings.webKeysClear),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 // Key list
                 if (_loading)
                   const Padding(
@@ -707,8 +770,8 @@ class _KeysScreenState extends State<KeysScreen> {
         e.displayName,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium
-            ?.copyWith(fontWeight: FontWeight.w600),
+        style:
+            theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         e.valid

@@ -20,6 +20,7 @@ import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:path/path.dart' as p;
 
 import '../platform/vfs.dart' as vfs;
+import '../platform/vfs_limits.dart';
 import 'fast_gcm.dart';
 import 'vct_keys.dart';
 import 'vct_names.dart';
@@ -47,9 +48,12 @@ const _maxRecipients = 32;
 const _minChunkSize = 4096;
 const _maxChunkSize = 16 * 1024 * 1024;
 const _minArgonMem = 8192; // KiB
-const _maxArgonMem = 262144; // KiB
+// v3.0.1 (AF-16): the decrypt-side ceiling was 256 MiB / 10 iterations, which
+// let a ~340-byte file force ~7 s and ~270 MiB of Argon2id work. The default
+// profile (19 MiB / t=2) is far below this practical cap.
+const _maxArgonMem = 65536; // KiB
 const _minArgonIters = 1;
-const _maxArgonIters = 10;
+const _maxArgonIters = 3;
 const _minArgonPar = 1;
 const _maxArgonPar = 4;
 
@@ -157,7 +161,8 @@ class V5Prefix {
     required this.recipientCount,
   });
 
-  int get headerLen => _coreFixedLen + 2 * recipientCount * _slotLen + _headerMacLen;
+  int get headerLen =>
+      _coreFixedLen + 2 * recipientCount * _slotLen + _headerMacLen;
 }
 
 bool isV5Magic(Uint8List prefix) {
@@ -210,38 +215,17 @@ Uint8List _secureBytes(int len) {
   return b;
 }
 
-/// Fast PRNG for filler bodies / unused slots. Seeded from [Random.secure];
-/// the output only has to be indistinguishable from ciphertext, not key
-/// material (keys and nonces always use [_secureBytes]).
-class _FillerRng {
-  int _s;
-  _FillerRng() : _s = _secureBytes(4).buffer.asByteData().getUint32(0) | 1;
+/// Cryptographically secure filler stream. v3.0.1 (AF-01): filler bodies
+/// used to come from a 32-bit xorshift PRNG, which let anyone detect - and
+/// forge - "no decoy configured" without a key. The keystream is now
+/// AES-256-CTR keyed from the OS CSPRNG, so it is indistinguishable from
+/// ciphertext at bulk speed (no per-byte Random.secure calls).
+class _FillerStream {
+  final FastAesCtr _ctr;
+  _FillerStream() : _ctr = FastAesCtr(_secureBytes(32), _secureBytes(16));
 
-  int _next32() {
-    var x = _s;
-    x ^= (x << 13) & 0xFFFFFFFF;
-    x ^= x >>> 17;
-    x ^= (x << 5) & 0xFFFFFFFF;
-    _s = x & 0xFFFFFFFF;
-    return _s;
-  }
-
-  void fill(Uint8List out) {
-    var i = 0;
-    while (i + 4 <= out.length) {
-      final v = _next32();
-      out[i] = v & 0xFF;
-      out[i + 1] = (v >> 8) & 0xFF;
-      out[i + 2] = (v >> 16) & 0xFF;
-      out[i + 3] = (v >> 24) & 0xFF;
-      i += 4;
-    }
-    if (i < out.length) {
-      final v = _next32();
-      for (var j = 0; i + j < out.length; j++) {
-        out[i + j] = (v >> (8 * j)) & 0xFF;
-      }
-    }
+  void fill(Uint8List out, int len) {
+    _ctr.keystream(out, len);
   }
 }
 
@@ -250,13 +234,21 @@ Future<Uint8List> _hmac(List<int> key, List<int> data) async {
   return Uint8List.fromList(mac.bytes);
 }
 
+Future<Uint8List> _argon2id(String password, List<int> salt, V5Prefix p) =>
+    _argon2idRaw(password, salt, p.argonMemKib, p.argonIters, p.argonPar);
 
-Future<Uint8List> _argon2id(String password, List<int> salt, V5Prefix p) async {
+Future<Uint8List> _argon2idRaw(
+  String password,
+  List<int> salt,
+  int memKib,
+  int iters,
+  int par,
+) async {
   final a = hashlib.Argon2(
     type: hashlib.Argon2Type.argon2id,
-    memorySizeKB: p.argonMemKib,
-    iterations: p.argonIters,
-    parallelism: p.argonPar,
+    memorySizeKB: memKib,
+    iterations: iters,
+    parallelism: par,
     hashLength: 32,
     salt: salt,
   );
@@ -351,13 +343,13 @@ List<int> _chunkAad(
 }
 
 Future<Uint8List> _chunkKey(List<int> cek, int index) async {
-  final b = BytesBuilder(copy: false)
-    ..add(utf8.encode(_ckLabel));
+  final b = BytesBuilder(copy: false)..add(utf8.encode(_ckLabel));
   _addU64(b, index);
   return _hmac(cek, b.takeBytes());
 }
 
-Future<Uint8List> _chunkNonce(List<int> cek, List<int> bodyNonce, int index) async {
+Future<Uint8List> _chunkNonce(
+    List<int> cek, List<int> bodyNonce, int index) async {
   final b = BytesBuilder(copy: false)
     ..add(utf8.encode(_cnLabel))
     ..add(bodyNonce);
@@ -423,8 +415,7 @@ Uint8List _payloadHeader(String name, int dataLen) {
     }
     nameBytes = nameBytes.sublist(0, cut);
   }
-  final b = BytesBuilder(copy: false)
-    ..add(utf8.encode(_payloadMagic));
+  final b = BytesBuilder(copy: false)..add(utf8.encode(_payloadMagic));
   _addU16(b, nameBytes.length);
   b.add(nameBytes);
   _addU64(b, dataLen);
@@ -472,7 +463,8 @@ class _PayloadSource {
       var take = max - written;
       if (take > avail) take = avail;
       if (take > _fileRemaining) take = _fileRemaining;
-      dest.setRange(destOff + written, destOff + written + take, _cur!, _curOff);
+      dest.setRange(
+          destOff + written, destOff + written + take, _cur!, _curOff);
       if (hashData) {
         _hasher.add(_cur!, _curOff, _curOff + take);
         hashed += take;
@@ -544,6 +536,12 @@ Future<V5EncryptResult> v5EncryptFile(
     throw const V5Exception('PASSWORD_TOO_SHORT');
   }
   if (useDecoy) {
+    // v3.0.1 (AF-11): a recipient private key always unlocks the real
+    // partition, so combining recipients with a decoy would let anyone
+    // holding the key bypass the decoy and reveal the real content.
+    if (useKem) {
+      throw const V5Exception('DECOY_WITH_RECIPIENTS');
+    }
     if (_passwordChars(decoyPw) < _minPasswordChars) {
       throw const V5Exception('PASSWORD_TOO_SHORT');
     }
@@ -603,14 +601,14 @@ Future<V5EncryptResult> v5EncryptFile(
     decoyPayloadLen = decoyHdr.length + decoyLen;
   }
 
-  final plainLen = realPayloadLen > decoyPayloadLen
-      ? realPayloadLen
-      : decoyPayloadLen;
+  final plainLen =
+      realPayloadLen > decoyPayloadLen ? realPayloadLen : decoyPayloadLen;
   if (plainLen > _maxLen) throw const V5Exception('FILE_TOO_LARGE');
   final chunkSize = params.chunkSize;
   final numChunks = (plainLen + chunkSize - 1) ~/ chunkSize;
   final bodyLen = plainLen + numChunks * _tagLen;
-  final totalSize = _coreFixedLen + 2 * recipients.length * _slotLen +
+  final totalSize = _coreFixedLen +
+      2 * recipients.length * _slotLen +
       _headerMacLen +
       2 * bodyLen;
   if (totalSize > _maxLen) throw const V5Exception('FILE_TOO_LARGE');
@@ -679,11 +677,11 @@ Future<V5EncryptResult> v5EncryptFile(
   final realSlots = BytesBuilder(copy: false);
   final decoySlots = BytesBuilder(copy: false);
   for (var i = 0; i < recipients.length; i++) {
-    realSlots.add(await _wrapSlot(
-        recipients[i].ek, _pidReal, i, realCek, prefix));
+    realSlots
+        .add(await _wrapSlot(recipients[i].ek, _pidReal, i, realCek, prefix));
     if (useDecoy) {
-      decoySlots.add(await _wrapSlot(
-          recipients[i].ek, _pidDecoy, i, decoyCek, prefix));
+      decoySlots.add(
+          await _wrapSlot(recipients[i].ek, _pidDecoy, i, decoyCek, prefix));
     } else {
       decoySlots.add(_secureBytes(_slotLen));
     }
@@ -769,6 +767,11 @@ Future<V5EncryptResult> v5EncryptFile(
     await realSource.finish();
     await decoySource?.finish();
     await writer.close();
+  } on VfsLimitException catch (e) {
+    try {
+      await writer.abort();
+    } catch (_) {}
+    throw V5Exception(e.code);
   } catch (e) {
     try {
       await writer.abort();
@@ -812,6 +815,13 @@ Future<V5EncryptResult> v5EncryptFile(
       throw const V5Exception('VERIFY_IO_ERROR');
     }
     await vfs.shredAt(filePath);
+    // v3.0.1 (AF-15): the decoy source is just as sensitive as the real one;
+    // leaving it on disk next to the container would reveal the pairing.
+    if (useDecoy &&
+        decoyFilePath != null &&
+        !vfs.samePath(decoyFilePath, filePath)) {
+      await vfs.shredAt(decoyFilePath);
+    }
     shredded = true;
   }
 
@@ -878,12 +888,10 @@ Future<void> _encryptBody({
     final plain = await source.nextChunk(len, plainBuf);
     final key = await _chunkKey(cek, i);
     final nonce = await _chunkNonce(cek, bodyNonce, i);
-    final aad = _chunkAad(
-        prefix, pId, i, len, i == numChunks - 1, headerMac);
+    final aad = _chunkAad(prefix, pId, i, len, i == numChunks - 1, headerMac);
     final g = FastAesGcm(key);
-    final ctView = len == ctBuf.length
-        ? ctBuf
-        : Uint8List.sublistView(ctBuf, 0, len);
+    final ctView =
+        len == ctBuf.length ? ctBuf : Uint8List.sublistView(ctBuf, 0, len);
     g.encryptInto(plain, nonce, aad, ctView, tagBuf);
     writer.add(ctView);
     writer.add(tagBuf);
@@ -893,13 +901,14 @@ Future<void> _encryptBody({
 }
 
 Future<void> _writeRandomBody(vfs.ByteWriter writer, int bodyLen) async {
-  final rng = _FillerRng();
+  final rng = _FillerStream();
   final buf = Uint8List(bodyLen > (1 << 20) ? (1 << 20) : bodyLen);
   var remaining = bodyLen;
   while (remaining > 0) {
     final n = remaining > buf.length ? buf.length : remaining;
-    rng.fill(n == buf.length ? buf : Uint8List.sublistView(buf, 0, n));
-    writer.add(n == buf.length ? buf : Uint8List.sublistView(buf, 0, n));
+    final view = n == buf.length ? buf : Uint8List.sublistView(buf, 0, n);
+    rng.fill(view, n);
+    writer.add(view);
     await writer.flush();
     remaining -= n;
   }
@@ -928,7 +937,8 @@ class _ParsedHeader {
     required this.fileSize,
   });
 
-  Uint8List slice(int start, int len) => Uint8List.fromList(bytes.sublist(start, start + len));
+  Uint8List slice(int start, int len) =>
+      Uint8List.fromList(bytes.sublist(start, start + len));
 
   Uint8List get headerCore => Uint8List.fromList(bytes.sublist(0, coreEnd));
   Uint8List get realHeaderMac => slice(coreEnd, _macLen);
@@ -947,7 +957,8 @@ class _ParsedHeader {
   Uint8List get decoyBodyNonce => slice(264, _nonceLen);
 
   int realSlotOff(int i) => _coreFixedLen + i * _slotLen;
-  int decoySlotOff(int i) => _coreFixedLen + (info.recipientCount + i) * _slotLen;
+  int decoySlotOff(int i) =>
+      _coreFixedLen + (info.recipientCount + i) * _slotLen;
 }
 
 Future<_ParsedHeader> _readHeader(String path) async {
@@ -990,6 +1001,21 @@ Future<_ParsedHeader> _readHeader(String path) async {
   );
 }
 
+/// Extract the Argon2id parameters from a fixed-header slice without
+/// validating anything else (v3.0.1, AF-12/AF-16). Returns null when the
+/// slice is too short or the parameters exceed the decrypt-side cap, so the
+/// caller can reject without running any expensive KDF.
+(int, int, int)? _rawKdf(Uint8List fixed) {
+  if (fixed.length < _coreFixedLen) return null;
+  final mem = _rdU32(fixed, 34);
+  final iters = _rdU32(fixed, 38);
+  final par = _rdU32(fixed, 42);
+  if (mem < _minArgonMem || mem > _maxArgonMem) return null;
+  if (iters < _minArgonIters || iters > _maxArgonIters) return null;
+  if (par < _minArgonPar || par > _maxArgonPar) return null;
+  return (mem, iters, par);
+}
+
 /// Decrypt a V5 file with a password (real / decoy / duress all checked
 /// with the same work).
 Future<V5DecryptResult> v5DecryptPassword(
@@ -1001,22 +1027,52 @@ Future<V5DecryptResult> v5DecryptPassword(
   if (outputPath != null && vfs.samePath(outputPath, filePath)) {
     throw const V5Exception('OUTPUT_SAME_AS_INPUT');
   }
-  final h = await _readHeader(filePath);
+
+  // Read the fixed 276-byte header window first (v3.0.1, AF-12): the duress
+  // tag only depends on bytes that live here, so it can be checked before
+  // structural validation. A one-byte append/truncation/flags change can no
+  // longer disable the duress destruction.
+  final size = vfs.lengthOf(filePath);
+  final want = size < _coreFixedLen ? size : _coreFixedLen;
+  final fixed = want > 0 ? vfs.readPrefix(filePath, want) : Uint8List(0);
+  if (fixed.length < _prefixLen) {
+    throw const V5Exception('FILE_TOO_SMALL');
+  }
+  if (!isV5Magic(Uint8List.fromList(fixed.sublist(0, 12)))) {
+    throw const V5Exception('NOT_VCT');
+  }
+  final kdf = _rawKdf(fixed);
+  if (kdf == null) {
+    // Shorter than the fixed header or KDF parameters outside the practical
+    // cap: let the strict reader reject it without Argon2id work (AF-16).
+    await _readHeader(filePath);
+    throw const V5Exception('CORRUPT');
+  }
+  final (mem, iters, par) = kdf;
+  final realPwSalt = Uint8List.fromList(fixed.sublist(52, 68));
+  final decoyPwSalt = Uint8List.fromList(fixed.sublist(128, 144));
+  final duressSalt = Uint8List.fromList(fixed.sublist(204, 220));
+  final duressTag = Uint8List.fromList(fixed.sublist(220, 252));
+
   onProgress?.call('DERIVING');
 
   // Uniform 3-way work: three Argon2id derivations regardless of which
   // (if any) matches.
-  final realKey = await _argon2id(password, h.realPwSalt, h.info);
-  final decoyKey = await _argon2id(password, h.decoyPwSalt, h.info);
-  final duressKey = await _argon2id(password, h.duressSalt, h.info);
+  final realKey = await _argon2idRaw(password, realPwSalt, mem, iters, par);
+  final decoyKey = await _argon2idRaw(password, decoyPwSalt, mem, iters, par);
+  final duressKey = await _argon2idRaw(password, duressSalt, mem, iters, par);
 
-  // Duress tag.
+  // Duress check runs before strict header/length validation (AF-12).
   final duressInput = BytesBuilder(copy: false)
     ..add(utf8.encode(_duressLabel))
-    ..add(h.duressSalt);
+    ..add(duressSalt);
   final duressComputed = await _hmac(duressKey, duressInput.takeBytes());
-  final duressOk = _constantTimeEq(duressComputed, h.duressTag);
+  if (_constantTimeEq(duressComputed, duressTag)) {
+    await vfs.shredAt(filePath, quick: true);
+    throw const V5Exception('WRONG_PASSWORD', duressTriggered: true);
+  }
 
+  final h = await _readHeader(filePath);
   onProgress?.call('VERIFYING');
 
   // Real password wrap + header MAC.
@@ -1025,8 +1081,8 @@ Future<V5DecryptResult> v5DecryptPassword(
   try {
     final wrapCt = h.realPwWrap.sublist(0, _cekLen);
     final wrapTag = h.realPwWrap.sublist(_cekLen);
-    final cek = await _gcmDecrypt(realKey, h.realPwNonce, wrapCt, wrapTag,
-        _pwAad(h.prefix, _pidReal));
+    final cek = await _gcmDecrypt(
+        realKey, h.realPwNonce, wrapCt, wrapTag, _pwAad(h.prefix, _pidReal));
     final mac = await _hmac(cek, _hdrMacInput(_pidReal, h.headerCore));
     if (_constantTimeEq(mac, h.realHeaderMac)) {
       realCek = cek;
@@ -1039,8 +1095,8 @@ Future<V5DecryptResult> v5DecryptPassword(
   try {
     final wrapCt = h.decoyPwWrap.sublist(0, _cekLen);
     final wrapTag = h.decoyPwWrap.sublist(_cekLen);
-    final cek = await _gcmDecrypt(decoyKey, h.decoyPwNonce, wrapCt, wrapTag,
-        _pwAad(h.prefix, _pidDecoy));
+    final cek = await _gcmDecrypt(
+        decoyKey, h.decoyPwNonce, wrapCt, wrapTag, _pwAad(h.prefix, _pidDecoy));
     final mac = await _hmac(cek, _hdrMacInput(_pidDecoy, h.headerCore));
     if (_constantTimeEq(mac, h.decoyHeaderMac)) {
       decoyCek = cek;
@@ -1078,10 +1134,6 @@ Future<V5DecryptResult> v5DecryptPassword(
       onProgress: onProgress,
     );
   }
-  if (duressOk) {
-    await vfs.shredAt(filePath, quick: true);
-    throw const V5Exception('WRONG_PASSWORD', duressTriggered: true);
-  }
   throw const V5Exception('WRONG_PASSWORD');
 }
 
@@ -1104,6 +1156,13 @@ Future<V5DecryptResult> v5DecryptKey(
   }
   onProgress?.call('VERIFYING');
 
+  // v3.0.1 (AF-05c): scan every slot in both partitions without returning
+  // early, so decryption time does not reveal which slot index matched or
+  // whether the match was real vs decoy.
+  Uint8List? foundCek;
+  var foundPid = _pidReal;
+  Uint8List? foundMac;
+  Uint8List? foundBodyNonce;
   for (var pId = 0; pId < 2; pId++) {
     final expectedMac = pId == 0 ? h.realHeaderMac : h.decoyHeaderMac;
     for (var i = 0; i < n; i++) {
@@ -1115,30 +1174,40 @@ Future<V5DecryptResult> v5DecryptKey(
         final ss = _kem.decapsulate(privateKey.dk, kemCt);
         final wrapKey = await _hmac(ss, _kwKeyInput(pId, i, kemCt));
         final nonce = slot.sublist(_kemCtLen, _kemCtLen + _nonceLen);
-        final ct = slot.sublist(_kemCtLen + _nonceLen, _kemCtLen + _nonceLen + _cekLen);
+        final ct = slot.sublist(
+            _kemCtLen + _nonceLen, _kemCtLen + _nonceLen + _cekLen);
         final tag = slot.sublist(_kemCtLen + _nonceLen + _cekLen);
-        cek = await _gcmDecrypt(wrapKey, nonce, ct, tag, _kwAad(h.prefix, pId, i, kemCt));
+        cek = await _gcmDecrypt(
+            wrapKey, nonce, ct, tag, _kwAad(h.prefix, pId, i, kemCt));
       } catch (_) {
         continue;
       }
       final mac = await _hmac(cek, _hdrMacInput(pId, h.headerCore));
       if (!_constantTimeEq(mac, expectedMac)) continue;
-      onProgress?.call('VERIFIED');
-      onProgress?.call('DECRYPTING');
-      return _decryptBody(
-        filePath,
-        h,
-        cek: cek,
-        pId: pId,
-        headerMac: expectedMac,
-        bodyNonce: pId == 0 ? h.realBodyNonce : h.decoyBodyNonce,
-        outputPath: outputPath,
-        isDecoy: pId == _pidDecoy,
-        onProgress: onProgress,
-      );
+      if (foundCek == null) {
+        foundCek = cek;
+        foundPid = pId;
+        foundMac = expectedMac;
+        foundBodyNonce = pId == 0 ? h.realBodyNonce : h.decoyBodyNonce;
+      }
     }
   }
-  throw const V5Exception('KEY_NOT_APPLICABLE');
+  if (foundCek == null) {
+    throw const V5Exception('KEY_NOT_APPLICABLE');
+  }
+  onProgress?.call('VERIFIED');
+  onProgress?.call('DECRYPTING');
+  return _decryptBody(
+    filePath,
+    h,
+    cek: foundCek,
+    pId: foundPid,
+    headerMac: foundMac!,
+    bodyNonce: foundBodyNonce!,
+    outputPath: outputPath,
+    isDecoy: foundPid == _pidDecoy,
+    onProgress: onProgress,
+  );
 }
 
 /// Sequential reader over the file bytes starting at [skip].
@@ -1254,7 +1323,8 @@ Future<V5DecryptResult> _decryptBody(
   required bool isDecoy,
   V5Progress? onProgress,
 }) async {
-  final reader = _RangeReader(StreamIterator<List<int>>(vfs.readChunks(filePath)));
+  final reader =
+      _RangeReader(StreamIterator<List<int>>(vfs.readChunks(filePath)));
   final bodyOffset = h.headerLen + (pId == _pidReal ? 0 : h.bodyLen);
   vfs.ByteWriter? writer;
   var ok = false;
@@ -1292,7 +1362,8 @@ Future<V5DecryptResult> _decryptBody(
         var pos = 0;
         final remainingData = dataLen! - dataWritten;
         if (remainingData > 0) {
-          final take = remainingData < plain.length ? remainingData : plain.length;
+          final take =
+              remainingData < plain.length ? remainingData : plain.length;
           writer.add(Uint8List.sublistView(plain, 0, take));
           dataWritten += take;
           pos = take;
@@ -1334,8 +1405,8 @@ Future<V5DecryptResult> _decryptBody(
         } catch (_) {
           throw const V5Exception('CORRUPT');
         }
-        final dlBytes = Uint8List.fromList(pending.sublist(
-            base + 6 + nameLen, base + 6 + nameLen + 8));
+        final dlBytes = Uint8List.fromList(
+            pending.sublist(base + 6 + nameLen, base + 6 + nameLen + 8));
         final dl = _rdU64(dlBytes, 0);
         if (dl <= 0 || dl > h.info.realPlainLen - totalHeader) {
           throw const V5Exception('CORRUPT');
@@ -1389,6 +1460,8 @@ Future<V5DecryptResult> _decryptBody(
       outputSize: dataLen,
       isDecoy: isDecoy,
     );
+  } on VfsLimitException catch (e) {
+    throw V5Exception(e.code);
   } finally {
     await reader.cancel();
     if (!ok) {
@@ -1411,7 +1484,8 @@ Future<bool> _verifyWrittenBody(
   final h = await _readHeader(outPath);
   final headerMac = pId == _pidReal ? h.realHeaderMac : h.decoyHeaderMac;
   final bodyNonce = pId == _pidReal ? h.realBodyNonce : h.decoyBodyNonce;
-  final reader = _RangeReader(StreamIterator<List<int>>(vfs.readChunks(outPath)));
+  final reader =
+      _RangeReader(StreamIterator<List<int>>(vfs.readChunks(outPath)));
   try {
     await reader.skip(h.headerLen + (pId == _pidReal ? 0 : h.bodyLen));
     final dec = _BodyDecryptor(
@@ -1451,7 +1525,8 @@ Future<bool> _verifyWrittenBody(
         if (hdrBuf.length == totalHeader) {
           final nameLen = hdrBuf[4] | (hdrBuf[5] << 8);
           dataLen = _rdU64(
-              Uint8List.fromList(hdrBuf.sublist(6 + nameLen, 6 + nameLen + 8)), 0);
+              Uint8List.fromList(hdrBuf.sublist(6 + nameLen, 6 + nameLen + 8)),
+              0);
           if (dataLen! < 0) throw const V5Exception('CORRUPT');
         }
       }

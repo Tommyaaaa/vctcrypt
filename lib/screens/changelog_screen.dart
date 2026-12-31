@@ -106,16 +106,31 @@ class _ChangelogCard extends StatelessWidget {
 List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
-      const _Entry('3.0.0', [
-        'V5 theo luồng: chia tệp thành khối AES-256-GCM 1 MiB, chỉ số khối và MAC phần đầu nằm trong AAD; bỏ giới hạn 64 MB, bộ nhớ không đổi',
-        'Argon2id thay PBKDF2 cho mật khẩu và thẻ cưỡng bức; định dạng V5 thống nhất V3/V4/mồi/cưỡng bức, đặc tả từng byte tại docs/V5_SPEC.md',
-        'Nhiều người nhận: bọc khóa nội dung cho tối đa 32 khóa .vctpub; bất kỳ khóa riêng nào hoặc mật khẩu đều mở được',
-        'Phần thân thật và mồi dài bằng nhau (khi không đặt mồi thì là dữ liệu ngẫu nhiên); giải mã mật khẩu luôn chạy ba nhánh Argon2id cùng khối lượng',
-        'CLI vctcrypt (Linux/macOS/Windows) dùng chung thư viện lõi với GUI: encrypt/decrypt/keygen/info',
-        'Khóa trong chuỗi khóa hệ thống (kpar 0x05): bọc bằng khóa thiết bị trong Keychain/Keystore/TPM, mở bằng sinh trắc học',
-        'Tích hợp hệ thống: menu chuột phải Windows, Quick Actions macOS, mục tiêu chia sẻ Android, tham số dòng lệnh',
-        'Tương thích ngược: tệp V1–V4 vẫn mở bình thường; GUI mặc định ghi V5',
-      ], major: true),
+      const _Entry(
+          '3.0.1',
+          [
+            'Giao diện mới: màu xanh đại dương (bỏ tím), thẻ hero chuyển sắc, thanh điều hướng và chuyển tab mượt, hộp thoại "Có gì mới"',
+            'AF-01: bộ lấp phần mồi dùng CSPRNG (AES-256-CTR từ OS) thay PRNG xorshift 32-bit — không còn nhận ra hay giả mạo "không đặt mồi"',
+            'AF-11: từ chối kết hợp khóa người nhận với phân vùng mồi (khóa riêng luôn mở nội dung thật)',
+            'AF-12: thẻ cưỡng bức được kiểm tra trước kiểm tra cấu trúc, nên thêm/cắt 1 byte hoặc sửa cờ vẫn kích hoạt xóa; AF-16: giới hạn Argon2id giải mã 64 MiB / 3 vòng',
+            'AF-15: xóa an toàn cả tệp gốc mồi; AF-14: khóa hoảng loạn xóa cả tệp đã chọn và clipboard ghi chú; AF-13: khóa chuỗi hệ thống từ chối khi không có xác thực',
+            'W-10: khóa web chỉ trong bộ nhớ mặc định, có công tắc ghi nhớ và nút xóa; AF-17/18/19: thông tin V5, kéo thả nhiều tệp, mô tả thuật toán cập nhật',
+            'CLI 3.0.1: trợ giúp từng lệnh (--help), nhập mật khẩu ẩn mặc định, sửa đường dẫn Termux/Android và giải thích --shred trung thực',
+          ],
+          major: true),
+      const _Entry(
+          '3.0.0',
+          [
+            'V5 theo luồng: chia tệp thành khối AES-256-GCM 1 MiB, chỉ số khối và MAC phần đầu nằm trong AAD; bỏ giới hạn 64 MB, bộ nhớ không đổi',
+            'Argon2id thay PBKDF2 cho mật khẩu và thẻ cưỡng bức; định dạng V5 thống nhất V3/V4/mồi/cưỡng bức, đặc tả từng byte tại docs/V5_SPEC.md',
+            'Nhiều người nhận: bọc khóa nội dung cho tối đa 32 khóa .vctpub; bất kỳ khóa riêng nào hoặc mật khẩu đều mở được',
+            'Phần thân thật và mồi dài bằng nhau (khi không đặt mồi thì là dữ liệu ngẫu nhiên); giải mã mật khẩu luôn chạy ba nhánh Argon2id cùng khối lượng',
+            'CLI vctcrypt (Linux/macOS/Windows) dùng chung thư viện lõi với GUI: encrypt/decrypt/keygen/info',
+            'Khóa trong chuỗi khóa hệ thống (kpar 0x05): bọc bằng khóa thiết bị trong Keychain/Keystore/TPM, mở bằng sinh trắc học',
+            'Tích hợp hệ thống: menu chuột phải Windows, Quick Actions macOS, mục tiêu chia sẻ Android, tham số dòng lệnh',
+            'Tương thích ngược: tệp V1–V4 vẫn mở bình thường; GUI mặc định ghi V5',
+          ],
+          major: true),
       const _Entry('2.8.0', [
         'Hướng dẫn sử dụng đã được dịch đầy đủ sang tiếng Việt, Pháp và Đức (trước đây người dùng ba ngôn ngữ này chỉ thấy tiếng Trung)',
         'Không còn lộ văn bản ngoại lệ ở mọi đường dẫn (AE-01): mã hóa, mã hóa lai, giải mã bằng khóa riêng và giải mã ghi chú đều trả mã lỗi sạch',
@@ -200,6 +215,19 @@ List<_Entry> _entries(AppStrings s) {
   if (!en) {
     return [
       const _Entry(
+          '3.0.1',
+          [
+            '界面焕新：海蓝主题（移除紫色默认）、渐变 Hero 头部、新版导航与柔和切页动画、“3.0.1 新功能”弹窗',
+            'AF-01：伪装填充改用 CSPRNG（OS 种子 + AES-256-CTR）取代 32 位 xorshift，无法再识别或伪造“未设伪装”',
+            'AF-11：接收者密钥与伪装分区互斥（私钥总会打开真实内容），界面与引擎同时拒绝',
+            'AF-12：胁迫标签在校验长度/标志/版本之前检查，追加、截断 1 字节或改标志仍会触发销毁；AF-16：解密侧 Argon2id 上限收紧为 64 MiB / 3 轮',
+            'AF-15：开启擦除原始文件时同时擦除伪装源文件；AF-14：紧急锁定清除已选文件并让笔记复制受剪贴板自动清除保护；AF-13：无生物识别/设备认证时拒绝钥匙串密钥',
+            'W-10：网页版密钥默认仅存内存，提供“在此浏览器中记住密钥”开关与“清除已存密钥”；AF-17/18/19：文件信息显示 V5、多文件拖放、算法说明更新',
+            'CLI 3.0.1：各子命令 --help、默认隐藏式密码输入（或管道首行）、修复 Android/Termux 输出路径、如实说明 --shred 在 SSD/COW 上仅为尽力而为',
+            '文档：V5 规范更新（CSPRNG 填充、参数上限、互斥规则、胁迫重复行为）、新增 docs/AUDIT_IDS.md',
+          ],
+          major: true),
+      const _Entry(
           '3.0.0',
           [
             'V5 流式容器：按 1 MiB 分块 AES-256-GCM 加密，块序号与头部 MAC 写入 AAD；64 MB 上限消失，内存占用恒定',
@@ -212,85 +240,67 @@ List<_Entry> _entries(AppStrings s) {
             '向后兼容：V1–V4 文件照常打开；GUI 默认写入 V5',
           ],
           major: true),
-      const _Entry(
-          '2.8.0',
-          [
-            '使用说明补全越南语、法语、德语（此前这三种语言用户只能看到中文）',
-            '所有路径不再回显异常文本（AE-01）：主加密、混合加密、私钥解密与笔记解密统一返回干净错误码',
-            '网页端按类型区分上限（AE-02）：待加密文件 64 MB，.VCT 容器 160 MB；被拒绝时给出明确提示',
-            '不再自动驱逐正在使用的文件（AE-03）；历次解密产生的明文都在关闭或重置屏幕时全部擦除（AE-04）',
-            '读写失败改报 IO_ERROR 而不再误报“文件损坏”（AE-07）；V3 尾部多余字节改报 TRAILING_DATA（AE-08）',
-            'CI 的 action 全部按 commit SHA 固定，unzip 指定版本（AE-05）；FLAG_SECURE 缺失会让 CI 直接失败（AE-06）',
-            '笔记解密改为严格 UTF-8，二进制文件不再显示乱码；密钥文件名在 Windows 上合法（末尾点号、设备保留名）',
-          ]),
-      const _Entry(
-          '2.7.10',
-          [
-            '无密钥也无法破坏可否认性（AD-01）：新的 V4 文件把伪装分区的精确长度与全部字节绑定进真实分区的认证，裁剪/追加尾部或改动任一伪装字节都会让真实密码同样失败；旧文件仍可正常打开',
-            '紧急锁定真正锁住（AD-02）：自动锁定/紧急锁定现在会清空结果卡、输出路径、原文件名，并擦除网页端内存中的明文',
-            '畸形容器不再回显异常文本（AD-06／AD-10）：越界长度字段一律报 CORRUPT；V3 要求正文恰好结束于文件末尾，拒绝尾部隐藏字节',
-            '密钥文件名消毒（AD-05）：清除 bidi／零宽／控制字符，并按 UTF-8 字节截断',
-            '网页内存有上限（AD-04）：单个文件 64 MB、内存仓库 128 MB，关闭屏幕时释放临时副本',
-            'Android 禁用备份并防截屏（AD-07）：allowBackup=false + FLAG_SECURE',
-          ]),
-      const _Entry(
-          '2.7.9',
-          [
-            '显式标注更新下载的信任边界（AB-01）：隐私政策在五种语言中补充了可选的第三方镜像站（gh.dpik.top）说明，镜像提示要求用 SHA-256 校验，且仅在显示校验值时才提供镜像按钮',
-            '更新检查不会再被慢速响应挂死（AB-03）：整段响应读取改为单一总超时，而不再是「每个分片间隔」超时',
-            '镜像 URL 白名单收紧（AB-02）：改为精确前缀并要求拒绝「..」穿越，与 page/asset 检查一致',
-            '校验和嵌入改为幂等（AB-04）：SHA256SUMS.txt 变化时 CI 会重写该块，而非保留旧 hash；SHA-256 标签改为「完整性校验，非发布者签名」（AB-05）；发布说明过滤表格行与标题标记（AB-08）；新增针对校验和解析、镜像白名单、大小写敏感路径的测试（AB-07）',
-          ]),
-      const _Entry(
-          '2.7.8',
-          [
-            '校验和显示真正可用（AA-01／AA-02／AA-04）：预期 SHA-256 改为从应用已获取的发布说明中解析，因此各平台（含网页）都能显示，且不再发出额外请求——「只访问一次 api.github.com」的承诺重新成立，因重定向／CSP 被拦截的独立 SHA256SUMS 请求已移除',
-            '「GitHub 镜像下载」新选项：当 GitHub 缓慢或被屏蔽时，更新对话框提供 gh.dpik.top 同一文件的镜像；镜像主机已加入白名单，仅在你点击时由浏览器打开，应用本身从不访问它',
-            '网页同路径判断真正修复（Z-12 后续）：比较改为区分大小写，与大小写敏感的内存存储一致，Foo 与 foo 不再被误判为同一文件',
-            '发布说明保留换行（AA-03）；更新 URL 白名单先解析「..」再用精确前缀（AA-05）；响应改为带大小上限的流式读取，1 MiB 上限真正约束内存（AA-06）；超过 64 字符的长片段重复也能识别（Z-10）；网页下载按钮成功后禁用，而非第二次点击静默失败（AA-08）',
-          ]),
-      const _Entry(
-          '2.7.7',
-          [
-            '加固更新检查（审计 Z-01／Z-02／Z-08）：网页对话框不再提供 Android APK 而回退到发布页；来自 GitHub 响应的每个 URL 都先经白名单校验再打开；原生构建禁用 HTTP 重定向并复查响应主机',
-            '响应文本卫生（Z-04／NEW-05）：发布标签与说明清除 bidi／零宽／控制字符并按码位截断，响应体大小受限',
-            '版本比较（Z-03）改用带预发布排序的锚定正则；更新检查失败（Z-07）现在区分 HTTP、网络、解析、大小或 URL 错误；校验 I/O 错误（Z-09）保留输出，只有确定不匹配才删除',
-            '越南语覆盖门禁（Z-06）：CI 测试断言每个英文字符串都有越南语翻译',
-            '名称与路径防护（Z-10／Z-11／Z-12）：重复单位上限提至 64；空密钥名回退为 "key"；网页同路径比较区分大小写',
-            'V1 等量校验（NEW-02）：V1 错误密码现在与正确密码执行相同的 PBKDF2 计算，封堵时间侧信道；网页文件名清除 bidi／零宽／控制字符（NEW-03）、下载后清零解密明文（NEW-04），并在发布提供校验文件时显示预期的 SHA-256（NEW-01）',
-          ]),
-      const _Entry(
-          '2.7.6',
-          [
-            '应用内检查更新：仅在你点击时运行一次，读取 api.github.com 的最新版本；不发送标识信息，不自动下载或安装',
-            '取消汉喃文，改为越南语（国语字）；移除随包的天珩字库 TH-Feon，每份构建约减少 25 MB，网页首屏也更快',
-            '安全修复：Y-01 小文件开启安全粉碎不再被误拒；Y-04 统一名称长度上限；Y-19 V1 校验等量计算；Y-03 识别前缀/中部重复串；Y-06 加密与解密都拦截同路径；Y-02 V3 固定写 0x03；Y-08/Y-18 校验诱饵明文且 I/O 错误不删产物',
-            '其他：Y-10 落盘失败不再丢两份数据；Y-14 文档格式说明；Y-15 生成工具过滤控制字符；Y-16 二维码分享不再经临时文件；Y-17 可否认性文案；Y-20 时间说明；隐私政策与帮助同步披露可选的更新检查',
-          ]),
-      const _Entry(
-          '2.7.5',
-          [
-            '安全修复（审计 X-01）：V3 解密不再信任明文 flags——密码与密钥两条通道都无条件尝试，翻转该字节不再改变结果，也不会让文件被永久拒解',
-            '名称清洗（X-02／X-10）：解密文件名与 .vctpub 名称统一清除 bidi／零宽／控制字符、空名补位、超长截断，界面不再渲染“photoexe.jpg”式伪装；收件人确认框明确写“名称不是签名，只信指纹”',
-            '文件信息（X-03）正确显示 V3／V4，不再误标为“V1 经典”；V4 也显示可否认性提示',
-            '粉碎前校验（X-05／X-06／X-21）：设置诱饵时连同诱饵分区一起试解密，未设置时校验长度比例；并比对解出的明文与原文；校验失败会删除损坏产物，原件绝不删除',
-            '杂项：密钥密码对话框响应恐慌锁（X-04）；强度估算识别“P@ssw0rd1”与“aaaaaaaa1”（N-06／N-08）；40 位破解时间修正为约 3.5 年（N-07）；生成器不再输出短于所选字符类的串（X-09）；旧 V 键比对两条路径等量计算（X-11）；网页临时文件名加 128 位随机后缀（X-12）；落盘临时名同样随机（X-14）；V1-old 头部长度修正为 127（X-22）；名称长度越界直接拒绝（X-19）；输出路径等于输入路径直接拒绝（X-20）',
-          ]),
-      const _Entry(
-          '2.7.2',
-          [
-            '安全修复（审计 C-S-2／fix-02）：粉碎原件前，新容器现在会逐层完整试解密，而不再只校验头部 HMAC——输出损坏或被截断时保留原件、绝不销毁',
-            '笔记（A-S-1／A-S-2）：自动锁现在同时清空正在输入的笔记文本与已解密内容；“另存为文件”前需确认，因为该副本是明文；并修正“绝不写入磁盘”的错误文案',
-            '密码强度（A-S-5／fix-03）：全应用统一为一套估算——泄露口令黑名单、leet 归一化、重复单元与长键盘／字母序列都会计入；弱包裹密码需二次确认',
-            '破解时间（N-01）改按诚实的每秒一万次计算：40 位约 3.5 年，不再写“数月”；CI 构建必须先通过分析与测试（E-S-1）；统计“为空”现在也包含解密字节（N-04）',
-          ]),
-      const _Entry(
-          '2.7.1',
-          [
-            '安全修复（审计 N-01）：伪装/胁迫/粉碎计数器不再只是隐藏显示，而是彻底删除——网页端它们存于明文 localStorage，"duressFired" 等于告诉查看者存在并触发过胁迫密码；各平台启动时自动清除旧计数',
-            '生成密钥时检查包裹密码：若只用单一字符类（纯数字／纯字母／纯符号）则给出醒目警告，纯 8 位数字数月内可暴力破解',
-            '网页 CSP 的 connect-src 增加 blob:，支持拖放文件；其余安全头与离线分发策略不变',
-          ]),
+      const _Entry('2.8.0', [
+        '使用说明补全越南语、法语、德语（此前这三种语言用户只能看到中文）',
+        '所有路径不再回显异常文本（AE-01）：主加密、混合加密、私钥解密与笔记解密统一返回干净错误码',
+        '网页端按类型区分上限（AE-02）：待加密文件 64 MB，.VCT 容器 160 MB；被拒绝时给出明确提示',
+        '不再自动驱逐正在使用的文件（AE-03）；历次解密产生的明文都在关闭或重置屏幕时全部擦除（AE-04）',
+        '读写失败改报 IO_ERROR 而不再误报“文件损坏”（AE-07）；V3 尾部多余字节改报 TRAILING_DATA（AE-08）',
+        'CI 的 action 全部按 commit SHA 固定，unzip 指定版本（AE-05）；FLAG_SECURE 缺失会让 CI 直接失败（AE-06）',
+        '笔记解密改为严格 UTF-8，二进制文件不再显示乱码；密钥文件名在 Windows 上合法（末尾点号、设备保留名）',
+      ]),
+      const _Entry('2.7.10', [
+        '无密钥也无法破坏可否认性（AD-01）：新的 V4 文件把伪装分区的精确长度与全部字节绑定进真实分区的认证，裁剪/追加尾部或改动任一伪装字节都会让真实密码同样失败；旧文件仍可正常打开',
+        '紧急锁定真正锁住（AD-02）：自动锁定/紧急锁定现在会清空结果卡、输出路径、原文件名，并擦除网页端内存中的明文',
+        '畸形容器不再回显异常文本（AD-06／AD-10）：越界长度字段一律报 CORRUPT；V3 要求正文恰好结束于文件末尾，拒绝尾部隐藏字节',
+        '密钥文件名消毒（AD-05）：清除 bidi／零宽／控制字符，并按 UTF-8 字节截断',
+        '网页内存有上限（AD-04）：单个文件 64 MB、内存仓库 128 MB，关闭屏幕时释放临时副本',
+        'Android 禁用备份并防截屏（AD-07）：allowBackup=false + FLAG_SECURE',
+      ]),
+      const _Entry('2.7.9', [
+        '显式标注更新下载的信任边界（AB-01）：隐私政策在五种语言中补充了可选的第三方镜像站（gh.dpik.top）说明，镜像提示要求用 SHA-256 校验，且仅在显示校验值时才提供镜像按钮',
+        '更新检查不会再被慢速响应挂死（AB-03）：整段响应读取改为单一总超时，而不再是「每个分片间隔」超时',
+        '镜像 URL 白名单收紧（AB-02）：改为精确前缀并要求拒绝「..」穿越，与 page/asset 检查一致',
+        '校验和嵌入改为幂等（AB-04）：SHA256SUMS.txt 变化时 CI 会重写该块，而非保留旧 hash；SHA-256 标签改为「完整性校验，非发布者签名」（AB-05）；发布说明过滤表格行与标题标记（AB-08）；新增针对校验和解析、镜像白名单、大小写敏感路径的测试（AB-07）',
+      ]),
+      const _Entry('2.7.8', [
+        '校验和显示真正可用（AA-01／AA-02／AA-04）：预期 SHA-256 改为从应用已获取的发布说明中解析，因此各平台（含网页）都能显示，且不再发出额外请求——「只访问一次 api.github.com」的承诺重新成立，因重定向／CSP 被拦截的独立 SHA256SUMS 请求已移除',
+        '「GitHub 镜像下载」新选项：当 GitHub 缓慢或被屏蔽时，更新对话框提供 gh.dpik.top 同一文件的镜像；镜像主机已加入白名单，仅在你点击时由浏览器打开，应用本身从不访问它',
+        '网页同路径判断真正修复（Z-12 后续）：比较改为区分大小写，与大小写敏感的内存存储一致，Foo 与 foo 不再被误判为同一文件',
+        '发布说明保留换行（AA-03）；更新 URL 白名单先解析「..」再用精确前缀（AA-05）；响应改为带大小上限的流式读取，1 MiB 上限真正约束内存（AA-06）；超过 64 字符的长片段重复也能识别（Z-10）；网页下载按钮成功后禁用，而非第二次点击静默失败（AA-08）',
+      ]),
+      const _Entry('2.7.7', [
+        '加固更新检查（审计 Z-01／Z-02／Z-08）：网页对话框不再提供 Android APK 而回退到发布页；来自 GitHub 响应的每个 URL 都先经白名单校验再打开；原生构建禁用 HTTP 重定向并复查响应主机',
+        '响应文本卫生（Z-04／NEW-05）：发布标签与说明清除 bidi／零宽／控制字符并按码位截断，响应体大小受限',
+        '版本比较（Z-03）改用带预发布排序的锚定正则；更新检查失败（Z-07）现在区分 HTTP、网络、解析、大小或 URL 错误；校验 I/O 错误（Z-09）保留输出，只有确定不匹配才删除',
+        '越南语覆盖门禁（Z-06）：CI 测试断言每个英文字符串都有越南语翻译',
+        '名称与路径防护（Z-10／Z-11／Z-12）：重复单位上限提至 64；空密钥名回退为 "key"；网页同路径比较区分大小写',
+        'V1 等量校验（NEW-02）：V1 错误密码现在与正确密码执行相同的 PBKDF2 计算，封堵时间侧信道；网页文件名清除 bidi／零宽／控制字符（NEW-03）、下载后清零解密明文（NEW-04），并在发布提供校验文件时显示预期的 SHA-256（NEW-01）',
+      ]),
+      const _Entry('2.7.6', [
+        '应用内检查更新：仅在你点击时运行一次，读取 api.github.com 的最新版本；不发送标识信息，不自动下载或安装',
+        '取消汉喃文，改为越南语（国语字）；移除随包的天珩字库 TH-Feon，每份构建约减少 25 MB，网页首屏也更快',
+        '安全修复：Y-01 小文件开启安全粉碎不再被误拒；Y-04 统一名称长度上限；Y-19 V1 校验等量计算；Y-03 识别前缀/中部重复串；Y-06 加密与解密都拦截同路径；Y-02 V3 固定写 0x03；Y-08/Y-18 校验诱饵明文且 I/O 错误不删产物',
+        '其他：Y-10 落盘失败不再丢两份数据；Y-14 文档格式说明；Y-15 生成工具过滤控制字符；Y-16 二维码分享不再经临时文件；Y-17 可否认性文案；Y-20 时间说明；隐私政策与帮助同步披露可选的更新检查',
+      ]),
+      const _Entry('2.7.5', [
+        '安全修复（审计 X-01）：V3 解密不再信任明文 flags——密码与密钥两条通道都无条件尝试，翻转该字节不再改变结果，也不会让文件被永久拒解',
+        '名称清洗（X-02／X-10）：解密文件名与 .vctpub 名称统一清除 bidi／零宽／控制字符、空名补位、超长截断，界面不再渲染“photoexe.jpg”式伪装；收件人确认框明确写“名称不是签名，只信指纹”',
+        '文件信息（X-03）正确显示 V3／V4，不再误标为“V1 经典”；V4 也显示可否认性提示',
+        '粉碎前校验（X-05／X-06／X-21）：设置诱饵时连同诱饵分区一起试解密，未设置时校验长度比例；并比对解出的明文与原文；校验失败会删除损坏产物，原件绝不删除',
+        '杂项：密钥密码对话框响应恐慌锁（X-04）；强度估算识别“P@ssw0rd1”与“aaaaaaaa1”（N-06／N-08）；40 位破解时间修正为约 3.5 年（N-07）；生成器不再输出短于所选字符类的串（X-09）；旧 V 键比对两条路径等量计算（X-11）；网页临时文件名加 128 位随机后缀（X-12）；落盘临时名同样随机（X-14）；V1-old 头部长度修正为 127（X-22）；名称长度越界直接拒绝（X-19）；输出路径等于输入路径直接拒绝（X-20）',
+      ]),
+      const _Entry('2.7.2', [
+        '安全修复（审计 C-S-2／fix-02）：粉碎原件前，新容器现在会逐层完整试解密，而不再只校验头部 HMAC——输出损坏或被截断时保留原件、绝不销毁',
+        '笔记（A-S-1／A-S-2）：自动锁现在同时清空正在输入的笔记文本与已解密内容；“另存为文件”前需确认，因为该副本是明文；并修正“绝不写入磁盘”的错误文案',
+        '密码强度（A-S-5／fix-03）：全应用统一为一套估算——泄露口令黑名单、leet 归一化、重复单元与长键盘／字母序列都会计入；弱包裹密码需二次确认',
+        '破解时间（N-01）改按诚实的每秒一万次计算：40 位约 3.5 年，不再写“数月”；CI 构建必须先通过分析与测试（E-S-1）；统计“为空”现在也包含解密字节（N-04）',
+      ]),
+      const _Entry('2.7.1', [
+        '安全修复（审计 N-01）：伪装/胁迫/粉碎计数器不再只是隐藏显示，而是彻底删除——网页端它们存于明文 localStorage，"duressFired" 等于告诉查看者存在并触发过胁迫密码；各平台启动时自动清除旧计数',
+        '生成密钥时检查包裹密码：若只用单一字符类（纯数字／纯字母／纯符号）则给出醒目警告，纯 8 位数字数月内可暴力破解',
+        '网页 CSP 的 connect-src 增加 blob:，支持拖放文件；其余安全头与离线分发策略不变',
+      ]),
       const _Entry(
           '2.7.0',
           [
@@ -425,6 +435,19 @@ List<_Entry> _entries(AppStrings s) {
   }
   return [
     const _Entry(
+        '3.0.1',
+        [
+          'Fresh look: ocean-blue default (purple retired), gradient hero header, refined navigation and soft tab transitions, plus a one-shot "What\'s new" sheet',
+          'AF-01: decoy filler now uses a CSPRNG (OS-seeded AES-256-CTR) instead of a 32-bit xorshift PRNG - "no decoy configured" can no longer be detected or forged',
+          'AF-11: recipient keys and a decoy partition are mutually exclusive (a private key always opens the real content); rejected by both engine and UI',
+          'AF-12: the duress tag is checked before length/flags/version validation, so appending, truncating or flipping a flag still triggers destruction; AF-16: decrypt-side Argon2id capped at 64 MiB / 3 passes',
+          'AF-15: shredding the original now also shreds the decoy source; AF-14: panic lock drops selected files and note copies arm the clipboard auto-clear; AF-13: keychain keys refuse to unlock without an available gate',
+          'W-10: web keys are session-only by default with an opt-in "Remember keys in this browser" switch and a "Clear stored keys" button; AF-17/18/19: V5 file info, multi-file drag and drop, updated algorithm text',
+          'CLI 3.0.1: per-command --help, hidden password prompt by default (or first piped line), fixed Android/Termux output paths, honest --shred caveat for SSD/COW/FUSE',
+          'Docs: V5 spec updated (CSPRNG filler, parameter caps, mutual exclusion, duress repeat behaviour) and new docs/AUDIT_IDS.md',
+        ],
+        major: true),
+    const _Entry(
         '3.0.0',
         [
           'Streaming V5 container: 1 MiB AES-256-GCM chunks with the chunk index and header MAC in every AAD - the 64 MB limit is gone and memory use is constant',
@@ -437,85 +460,67 @@ List<_Entry> _entries(AppStrings s) {
           'Backward compatible: V1-V4 files open unchanged; the GUI writes V5 by default',
         ],
         major: true),
-    const _Entry(
-        '2.8.0',
-        [
-          'Help & Usage is now fully translated into Vietnamese, French and German (those users used to see Chinese only)',
-          'No raw exception text on any path (AE-01): main encrypt, hybrid encrypt, private-key decrypt and note decrypt now return clean error codes',
-          'Web picker limits follow the file type (AE-02): 64 MB for files to encrypt, 160 MB for .VCT containers, with a clear message when rejected',
-          'No automatic eviction of files a screen still uses (AE-03); every decrypted output is tracked and wiped when the screen closes or resets (AE-04)',
-          'Read/write failures report IO_ERROR instead of "corrupt" (AE-07); V3 trailing bytes report TRAILING_DATA (AE-08)',
-          'CI actions are pinned to commit SHAs and unzip to a fixed version (AE-05); a missing FLAG_SECURE now fails CI (AE-06)',
-          'Notes decrypt as strict UTF-8, so binary files no longer show as mojibake; key file names are valid on Windows (trailing dots, reserved device names)',
-        ]),
-    const _Entry(
-        '2.7.10',
-        [
-          'Deniability can no longer be broken without a key (AD-01): new V4 files commit the decoy slot\'s exact length and bytes into the real partition\'s authentication, so trimming/appending the file or flipping any decoy byte makes the real password fail too; older files still open unchanged',
-          'Panic lock really locks (AD-02): auto-lock / panic lock now clears the result card, output path and original name, and wipes the in-memory web plaintext',
-          'Malformed containers stay quiet (AD-06 / AD-10): out-of-range length fields are reported as CORRUPT instead of raw exception text, and V3 requires the body to end exactly at EOF',
-          'Key file names sanitised (AD-05): bidi / zero-width / control characters are stripped and truncation happens on a UTF-8 byte boundary',
-          'Web memory is bounded (AD-04): one picked file is capped at 64 MB, the store at 128 MB, and temporary copies are released when the screen closes',
-          'Android backup & screenshots (AD-07): allowBackup=false plus FLAG_SECURE',
-        ]),
-    const _Entry(
-        '2.7.9',
-        [
-          'Update download trust boundary made explicit (AB-01): the privacy policy now discloses the optional third-party mirror (gh.dpik.top) in all five languages, the mirror hint tells you to verify the SHA-256, and the mirror button only appears when a checksum is shown',
-          'Update check can no longer be hung by a slow response (AB-03): the whole response read now has a single overall deadline, not just a per-chunk gap',
-          'Mirror URL allow-list tightened (AB-02): it now requires an exact prefix and rejects ".." traversal, matching the page/asset checks',
-          'Checksum embedding is idempotent (AB-04): CI rewrites the block when SHA256SUMS.txt changes instead of leaving stale hashes; the SHA-256 label now says "integrity check, not a publisher signature" (AB-05); release notes drop raw table rows / heading markers (AB-08); new tests cover the checksum parser, mirror allow-list and case-sensitive path check (AB-07)',
-        ]),
-    const _Entry(
-        '2.7.8',
-        [
-          'Checksum display now actually works (AA-01 / AA-02 / AA-04): the expected SHA-256 is read from the release notes the app already fetched, so it shows on every platform (web included) with no extra request - the "one GET to api.github.com" promise holds again, and the separate SHA256SUMS fetch that redirect/CSP rules blocked is gone',
-          'GitHub mirror download (new): if GitHub is slow or blocked, the update dialog offers a gh.dpik.top mirror of the same asset; the mirror host is allow-listed, opened only when you tap it and never contacted by the app itself',
-          'Web same-path guard truly fixed (Z-12 follow-up): the comparison is now case-sensitive, matching the case-sensitive in-memory store, so "Foo" and "foo" are no longer rejected as the same file',
-          'Release notes keep their line breaks (AA-03); the update URL allow-list resolves ".." and uses exact prefixes (AA-05); the response is read as a size-capped stream so the 1 MiB limit really bounds memory (AA-06); a long paste-repeat is detected beyond 64 characters (Z-10); the web download button disables after a successful download instead of silently failing on a second tap (AA-08)',
-        ]),
-    const _Entry(
-        '2.7.7',
-        [
-          'Update-check hardening (audit Z-01 / Z-02 / Z-08): the web dialog no longer offers an Android APK and falls back to the releases page; every URL from the GitHub response is validated against an allow-list before opening; native builds disable HTTP redirects and re-check the response host',
-          'Response-text hygiene (Z-04 / NEW-05): the release tag and notes are stripped of bidi / zero-width / control characters and truncated by runes, and the response body is size-capped',
-          'Version comparison (Z-03) uses an anchored regex with pre-release ordering; a failed update check (Z-07) now reports whether it was an HTTP, network, parse, size or URL error; a verification I/O error (Z-09) keeps the output - only a definite mismatch deletes it',
-          'Vietnamese coverage gate (Z-06): a CI test asserts every English UI string has a Vietnamese translation, so an edited string can no longer silently fall back to English',
-          'Name & path guards (Z-10 / Z-11 / Z-12): the strength estimator\'s repeated-unit cap is raised from 32 to 64; an empty key-file name falls back to "key" instead of being rejected; web same-path comparison is case-sensitive again',
-          'V1 equal-work verification (NEW-02): a wrong V1 password now does the same PBKDF2 work as a correct one, closing a correct-vs-wrong timing side-channel; web file names are stripped of bidi / zero-width / control characters (NEW-03) and decrypted plaintext is zeroized after download (NEW-04); the offered download shows its expected SHA-256 (NEW-01) when the release publishes a checksum file',
-        ]),
-    const _Entry(
-        '2.7.6',
-        [
-          'In-app update check: runs only when you tap it, reads the latest tag from api.github.com, and sends no identifiers; nothing is downloaded or installed automatically',
-          'The Chữ Nôm locale is replaced by Vietnamese (quốc ngữ), and the bundled TH-Feon font is gone - builds shrink by about 25 MB and the web first paint gets faster',
-          'Security: Y-01 no longer falsely rejects tiny files with shred enabled; Y-04 unifies the name-length cap; Y-19 equal-work V1 verification; Y-03 catches prefix/middle repeats; Y-06 blocks same-path output on encrypt and decrypt; Y-02 always writes V3 flags 0x03; Y-08/Y-18 verify the decoy plaintext and keep the output on I/O errors',
-          'Misc: Y-10 no longer loses both copies on a failed write; Y-14 README format table; Y-15 generator strips control characters; Y-16 QR sharing avoids temp files; Y-17 deniability note; Y-20 timing comment; privacy policy and help now disclose the optional update check',
-        ]),
-    const _Entry(
-        '2.7.5',
-        [
-          'Security (audit X-01): V3 decryption no longer trusts the plaintext flags byte - the password and KEM channels are both tried unconditionally, so flipping that byte cannot change the outcome or make the file permanently unreadable',
-          'Name hygiene (X-02 / X-10): decrypted file names and .vctpub names are stripped of bidi / zero-width / control characters, padded when empty and capped when long, so the UI can no longer render a spoof like "photoexe.jpg"; the recipient dialog now says plainly that the name is not signed - trust the fingerprint',
-          'File info (X-03) now shows V3 / V4 instead of mislabelling every modern file as "V1 (classic)"; V4 also shows the deniability note',
-          'Shred verification (X-05 / X-06 / X-21): a configured decoy partition is fully decrypted too, and without one the decoy length ratio is checked; the recovered plaintext is compared with the original; a failed check deletes the damaged output and never the original',
-          'Misc: the key-password dialog now obeys panic lock (X-04); strength catches "P@ssw0rd1" and "aaaaaaaa1" (N-06 / N-08); 40 bits is correctly shown as about 3.5 years (N-07); the generator never returns a string shorter than the selected classes (X-09); legacy V-key checks do equal work on hit and miss (X-11); web temp names get a 128-bit random suffix (X-12); on-disk temp writes use a random suffix too (X-14); V1-old header length is 127 (X-22); out-of-range name lengths are rejected (X-19); output path equal to input is rejected (X-20)',
-        ]),
-    const _Entry(
-        '2.7.2',
-        [
-          'Security (audit C-S-2 / fix-02): before the original is shredded, the new container is now fully re-decrypted layer by layer instead of only checking the header HMAC - a damaged or truncated output is kept and the original is not destroyed',
-          'Notes (A-S-1 / A-S-2): auto-lock now also clears the note text being typed and any decrypted note; Save as file asks for confirmation because that copy is plaintext, and the false "never written to disk" wording was corrected',
-          'Password strength (A-S-5 / fix-03): one shared estimator for every field - leaked-password blacklist, leet normalisation, repeated units and long keyboard/alphabet runs; a weak key wrap password needs a second confirmation',
-          'Cracking-time text (N-01) now uses the honest 10k guesses per second (40 bits is about 3.5 years, not "months"); CI builds are gated on analyze plus tests (E-S-1); the stats "empty" state now includes decrypted bytes (N-04)',
-        ]),
-    const _Entry(
-        '2.7.1',
-        [
-          'Security (audit N-01): the decoy / duress / shred counters are now deleted outright instead of merely hidden - on the web they lived in plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; older counters are wiped at startup on every platform',
-          'Key generation checks the wrap password: a single character class (all digits, all letters or all symbols) now shows a clear warning, since eight digits fall in months',
-          'The web CSP now allows blob: in connect-src for drag-and-drop; the other security headers and the offline delivery strategy are unchanged',
-        ]),
+    const _Entry('2.8.0', [
+      'Help & Usage is now fully translated into Vietnamese, French and German (those users used to see Chinese only)',
+      'No raw exception text on any path (AE-01): main encrypt, hybrid encrypt, private-key decrypt and note decrypt now return clean error codes',
+      'Web picker limits follow the file type (AE-02): 64 MB for files to encrypt, 160 MB for .VCT containers, with a clear message when rejected',
+      'No automatic eviction of files a screen still uses (AE-03); every decrypted output is tracked and wiped when the screen closes or resets (AE-04)',
+      'Read/write failures report IO_ERROR instead of "corrupt" (AE-07); V3 trailing bytes report TRAILING_DATA (AE-08)',
+      'CI actions are pinned to commit SHAs and unzip to a fixed version (AE-05); a missing FLAG_SECURE now fails CI (AE-06)',
+      'Notes decrypt as strict UTF-8, so binary files no longer show as mojibake; key file names are valid on Windows (trailing dots, reserved device names)',
+    ]),
+    const _Entry('2.7.10', [
+      'Deniability can no longer be broken without a key (AD-01): new V4 files commit the decoy slot\'s exact length and bytes into the real partition\'s authentication, so trimming/appending the file or flipping any decoy byte makes the real password fail too; older files still open unchanged',
+      'Panic lock really locks (AD-02): auto-lock / panic lock now clears the result card, output path and original name, and wipes the in-memory web plaintext',
+      'Malformed containers stay quiet (AD-06 / AD-10): out-of-range length fields are reported as CORRUPT instead of raw exception text, and V3 requires the body to end exactly at EOF',
+      'Key file names sanitised (AD-05): bidi / zero-width / control characters are stripped and truncation happens on a UTF-8 byte boundary',
+      'Web memory is bounded (AD-04): one picked file is capped at 64 MB, the store at 128 MB, and temporary copies are released when the screen closes',
+      'Android backup & screenshots (AD-07): allowBackup=false plus FLAG_SECURE',
+    ]),
+    const _Entry('2.7.9', [
+      'Update download trust boundary made explicit (AB-01): the privacy policy now discloses the optional third-party mirror (gh.dpik.top) in all five languages, the mirror hint tells you to verify the SHA-256, and the mirror button only appears when a checksum is shown',
+      'Update check can no longer be hung by a slow response (AB-03): the whole response read now has a single overall deadline, not just a per-chunk gap',
+      'Mirror URL allow-list tightened (AB-02): it now requires an exact prefix and rejects ".." traversal, matching the page/asset checks',
+      'Checksum embedding is idempotent (AB-04): CI rewrites the block when SHA256SUMS.txt changes instead of leaving stale hashes; the SHA-256 label now says "integrity check, not a publisher signature" (AB-05); release notes drop raw table rows / heading markers (AB-08); new tests cover the checksum parser, mirror allow-list and case-sensitive path check (AB-07)',
+    ]),
+    const _Entry('2.7.8', [
+      'Checksum display now actually works (AA-01 / AA-02 / AA-04): the expected SHA-256 is read from the release notes the app already fetched, so it shows on every platform (web included) with no extra request - the "one GET to api.github.com" promise holds again, and the separate SHA256SUMS fetch that redirect/CSP rules blocked is gone',
+      'GitHub mirror download (new): if GitHub is slow or blocked, the update dialog offers a gh.dpik.top mirror of the same asset; the mirror host is allow-listed, opened only when you tap it and never contacted by the app itself',
+      'Web same-path guard truly fixed (Z-12 follow-up): the comparison is now case-sensitive, matching the case-sensitive in-memory store, so "Foo" and "foo" are no longer rejected as the same file',
+      'Release notes keep their line breaks (AA-03); the update URL allow-list resolves ".." and uses exact prefixes (AA-05); the response is read as a size-capped stream so the 1 MiB limit really bounds memory (AA-06); a long paste-repeat is detected beyond 64 characters (Z-10); the web download button disables after a successful download instead of silently failing on a second tap (AA-08)',
+    ]),
+    const _Entry('2.7.7', [
+      'Update-check hardening (audit Z-01 / Z-02 / Z-08): the web dialog no longer offers an Android APK and falls back to the releases page; every URL from the GitHub response is validated against an allow-list before opening; native builds disable HTTP redirects and re-check the response host',
+      'Response-text hygiene (Z-04 / NEW-05): the release tag and notes are stripped of bidi / zero-width / control characters and truncated by runes, and the response body is size-capped',
+      'Version comparison (Z-03) uses an anchored regex with pre-release ordering; a failed update check (Z-07) now reports whether it was an HTTP, network, parse, size or URL error; a verification I/O error (Z-09) keeps the output - only a definite mismatch deletes it',
+      'Vietnamese coverage gate (Z-06): a CI test asserts every English UI string has a Vietnamese translation, so an edited string can no longer silently fall back to English',
+      'Name & path guards (Z-10 / Z-11 / Z-12): the strength estimator\'s repeated-unit cap is raised from 32 to 64; an empty key-file name falls back to "key" instead of being rejected; web same-path comparison is case-sensitive again',
+      'V1 equal-work verification (NEW-02): a wrong V1 password now does the same PBKDF2 work as a correct one, closing a correct-vs-wrong timing side-channel; web file names are stripped of bidi / zero-width / control characters (NEW-03) and decrypted plaintext is zeroized after download (NEW-04); the offered download shows its expected SHA-256 (NEW-01) when the release publishes a checksum file',
+    ]),
+    const _Entry('2.7.6', [
+      'In-app update check: runs only when you tap it, reads the latest tag from api.github.com, and sends no identifiers; nothing is downloaded or installed automatically',
+      'The Chữ Nôm locale is replaced by Vietnamese (quốc ngữ), and the bundled TH-Feon font is gone - builds shrink by about 25 MB and the web first paint gets faster',
+      'Security: Y-01 no longer falsely rejects tiny files with shred enabled; Y-04 unifies the name-length cap; Y-19 equal-work V1 verification; Y-03 catches prefix/middle repeats; Y-06 blocks same-path output on encrypt and decrypt; Y-02 always writes V3 flags 0x03; Y-08/Y-18 verify the decoy plaintext and keep the output on I/O errors',
+      'Misc: Y-10 no longer loses both copies on a failed write; Y-14 README format table; Y-15 generator strips control characters; Y-16 QR sharing avoids temp files; Y-17 deniability note; Y-20 timing comment; privacy policy and help now disclose the optional update check',
+    ]),
+    const _Entry('2.7.5', [
+      'Security (audit X-01): V3 decryption no longer trusts the plaintext flags byte - the password and KEM channels are both tried unconditionally, so flipping that byte cannot change the outcome or make the file permanently unreadable',
+      'Name hygiene (X-02 / X-10): decrypted file names and .vctpub names are stripped of bidi / zero-width / control characters, padded when empty and capped when long, so the UI can no longer render a spoof like "photoexe.jpg"; the recipient dialog now says plainly that the name is not signed - trust the fingerprint',
+      'File info (X-03) now shows V3 / V4 instead of mislabelling every modern file as "V1 (classic)"; V4 also shows the deniability note',
+      'Shred verification (X-05 / X-06 / X-21): a configured decoy partition is fully decrypted too, and without one the decoy length ratio is checked; the recovered plaintext is compared with the original; a failed check deletes the damaged output and never the original',
+      'Misc: the key-password dialog now obeys panic lock (X-04); strength catches "P@ssw0rd1" and "aaaaaaaa1" (N-06 / N-08); 40 bits is correctly shown as about 3.5 years (N-07); the generator never returns a string shorter than the selected classes (X-09); legacy V-key checks do equal work on hit and miss (X-11); web temp names get a 128-bit random suffix (X-12); on-disk temp writes use a random suffix too (X-14); V1-old header length is 127 (X-22); out-of-range name lengths are rejected (X-19); output path equal to input is rejected (X-20)',
+    ]),
+    const _Entry('2.7.2', [
+      'Security (audit C-S-2 / fix-02): before the original is shredded, the new container is now fully re-decrypted layer by layer instead of only checking the header HMAC - a damaged or truncated output is kept and the original is not destroyed',
+      'Notes (A-S-1 / A-S-2): auto-lock now also clears the note text being typed and any decrypted note; Save as file asks for confirmation because that copy is plaintext, and the false "never written to disk" wording was corrected',
+      'Password strength (A-S-5 / fix-03): one shared estimator for every field - leaked-password blacklist, leet normalisation, repeated units and long keyboard/alphabet runs; a weak key wrap password needs a second confirmation',
+      'Cracking-time text (N-01) now uses the honest 10k guesses per second (40 bits is about 3.5 years, not "months"); CI builds are gated on analyze plus tests (E-S-1); the stats "empty" state now includes decrypted bytes (N-04)',
+    ]),
+    const _Entry('2.7.1', [
+      'Security (audit N-01): the decoy / duress / shred counters are now deleted outright instead of merely hidden - on the web they lived in plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; older counters are wiped at startup on every platform',
+      'Key generation checks the wrap password: a single character class (all digits, all letters or all symbols) now shows a clear warning, since eight digits fall in months',
+      'The web CSP now allows blob: in connect-src for drag-and-drop; the other security headers and the offline delivery strategy are unchanged',
+    ]),
     const _Entry(
         '2.7.0',
         [

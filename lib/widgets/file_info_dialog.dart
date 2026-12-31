@@ -46,13 +46,15 @@ Future<void> showFileInfoDialog(
   // label used to fall through to "V1 (classic)".
   final formatLabel = !info.isValid
       ? strings.infoFormatInvalid
-      : info.isV4
-          ? strings.infoFormatV4
-          : info.isV3
-              ? strings.infoFormatV3
-              : info.isV2
-                  ? strings.infoFormatV2
-                  : strings.infoFormatV1;
+      : info.isV5
+          ? strings.infoFormatV5
+          : info.isV4
+              ? strings.infoFormatV4
+              : info.isV3
+                  ? strings.infoFormatV3
+                  : info.isV2
+                      ? strings.infoFormatV2
+                      : strings.infoFormatV1;
 
   await showDialog<void>(
     context: context,
@@ -81,8 +83,7 @@ Future<void> showFileInfoDialog(
               const SizedBox(height: 8),
               _Row(
                 label: strings.infoPayload,
-                value: UsageStats.formatBytes(
-                    info.realCtLen!, strings.bytes),
+                value: UsageStats.formatBytes(info.realCtLen!, strings.bytes),
               ),
             ],
             const SizedBox(height: 8),
@@ -90,12 +91,12 @@ Future<void> showFileInfoDialog(
             const SizedBox(height: 8),
             _Row(
               label: strings.infoAlgo,
-              value: 'AES-256-GCM ×3',
+              value: info.isV5 ? strings.infoAlgoV5 : 'AES-256-GCM ×3',
             ),
             const SizedBox(height: 8),
             _Row(
               label: strings.infoKdf,
-              value: strings.infoKdfValue,
+              value: info.isV5 ? strings.infoKdfV5 : strings.infoKdfValue,
             ),
             const SizedBox(height: 8),
             _Row(
@@ -107,7 +108,8 @@ Future<void> showFileInfoDialog(
             // v2.7.7 (Y-17): the note text names V2, V3 and V4, so show it
             // for all three — a V3 file hides which unlock channel (password
             // / KEM) is present just as V2/V4 hide decoy/duress.
-            if (info.isValid && (info.isV2 || info.isV3 || info.isV4)) ...[
+            if (info.isValid &&
+                (info.isV2 || info.isV3 || info.isV4 || info.isV5)) ...[
               const SizedBox(height: 16),
               Container(
                 width: double.infinity,

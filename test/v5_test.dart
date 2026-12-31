@@ -125,7 +125,8 @@ void main() {
     }
   });
 
-  test('V5 chunk tamper / reorder / truncate / append / header tamper', () async {
+  test('V5 chunk tamper / reorder / truncate / append / header tamper',
+      () async {
     final d = _tmp();
     try {
       final data = _bytes(20000, 7);
@@ -162,12 +163,10 @@ void main() {
       expect(await tryDecrypt(swap), 'CORRUPT');
 
       // Truncate by one byte.
-      expect(
-          await tryDecrypt(orig.sublist(0, orig.length - 1)), 'CORRUPT');
+      expect(await tryDecrypt(orig.sublist(0, orig.length - 1)), 'CORRUPT');
 
       // Append a byte.
-      expect(
-          await tryDecrypt([...orig, 0]), 'TRAILING_DATA');
+      expect(await tryDecrypt([...orig, 0]), 'TRAILING_DATA');
 
       // Flip a prefix byte (argon memory parameter out of range).
       final badPrefix = Uint8List.fromList(orig);
@@ -190,7 +189,8 @@ void main() {
       expect(await tryDecrypt(badWrap), 'WRONG_PASSWORD');
 
       // Original still decrypts and body size is as expected.
-      expect(bodyLen, 2 * (info.realPlainLen + 16 * ((info.realPlainLen + cs - 1) ~/ cs)));
+      expect(bodyLen,
+          2 * (info.realPlainLen + 16 * ((info.realPlainLen + cs - 1) ~/ cs)));
     } finally {
       _rm(d);
     }
@@ -307,8 +307,8 @@ void main() {
       final input = _write(d, 'legacy.bin', data);
 
       final v5out = '${d.path}/v5.vct';
-      final r5 = await encryptFile(input, 'correct-horse-1', null,
-          outputPath: v5out);
+      final r5 =
+          await encryptFile(input, 'correct-horse-1', null, outputPath: v5out);
       expect(r5.success, isTrue, reason: r5.error);
       expect(detectFormat(File(v5out).readAsBytesSync()), fmtV5);
       final info = inspectVctFile(v5out);
@@ -356,6 +356,200 @@ void main() {
       final r2 = await decryptFileWithKey(p, priv, null);
       expect(r2.success, isFalse);
       expect(r2.error, 'CORRUPT');
+    } finally {
+      _rm(d);
+    }
+  });
+
+  test('V5 decoy filler comes from a CSPRNG, not a 32-bit PRNG (AF-01)',
+      () async {
+    final d = _tmp();
+    try {
+      final input = _write(d, 'f.bin', _bytes(10000, 7));
+      final out1 = '${d.path}/f1.vct';
+      await _enc(input, out1, password: 'correct-horse-1');
+      final b1 = File(out1).readAsBytesSync();
+      final info = parseV5Prefix(Uint8List.fromList(b1.sublist(0, 52)))!;
+      final numChunks =
+          (info.realPlainLen + info.chunkSize - 1) ~/ info.chunkSize;
+      final bodyLen = info.realPlainLen + numChunks * 16;
+      expect(b1.length, info.headerLen + 2 * bodyLen);
+      final decoy1 =
+          b1.sublist(info.headerLen + bodyLen, info.headerLen + 2 * bodyLen);
+
+      // The old filler was xorshift32 seeded from 4 bytes: the next output
+      // word could be predicted from the first one.
+      final seed =
+          ByteData.sublistView(Uint8List.fromList(decoy1.sublist(0, 4)))
+              .getUint32(0, Endian.little);
+      final next =
+          ByteData.sublistView(Uint8List.fromList(decoy1.sublist(4, 8)))
+              .getUint32(0, Endian.little);
+      int xs(int x, int a, int b, int c) {
+        x ^= (x << a) & 0xFFFFFFFF;
+        x ^= x >>> b;
+        x ^= (x << c) & 0xFFFFFFFF;
+        return x & 0xFFFFFFFF;
+      }
+
+      for (final (a, b, c) in [
+        (13, 17, 5),
+        (13, 7, 17),
+        (5, 17, 13),
+        (7, 9, 13),
+      ]) {
+        expect(xs(seed | 1, a, b, c), isNot(next));
+        expect(xs(seed, a, b, c), isNot(next));
+      }
+
+      // Two encryptions of the same plaintext must not share filler, and
+      // the filler must not be a constant/zero run.
+      final out2 = '${d.path}/f2.vct';
+      await _enc(input, out2, password: 'correct-horse-1');
+      final b2 = File(out2).readAsBytesSync();
+      final decoy2 =
+          b2.sublist(info.headerLen + bodyLen, info.headerLen + 2 * bodyLen);
+      expect(decoy1, isNot(equals(decoy2)));
+      expect(decoy1.toSet().length, greaterThan(200));
+    } finally {
+      _rm(d);
+    }
+  });
+
+  test('V5 rejects decoy combined with recipient keys (AF-11)', () async {
+    final d = _tmp();
+    try {
+      final (pub, _) = generateKeyPair('R');
+      final input = _write(d, 'r.bin', _bytes(1200, 2));
+      final decoy = _write(d, 'decoy.bin', _bytes(1200, 3));
+      final r = await encryptFile(
+        input,
+        'correct-horse-1',
+        null,
+        outputPath: '${d.path}/out.vct',
+        options: EncryptOptions(
+          recipients: [pub],
+          decoyPassword: 'decoy-pass-1',
+          decoyFilePath: decoy,
+          v5Params: _fast,
+        ),
+      );
+      expect(r.success, isFalse);
+      expect(r.error, 'DECOY_WITH_RECIPIENTS');
+      expect(File('${d.path}/out.vct').existsSync(), isFalse);
+    } finally {
+      _rm(d);
+    }
+  });
+
+  test('V5 duress destroys tampered containers before validation (AF-12)',
+      () async {
+    final d = _tmp();
+    try {
+      for (final tamper in ['append', 'truncate', 'flags']) {
+        final input = _write(d, 'du_$tamper.bin', _bytes(12000, 9));
+        final out = '${d.path}/du_$tamper.vct';
+        await _enc(input, out,
+            password: 'correct-horse-1', duressPassword: 'duress-pass-1');
+        final bytes = File(out).readAsBytesSync();
+        final bad = Uint8List.fromList(bytes);
+        if (tamper == 'append') {
+          File(out).writeAsBytesSync([...bad, 0x42], flush: true);
+        } else if (tamper == 'truncate') {
+          File(out)
+              .writeAsBytesSync(bad.sublist(0, bad.length - 1), flush: true);
+        } else {
+          bad[13] = 1; // flags byte
+          File(out).writeAsBytesSync(bad, flush: true);
+        }
+        final r = await decryptFile(out, 'duress-pass-1', null);
+        expect(r.success, isFalse, reason: tamper);
+        expect(r.duressTriggered, isTrue, reason: tamper);
+        expect(File(out).existsSync(), isFalse, reason: tamper);
+        // Second attempt sees the container gone (documented behaviour).
+        final r2 = await decryptFile(out, 'duress-pass-1', null);
+        expect(r2.success, isFalse, reason: tamper);
+
+        // Control: an intact copy still opens with the real password.
+        File(out).writeAsBytesSync(bytes, flush: true);
+        final rr = await decryptFile(out, 'correct-horse-1', null);
+        expect(rr.success, isTrue, reason: '$tamper: ${rr.error}');
+      }
+    } finally {
+      _rm(d);
+    }
+  });
+
+  test('V5 rejects out-of-range Argon2id parameters without heavy work (AF-16)',
+      () async {
+    final d = _tmp();
+    try {
+      final input = _write(d, 'p.bin', _bytes(2000, 5));
+      final out = '${d.path}/p.vct';
+      await _enc(input, out, password: 'correct-horse-1');
+      final bad = Uint8List.fromList(File(out).readAsBytesSync());
+      final bd = ByteData.sublistView(bad);
+      // Old ceiling: 256 MiB / 10 iterations.
+      bd.setUint32(34, 262144, Endian.little);
+      bd.setUint32(38, 10, Endian.little);
+      final p = '${d.path}/p_bad.vct';
+      File(p).writeAsBytesSync(bad, flush: true);
+      final sw = Stopwatch()..start();
+      final r = await decryptFile(p, 'correct-horse-1', null);
+      sw.stop();
+      expect(r.success, isFalse);
+      expect(r.error, 'CORRUPT');
+      expect(sw.elapsedMilliseconds, lessThan(1000));
+
+      // The encrypt side rejects params above the new cap too.
+      final r2 = await encryptFile(
+        input,
+        'correct-horse-1',
+        null,
+        outputPath: '${d.path}/big.vct',
+        options: const EncryptOptions(
+          v5Params: V5Params(
+            memoryKib: 131072,
+            iterations: 10,
+            parallelism: 1,
+            chunkSize: 4096,
+          ),
+        ),
+      );
+      expect(r2.success, isFalse);
+      expect(r2.error, 'BAD_PARAMS');
+    } finally {
+      _rm(d);
+    }
+  });
+
+  test('V5 shredOriginal also shreds the decoy source (AF-15)', () async {
+    final d = _tmp();
+    try {
+      final realData = _bytes(6000, 11);
+      final decoyData = _bytes(7000, 12);
+      final input = _write(d, 'real.bin', realData);
+      final decoy = _write(d, 'decoy.bin', decoyData);
+      final out = '${d.path}/sh.vct';
+      await _enc(
+        input,
+        out,
+        password: 'correct-horse-1',
+        decoyPassword: 'decoy-pass-1',
+        decoyFile: decoy,
+        shred: true,
+      );
+      expect(File(input).existsSync(), isFalse);
+      expect(File(decoy).existsSync(), isFalse);
+
+      final r = await decryptFile(out, 'decoy-pass-1', null,
+          outputPath: '${d.path}/out_decoy.bin');
+      expect(r.success, isTrue, reason: r.error);
+      expect(File(r.outputPath!).readAsBytesSync(), decoyData);
+      final r2 = await decryptFile(out, 'correct-horse-1', null,
+          outputPath: '${d.path}/out_real.bin');
+      expect(r2.success, isTrue, reason: r2.error);
+      expect(File(r2.outputPath!).readAsBytesSync(), realData);
     } finally {
       _rm(d);
     }

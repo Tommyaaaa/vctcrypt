@@ -6,15 +6,18 @@ import 'dart:typed_data';
 
 import 'package:path/path.dart' as p;
 
+import 'vfs_limits.dart';
+
 /// Browser stand-in for the file system: produced files live here until
 /// the user downloads them.
 ///
-/// Key files (.vctpub / .vctkey) are the only entries persisted across
-/// reloads: the public half is not secret and the private half is
-/// wrapped with its own password, so localStorage is a fair stand-in for
-/// the Documents folder used by the native builds.
+/// v3.0.1 (W-10): key files are session-only by default. Persisting them to
+/// localStorage is now an explicit opt-in (and can be cleared from the Keys
+/// screen); previously every key was written to localStorage as soon as it
+/// was created or imported.
 const String _keysDir = 'VCTCrypt-Keys';
 const String _lsPrefix = 'vctcrypt.key.';
+const String _lsPersistFlag = 'vctcrypt.keysPersist';
 
 /// v2.7.10 (audit AD-04): bound the in-memory store. v2.8.0 (AE-02/AE-03):
 /// the cap follows the engine's own limits instead of a single 64 MB value -
@@ -118,7 +121,7 @@ bool existsAt(String path) => _store.containsKey(path);
 void writeBytes(String path, List<int> data) {
   final bytes = Uint8List.fromList(data);
   _store[path] = bytes;
-  if (path.startsWith('$_keysDir/')) {
+  if (path.startsWith('$_keysDir/') && keyPersistenceEnabled) {
     try {
       html.window.localStorage['$_lsPrefix${p.basename(path)}'] =
           base64Encode(bytes);
@@ -130,6 +133,96 @@ void writeBytes(String path, List<int> data) {
     }
   }
 }
+
+// ---- Key persistence opt-in (v3.0.1, W-10) ----
+
+/// True only when the user explicitly opted in to remembering key files in
+/// this browser. Defaults to false (session-only).
+bool get keyPersistenceEnabled {
+  try {
+    return html.window.localStorage[_lsPersistFlag] == '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Number of key files currently stored in localStorage (including keys
+/// left behind by older versions).
+int get persistedKeyCount {
+  try {
+    final ls = html.window.localStorage;
+    var n = 0;
+    for (final k in ls.keys) {
+      if (k.startsWith(_lsPrefix)) n++;
+    }
+    return n;
+  } catch (_) {
+    return 0;
+  }
+}
+
+void setKeyPersistenceEnabled(bool on) {
+  try {
+    final ls = html.window.localStorage;
+    if (on) {
+      ls[_lsPersistFlag] = '1';
+      for (final e in _store.entries) {
+        if (!e.key.startsWith('$_keysDir/')) continue;
+        try {
+          ls['$_lsPrefix${p.basename(e.key)}'] = base64Encode(e.value);
+        } catch (err) {
+          _lastKeyPersistError = err.toString();
+        }
+      }
+    } else {
+      ls.remove(_lsPersistFlag);
+      _removePersistedEntries();
+    }
+  } catch (err) {
+    _lastKeyPersistError = err.toString();
+  }
+}
+
+void _removePersistedEntries() {
+  try {
+    final ls = html.window.localStorage;
+    final del = <String>[];
+    for (final k in ls.keys) {
+      if (k.startsWith(_lsPrefix)) del.add(k);
+    }
+    for (final k in del) {
+      ls.remove(k);
+    }
+  } catch (_) {}
+}
+
+/// Forgets every key file stored in this browser (both the localStorage
+/// copy and the in-session copy), zeroising the memory first.
+void clearPersistedKeys() {
+  try {
+    final ls = html.window.localStorage;
+    final del = <String>[];
+    for (final k in ls.keys) {
+      if (k.startsWith(_lsPrefix)) del.add(k);
+    }
+    for (final k in del) {
+      final path = '$_keysDir/${k.substring(_lsPrefix.length)}';
+      final b = _store[path];
+      if (b != null) {
+        try {
+          b.fillRange(0, b.length, 0);
+        } catch (_) {}
+        _store.remove(path);
+      }
+      ls.remove(k);
+    }
+  } catch (_) {}
+}
+
+/// v3.0.1 (AF-05d): cap on the bytes a single writer may accumulate in the
+/// browser heap (input files are capped at 64/160 MB by the picker; a V5
+/// container is at most ~2x its input, so 192 MiB is never legitimate).
+const int _maxWriterBytes = 192 * 1024 * 1024;
 
 /// v3.0.0: browser-side streaming writer. The bytes still live in memory
 /// (that is all a page has), but the chunked V5 engine no longer makes
@@ -145,6 +238,12 @@ class ByteWriter {
   void add(List<int> data) {
     if (_closed) throw StateError('writer closed');
     if (data.isEmpty) return;
+    if (written + data.length > _maxWriterBytes) {
+      _buf.clear();
+      written = 0;
+      _closed = true;
+      throw const VfsLimitException('FILE_TOO_LARGE');
+    }
     _buf.add(data);
     written += data.length;
   }
@@ -255,7 +354,8 @@ String _safeName(String raw) {
   // notes.
   var name = raw
       .replaceAll(RegExp(r'[\x00-\x1f\x7f]'), '')
-      .replaceAll(RegExp(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '')
+      .replaceAll(
+          RegExp(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]'), '')
       .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
       .trim();
   name = name.replaceAll(RegExp(r'[. ]+$'), '');

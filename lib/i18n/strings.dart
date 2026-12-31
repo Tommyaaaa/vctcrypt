@@ -52,18 +52,22 @@ class AppStrings {
 
   static AppStrings of(AppLanguage lang) => AppStrings(lang);
 
-
   // ---- Vietnamese lookup (v2.7.6) -------------------------------------
   // Keyed by the English source string. Parameterised entries keep their
   // \$var tokens; _viTemplates matches them against the already-interpolated
   // runtime string and substitutes the captured values.
   static const Map<String, String> _vi = {
     'Authenticate to unlock the private key': 'Xác thực để mở khóa khóa riêng',
-    'This key is protected by the system keychain on another device or profile.': 'Khóa này được bảo vệ bởi chuỗi khóa hệ thống trên thiết bị hoặc hồ sơ khác.',
-    'Protected by the system keychain - unlock with biometrics or device credentials.': 'Được bảo vệ bởi chuỗi khóa hệ thống — mở khóa bằng sinh trắc học hoặc thông tin đăng nhập thiết bị.',
-    'Biometric authentication failed or was cancelled.': 'Xác thực sinh trắc học thất bại hoặc đã bị hủy.',
-    'Store in system keychain (biometric unlock)': 'Lưu trong chuỗi khóa hệ thống (mở khóa bằng sinh trắc học)',
-    'Wraps the private key with a device key held in Keychain / Keystore / TPM instead of a password.': 'Bọc khóa riêng bằng khóa thiết bị lưu trong Keychain / Keystore / TPM thay vì mật khẩu.',
+    'This key is protected by the system keychain on another device or profile.':
+        'Khóa này được bảo vệ bởi chuỗi khóa hệ thống trên thiết bị hoặc hồ sơ khác.',
+    'Protected by the system keychain - unlock with biometrics or device credentials.':
+        'Được bảo vệ bởi chuỗi khóa hệ thống — mở khóa bằng sinh trắc học hoặc thông tin đăng nhập thiết bị.',
+    'Biometric authentication failed or was cancelled.':
+        'Xác thực sinh trắc học thất bại hoặc đã bị hủy.',
+    'Store in system keychain (biometric unlock)':
+        'Lưu trong chuỗi khóa hệ thống (mở khóa bằng sinh trắc học)',
+    'Wraps the private key with a device key held in Keychain / Keystore / TPM instead of a password.':
+        'Bọc khóa riêng bằng khóa thiết bị lưu trong Keychain / Keystore / TPM thay vì mật khẩu.',
     'System keychain': 'Chuỗi khóa hệ thống',
     'Too many recipients (maximum 32).': 'Quá nhiều người nhận (tối đa 32).',
     'Could not read or write the file. Check free space and permissions.':
@@ -72,92 +76,184 @@ class AppStrings {
         'Tệp có thêm byte sau phần nội dung đã mã hóa nên không được giải mã. Hãy đề nghị người gửi xuất lại bằng phiên bản hiện tại.',
     'File is too large to load in the browser (64 MB for files to encrypt, 160 MB for .VCT containers).':
         'Tệp quá lớn để tải trong trình duyệt (64 MB cho tệp cần mã hóa, 160 MB cho vùng chứa .VCT).',
-    'v2.7.5 (security): V3 decryption no longer trusts the plaintext flags byte - both channels are tried, so a one-byte flip cannot break the file; decrypted and key file names are stripped of bidi/zero-width characters; file info shows V3/V4 correctly; shredding now also verifies the decoy partition and compares the recovered plaintext; the key dialog obeys panic lock; strength catches "P@ssw0rd1" and near-repeats. v2.7.2 (security): the original is shredded only after the freshly written container is fully re-decrypted layer by layer (audit C-S-2); auto-lock also clears the note text and any decrypted note; Save as file confirms that the copy is plaintext; one strength estimator is shared by every field and weak key wrap passwords need a second confirmation; cracking-time text uses the honest 10k guesses/s. v2.7.1 (security): the decoy / duress / shred counters are removed entirely instead of only hidden - on the web they were plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; old counters are wiped at startup on every platform. Key generation now warns when the .vctkey wrap password uses a single character class (eight digits fall in months), and the web CSP allows blob: for drag-and-drop. v2.7.0 web edition: a full browser port with the same Material 3 interface - decoy partition, duress password (a duress hit is rejected exactly like a wrong password) and ML-KEM-768 recipient keys all work on the web; the private key stays password-wrapped inside this browser and can be downloaded as a backup. New in v2.6.0 (security): the V4 header also authenticates the partition slot, the on-disk version/flags bytes and the duress slot, so swapping real/decoy slots or grafting a duress slot is rejected; the recipient fingerprint is shown and must be confirmed before encrypting to a .vctpub; note temp files use a private 0700 directory with random names, and encrypted output names are randomized; ML-KEM paths enforce size ceilings; passwords count Unicode code points and need at least 8; duress shred I/O no longer scales with file size; decrypted names drop bidi and zero-width characters. Files from v2.5.0 and older still open.': 'v2.7.5 (bảo mật): giải mã V3 không còn tin byte cờ dạng rõ — cả hai kênh đều được thử, nên lật một byte không thể làm hỏng tệp; tên tệp giải mã và tên .vctpub được loại bỏ ký tự bidi/độ rộng không; thông tin tệp hiển thị đúng V3/V4; việc xóa an toàn giờ xác minh cả phân vùng mồi và so sánh bản rõ thu hồi; hộp thoại khóa tuân theo khóa hoảng loạn; đo độ mạnh bắt được "P@ssw0rd1" và chuỗi gần lặp. v2.7.2 (bảo mật): tệp gốc chỉ bị xóa sau khi vùng chứa mới được giải mã thử đầy đủ từng lớp (kiểm toán C-S-2); tự khóa cũng xóa văn bản ghi chú và ghi chú đã giải mã; Lưu thành tệp xác nhận bản sao là văn bản rõ; một bộ ước lượng độ mạnh dùng chung cho mọi trường và mật khẩu bọc khóa yếu cần xác nhận lần hai; thời gian bẻ khóa dùng 10 nghìn lần đoán/giây trung thực. v2.7.1 (bảo mật): bộ đếm mồi/ép buộc/xóa bị loại bỏ hoàn toàn thay vì chỉ ẩn — trên web chúng nằm trong localStorage dạng rõ, nên "duressFired" cho kẻ quan sát biết có mật khẩu ép buộc và đã từng dùng; bộ đếm cũ bị xóa khi khởi động trên mọi nền tảng. Tạo khóa giờ cảnh báo khi mật khẩu bọc .vctkey chỉ dùng một lớp ký tự (tám chữ số chỉ trụ được vài tháng), và CSP web cho phép blob: để kéo thả. Bản web v2.7.0: chuyển đầy đủ lên trình duyệt với cùng giao diện Material 3 — phân vùng mồi, mật khẩu ép buộc (bị từ chối y như mật khẩu sai) và khóa người nhận ML-KEM-768 đều chạy trên web; khóa riêng vẫn được bọc bằng mật khẩu trong trình duyệt này và có thể tải xuống làm bản sao lưu. Mới trong v2.6.0 (bảo mật): tiêu đề V4 cũng xác thực vị trí phân vùng, các byte phiên bản/cờ trên đĩa và vị trí ép buộc, nên hoán đổi vị trí thật/mồi hoặc ghép vị trí ép buộc đều bị từ chối; vân tay người nhận được hiển thị và phải xác nhận trước khi mã hóa tới .vctpub; tệp tạm ghi chú dùng thư mục riêng 0700 với tên ngẫu nhiên, và tên đầu ra mã hóa cũng ngẫu nhiên; các đường ML-KEM áp giới hạn kích thước; mật khẩu đếm theo điểm mã Unicode và cần ít nhất 8; I/O xóa do ép buộc không còn tăng theo kích thước tệp; tên giải mã loại bỏ ký tự bidi và độ rộng không. Tệp từ v2.5.0 trở về trước vẫn mở được.',
-    'You are about to encrypt to "\$name" (fingerprint \$fp).\n\nA .vctpub file carries no built-in authenticity. If it was replaced in transit, the attacker can read your file and the real recipient cannot. Compare this fingerprint with the recipient out-of-band before continuing.\n\nThe name is only a label: it is not signed and can be set to anything by whoever made the file. Trust the fingerprint, not the name.': 'Bạn sắp mã hóa cho "\$name" (vân tay \$fp).\n\nTệp .vctpub không có khả năng xác thực tích hợp. Nếu nó bị thay trên đường truyền, kẻ tấn công đọc được tệp của bạn còn người nhận thật thì không. Hãy đối chiếu vân tay này qua kênh khác trước khi tiếp tục.\n\nTên chỉ là nhãn: nó không được ký và ai tạo tệp cũng có thể đặt bất kỳ tên nào. Hãy tin vân tay, không tin tên.',
-    'Best-effort: overwrite the original with one pass of random data, then delete it. On SSDs, snapshots and copy-on-write filesystems the physical blocks cannot be guaranteed overwritten - encryption is the real protection. Runs only after the output is verified.': 'Nỗ lực tốt nhất: ghi đè tệp gốc một lượt dữ liệu ngẫu nhiên rồi xóa. Trên SSD, ảnh chụp nhanh và hệ thống tệp copy-on-write, không thể đảm bảo ghi đè khối vật lý — mã hóa mới là bảo vệ thật sự. Chỉ chạy sau khi đầu ra được xác minh.',
-    'The key pair was generated, but this browser refused to persist it (private window, blocked site data or storage full). The .vctkey cannot be recovered after you close this tab - download a backup now.': 'Cặp khóa đã được tạo, nhưng trình duyệt từ chối lưu (cửa sổ riêng tư, dữ liệu trang bị chặn hoặc hết dung lượng). Không thể khôi phục .vctkey sau khi đóng tab — hãy tải bản sao lưu ngay.',
-    'VCTCrypt has no background networking: no telemetry, no analytics, no ads. Encryption and decryption run 100% on your device. The only network request is the optional update check you tap yourself.': 'VCTCrypt không có hoạt động mạng nền: không telemetry, không phân tích, không quảng cáo. Mã hóa và giải mã chạy 100% trên thiết bị của bạn. Yêu cầu mạng duy nhất là mục Kiểm tra cập nhật tùy chọn do bạn tự bấm.',
-    'A .vctpub PUBLIC key is what others use to encrypt files TO you - share it freely. A .vctkey PRIVATE key unlocks those files - keep it secret; it is stored password-protected.': 'Khóa CÔNG KHAI .vctpub là thứ người khác dùng để mã hóa tệp GỬI CHO bạn — hãy chia sẻ tự do. Khóa RIÊNG .vctkey mở các tệp đó — hãy giữ bí mật; nó được lưu với mật khẩu bảo vệ.',
-    '"\$name" will be deleted from this device. Files already encrypted with it are NOT affected, but a deleted private key can never decrypt them again. This cannot be undone.': '"\$name" sẽ bị xóa khỏi thiết bị này. Các tệp đã mã hóa bằng nó KHÔNG bị ảnh hưởng, nhưng khóa riêng đã xóa sẽ không bao giờ giải mã lại được. Không thể hoàn tác.',
-    'The text becomes a normal .VCT file. Decrypted text is only held in memory; it is written to disk solely when you explicitly choose Save as file, copy or share.': 'Văn bản trở thành tệp .VCT bình thường. Văn bản đã giải mã chỉ nằm trong bộ nhớ; chỉ được ghi ra đĩa khi bạn chủ động chọn Lưu thành tệp, sao chép hoặc chia sẻ.',
-    'V2, V3 and V4 files always contain all advanced slots. It is impossible to tell from this file whether a decoy or duress password is set - that is by design.': 'Tệp V2, V3 và V4 luôn chứa đủ mọi vị trí nâng cao. Không thể biết từ tệp này liệu có đặt mật khẩu mồi hay mật khẩu ép buộc — đó là chủ ý.',
-    'The decrypted note will be written to disk as PLAINTEXT. Anyone with access to that file can read it. Save it only where you accept that risk.': 'Ghi chú đã giải mã sẽ được ghi ra đĩa dưới dạng VĂN BẢN RÕ. Bất kỳ ai truy cập được tệp đó đều đọc được. Chỉ lưu ở nơi bạn chấp nhận rủi ro này.',
-    'Password is optional now: with a password the file opens with EITHER the password or the private key; without it, ONLY the private key works.': 'Mật khẩu giờ là tùy chọn: có mật khẩu thì tệp mở bằng MẬT KHẨU hoặc khóa riêng; không có thì CHỈ khóa riêng mở được.',
-    'Wrong password or file corrupted. If this file was encrypted to a recipient key, open it on the Keys page with the matching private key.': 'Sai mật khẩu hoặc tệp bị hỏng. Nếu tệp được mã hóa cho khóa người nhận, hãy mở ở trang Khóa bằng khóa riêng tương ứng.',
-    'Compute SHA-256 / SHA-512 / SHA-3-256 of any file - streamed, so huge files work too - and compare it against an expected checksum.': 'Tính SHA-256 / SHA-512 / SHA-3-256 của bất kỳ tệp nào — theo luồng, nên tệp lớn vẫn chạy — và so sánh với mã kiểm tra mong đợi.',
-    'VCTCrypt runs fully offline: no telemetry, no analytics, no ads. All encryption and decryption happens 100% on your device.': 'VCTCrypt chạy hoàn toàn ngoại tuyến: không telemetry, không phân tích, không quảng cáo. Mọi mã hóa và giải mã diễn ra 100% trên thiết bị của bạn.',
-    'Post-quantum recipient encryption. With a recipient key the password becomes optional - leave it empty for key-only files.': 'Mã hóa hậu lượng tử cho người nhận. Với khóa người nhận, mật khẩu trở nên tùy chọn — để trống để có tệp chỉ dùng khóa.',
-    'Recipient mode (V3) has no decoy partition and no duress password. If you need deniability, encrypt with a password only.': 'Chế độ người nhận (V3) không có phân vùng mồi và mật khẩu ép buộc. Nếu cần chối bỏ, hãy chỉ mã hóa bằng mật khẩu.',
-    'VCT-Crypt v1.2\nTriple AES-256-GCM + PBKDF2\n600,000 iterations\n+ Decoy / Duress partitions\n+ ML-KEM-768 hybrid (FIPS 203)': 'VCT-Crypt v1.2\nAES-256-GCM ba lớp + PBKDF2\n600.000 vòng lặp\n+ Phân vùng mồi / ép buộc\n+ Kết hợp ML-KEM-768 (FIPS 203)',
-    'This file does not contain readable text. If it was encrypted on the Encrypt tab, decrypt it there instead.': 'Tệp này không chứa văn bản đọc được. Nếu nó được mã hóa ở tab Mã hóa, hãy giải mã ở đó.',
-    'Weak: only about \$bits bits - roughly \$time at 10,000 guesses per second. Mix at least two character types.': 'Yếu: chỉ khoảng \$bits bit — chừng \$time với 10.000 lần đoán/giây. Hãy trộn ít nhất hai loại ký tự.',
-    'Only runs when you tap it. Contacts api.github.com once; nothing is downloaded or installed automatically.': 'Chỉ chạy khi bạn bấm. Liên hệ api.github.com một lần; không tự tải hay cài đặt gì.',
+    'v2.7.5 (security): V3 decryption no longer trusts the plaintext flags byte - both channels are tried, so a one-byte flip cannot break the file; decrypted and key file names are stripped of bidi/zero-width characters; file info shows V3/V4 correctly; shredding now also verifies the decoy partition and compares the recovered plaintext; the key dialog obeys panic lock; strength catches "P@ssw0rd1" and near-repeats. v2.7.2 (security): the original is shredded only after the freshly written container is fully re-decrypted layer by layer (audit C-S-2); auto-lock also clears the note text and any decrypted note; Save as file confirms that the copy is plaintext; one strength estimator is shared by every field and weak key wrap passwords need a second confirmation; cracking-time text uses the honest 10k guesses/s. v2.7.1 (security): the decoy / duress / shred counters are removed entirely instead of only hidden - on the web they were plaintext localStorage, so "duressFired" told an observer that a duress password existed and had been used; old counters are wiped at startup on every platform. Key generation now warns when the .vctkey wrap password uses a single character class (eight digits fall in months), and the web CSP allows blob: for drag-and-drop. v2.7.0 web edition: a full browser port with the same Material 3 interface - decoy partition, duress password (a duress hit is rejected exactly like a wrong password) and ML-KEM-768 recipient keys all work on the web; the private key stays password-wrapped inside this browser and can be downloaded as a backup. New in v2.6.0 (security): the V4 header also authenticates the partition slot, the on-disk version/flags bytes and the duress slot, so swapping real/decoy slots or grafting a duress slot is rejected; the recipient fingerprint is shown and must be confirmed before encrypting to a .vctpub; note temp files use a private 0700 directory with random names, and encrypted output names are randomized; ML-KEM paths enforce size ceilings; passwords count Unicode code points and need at least 8; duress shred I/O no longer scales with file size; decrypted names drop bidi and zero-width characters. Files from v2.5.0 and older still open.':
+        'v2.7.5 (bảo mật): giải mã V3 không còn tin byte cờ dạng rõ — cả hai kênh đều được thử, nên lật một byte không thể làm hỏng tệp; tên tệp giải mã và tên .vctpub được loại bỏ ký tự bidi/độ rộng không; thông tin tệp hiển thị đúng V3/V4; việc xóa an toàn giờ xác minh cả phân vùng mồi và so sánh bản rõ thu hồi; hộp thoại khóa tuân theo khóa hoảng loạn; đo độ mạnh bắt được "P@ssw0rd1" và chuỗi gần lặp. v2.7.2 (bảo mật): tệp gốc chỉ bị xóa sau khi vùng chứa mới được giải mã thử đầy đủ từng lớp (kiểm toán C-S-2); tự khóa cũng xóa văn bản ghi chú và ghi chú đã giải mã; Lưu thành tệp xác nhận bản sao là văn bản rõ; một bộ ước lượng độ mạnh dùng chung cho mọi trường và mật khẩu bọc khóa yếu cần xác nhận lần hai; thời gian bẻ khóa dùng 10 nghìn lần đoán/giây trung thực. v2.7.1 (bảo mật): bộ đếm mồi/ép buộc/xóa bị loại bỏ hoàn toàn thay vì chỉ ẩn — trên web chúng nằm trong localStorage dạng rõ, nên "duressFired" cho kẻ quan sát biết có mật khẩu ép buộc và đã từng dùng; bộ đếm cũ bị xóa khi khởi động trên mọi nền tảng. Tạo khóa giờ cảnh báo khi mật khẩu bọc .vctkey chỉ dùng một lớp ký tự (tám chữ số chỉ trụ được vài tháng), và CSP web cho phép blob: để kéo thả. Bản web v2.7.0: chuyển đầy đủ lên trình duyệt với cùng giao diện Material 3 — phân vùng mồi, mật khẩu ép buộc (bị từ chối y như mật khẩu sai) và khóa người nhận ML-KEM-768 đều chạy trên web; khóa riêng vẫn được bọc bằng mật khẩu trong trình duyệt này và có thể tải xuống làm bản sao lưu. Mới trong v2.6.0 (bảo mật): tiêu đề V4 cũng xác thực vị trí phân vùng, các byte phiên bản/cờ trên đĩa và vị trí ép buộc, nên hoán đổi vị trí thật/mồi hoặc ghép vị trí ép buộc đều bị từ chối; vân tay người nhận được hiển thị và phải xác nhận trước khi mã hóa tới .vctpub; tệp tạm ghi chú dùng thư mục riêng 0700 với tên ngẫu nhiên, và tên đầu ra mã hóa cũng ngẫu nhiên; các đường ML-KEM áp giới hạn kích thước; mật khẩu đếm theo điểm mã Unicode và cần ít nhất 8; I/O xóa do ép buộc không còn tăng theo kích thước tệp; tên giải mã loại bỏ ký tự bidi và độ rộng không. Tệp từ v2.5.0 trở về trước vẫn mở được.',
+    'You are about to encrypt to "\$name" (fingerprint \$fp).\n\nA .vctpub file carries no built-in authenticity. If it was replaced in transit, the attacker can read your file and the real recipient cannot. Compare this fingerprint with the recipient out-of-band before continuing.\n\nThe name is only a label: it is not signed and can be set to anything by whoever made the file. Trust the fingerprint, not the name.':
+        'Bạn sắp mã hóa cho "\$name" (vân tay \$fp).\n\nTệp .vctpub không có khả năng xác thực tích hợp. Nếu nó bị thay trên đường truyền, kẻ tấn công đọc được tệp của bạn còn người nhận thật thì không. Hãy đối chiếu vân tay này qua kênh khác trước khi tiếp tục.\n\nTên chỉ là nhãn: nó không được ký và ai tạo tệp cũng có thể đặt bất kỳ tên nào. Hãy tin vân tay, không tin tên.',
+    'Best-effort: overwrite the original with one pass of random data, then delete it. On SSDs, snapshots and copy-on-write filesystems the physical blocks cannot be guaranteed overwritten - encryption is the real protection. Runs only after the output is verified.':
+        'Nỗ lực tốt nhất: ghi đè tệp gốc một lượt dữ liệu ngẫu nhiên rồi xóa. Trên SSD, ảnh chụp nhanh và hệ thống tệp copy-on-write, không thể đảm bảo ghi đè khối vật lý — mã hóa mới là bảo vệ thật sự. Chỉ chạy sau khi đầu ra được xác minh.',
+    'The key pair was generated, but this browser refused to persist it (private window, blocked site data or storage full). The .vctkey cannot be recovered after you close this tab - download a backup now.':
+        'Cặp khóa đã được tạo, nhưng trình duyệt từ chối lưu (cửa sổ riêng tư, dữ liệu trang bị chặn hoặc hết dung lượng). Không thể khôi phục .vctkey sau khi đóng tab — hãy tải bản sao lưu ngay.',
+    'VCTCrypt has no background networking: no telemetry, no analytics, no ads. Encryption and decryption run 100% on your device. The only network request is the optional update check you tap yourself.':
+        'VCTCrypt không có hoạt động mạng nền: không telemetry, không phân tích, không quảng cáo. Mã hóa và giải mã chạy 100% trên thiết bị của bạn. Yêu cầu mạng duy nhất là mục Kiểm tra cập nhật tùy chọn do bạn tự bấm.',
+    'A .vctpub PUBLIC key is what others use to encrypt files TO you - share it freely. A .vctkey PRIVATE key unlocks those files - keep it secret; it is stored password-protected.':
+        'Khóa CÔNG KHAI .vctpub là thứ người khác dùng để mã hóa tệp GỬI CHO bạn — hãy chia sẻ tự do. Khóa RIÊNG .vctkey mở các tệp đó — hãy giữ bí mật; nó được lưu với mật khẩu bảo vệ.',
+    '"\$name" will be deleted from this device. Files already encrypted with it are NOT affected, but a deleted private key can never decrypt them again. This cannot be undone.':
+        '"\$name" sẽ bị xóa khỏi thiết bị này. Các tệp đã mã hóa bằng nó KHÔNG bị ảnh hưởng, nhưng khóa riêng đã xóa sẽ không bao giờ giải mã lại được. Không thể hoàn tác.',
+    'The text becomes a normal .VCT file. Decrypted text is only held in memory; it is written to disk solely when you explicitly choose Save as file, copy or share.':
+        'Văn bản trở thành tệp .VCT bình thường. Văn bản đã giải mã chỉ nằm trong bộ nhớ; chỉ được ghi ra đĩa khi bạn chủ động chọn Lưu thành tệp, sao chép hoặc chia sẻ.',
+    'V5 files always contain real and decoy bodies of identical length (random filler when no decoy is configured), and older formats always contain all advanced slots. It is impossible to tell from this file whether a decoy or duress password is set - that is by design.':
+        'Tệp V5 luôn chứa phần thật và phần mồi dài bằng nhau (khi không có mồi thì lấp bằng dữ liệu ngẫu nhiên mật mã), các định dạng cũ luôn chứa đủ mọi vị trí nâng cao. Không thể biết từ tệp này liệu có đặt mật khẩu mồi hay mật khẩu ép buộc — đó là chủ ý.',
+    'The decrypted note will be written to disk as PLAINTEXT. Anyone with access to that file can read it. Save it only where you accept that risk.':
+        'Ghi chú đã giải mã sẽ được ghi ra đĩa dưới dạng VĂN BẢN RÕ. Bất kỳ ai truy cập được tệp đó đều đọc được. Chỉ lưu ở nơi bạn chấp nhận rủi ro này.',
+    'Password is optional now: with a password the file opens with EITHER the password or the private key; without it, ONLY the private key works.':
+        'Mật khẩu giờ là tùy chọn: có mật khẩu thì tệp mở bằng MẬT KHẨU hoặc khóa riêng; không có thì CHỈ khóa riêng mở được.',
+    'Wrong password or file corrupted. If this file was encrypted to a recipient key, open it on the Keys page with the matching private key.':
+        'Sai mật khẩu hoặc tệp bị hỏng. Nếu tệp được mã hóa cho khóa người nhận, hãy mở ở trang Khóa bằng khóa riêng tương ứng.',
+    'Compute SHA-256 / SHA-512 / SHA-3-256 of any file - streamed, so huge files work too - and compare it against an expected checksum.':
+        'Tính SHA-256 / SHA-512 / SHA-3-256 của bất kỳ tệp nào — theo luồng, nên tệp lớn vẫn chạy — và so sánh với mã kiểm tra mong đợi.',
+    'VCTCrypt runs fully offline: no telemetry, no analytics, no ads. All encryption and decryption happens 100% on your device.':
+        'VCTCrypt chạy hoàn toàn ngoại tuyến: không telemetry, không phân tích, không quảng cáo. Mọi mã hóa và giải mã diễn ra 100% trên thiết bị của bạn.',
+    'Post-quantum recipient encryption. With a recipient key the password becomes optional - leave it empty for key-only files.':
+        'Mã hóa hậu lượng tử cho người nhận. Với khóa người nhận, mật khẩu trở nên tùy chọn — để trống để có tệp chỉ dùng khóa.',
+    'Recipient mode cannot be combined with a decoy partition or duress wipe: a recipient private key always unlocks the real content. If you need deniability, encrypt with a password only.':
+        'Chế độ người nhận không thể kết hợp với phân vùng mồi hoặc xóa do ép buộc: khóa riêng người nhận luôn mở nội dung thật. Nếu cần chối bỏ, hãy chỉ mã hóa bằng mật khẩu.',
+    'VCT-Crypt v5\nChunked AES-256-GCM + Argon2id\nML-KEM-768 (FIPS 203)\n+ Streaming, multi-gigabyte files\n+ Multi-recipient & CLI':
+        'VCT-Crypt v5\nAES-256-GCM theo khối + Argon2id\nML-KEM-768 (FIPS 203)\n+ Xử lý theo luồng, tệp khổng lồ\n+ Nhiều người nhận & CLI',
+    'Biometric or device authentication is not available on this device.':
+        'Xác thực sinh trắc học hoặc thiết bị không khả dụng trên thiết bị này.',
+    'V5 (streaming chunks)': 'V5 (khối theo luồng)',
+    'AES-256-GCM (chunked)': 'AES-256-GCM (theo khối)',
+    'Argon2id · 19 MiB · t=2': 'Argon2id · 19 MiB · t=2',
+    'Browser key storage': 'Lưu trữ khóa trong trình duyệt',
+    'Remember keys in this browser': 'Ghi nhớ khóa trong trình duyệt này',
+    'Off by default: keys stay in memory and are gone when the tab closes. When on, keys are saved in this browser\'s local storage.':
+        'Mặc định tắt: khóa chỉ nằm trong bộ nhớ và mất khi đóng thẻ. Khi bật, khóa được lưu trong bộ nhớ cục bộ của trình duyệt này.',
+    'Clear stored keys': 'Xóa khóa đã lưu',
+    'Keys stored in this browser were cleared.':
+        'Đã xóa các khóa được lưu trong trình duyệt này.',
+    'What\'s new in v3.0.1': 'Có gì mới trong v3.0.1',
+    '• Fresh ocean-blue theme and a redesigned home screen\n• V5 hardening: secure random filler, duress wipes even tampered containers, decoy originals are shredded\n• Honest deniability notes, V5 file info, multi-file drag and drop\n• Web keys stay in memory unless you opt in; panic lock clears selections\n• CLI: per-command help, hidden password prompt, Termux paths fixed':
+        '• Giao diện xanh đại dương mới và màn hình chính thiết kế lại\n• Củng cố V5: bộ lấp ngẫu nhiên an toàn, ép buộc vẫn xóa dù tệp bị sửa, xóa cả tệp gốc mồi\n• Ghi chú chối bỏ trung thực, thông tin V5, kéo thả nhiều tệp\n• Khóa web chỉ trong bộ nhớ trừ khi bật lưu; khóa hoảng loạn xóa lựa chọn\n• CLI: trợ giúp từng lệnh, nhập mật khẩu ẩn, sửa đường dẫn Termux',
+    'This file does not contain readable text. If it was encrypted on the Encrypt tab, decrypt it there instead.':
+        'Tệp này không chứa văn bản đọc được. Nếu nó được mã hóa ở tab Mã hóa, hãy giải mã ở đó.',
+    'Weak: only about \$bits bits - roughly \$time at 10,000 guesses per second. Mix at least two character types.':
+        'Yếu: chỉ khoảng \$bits bit — chừng \$time với 10.000 lần đoán/giây. Hãy trộn ít nhất hai loại ký tự.',
+    'Only runs when you tap it. Contacts api.github.com once; nothing is downloaded or installed automatically.':
+        'Chỉ chạy khi bạn bấm. Liên hệ api.github.com một lần; không tự tải hay cài đặt gì.',
     'Mirror download': 'Tải qua gương',
-    'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file; it is a third-party proxy. Always verify it against the SHA-256 above.': 'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp; đây là proxy của bên thứ ba. Luôn kiểm tra tệp bằng SHA-256 ở trên.',
-    'Keys are kept in this browser, and the private key stays password-wrapped. Download a copy to back it up.': 'Khóa được giữ trong trình duyệt này, và khóa riêng vẫn được bọc bằng mật khẩu. Hãy tải một bản sao để dự phòng.',
-    'WARNING: entering this password during decryption PERMANENTLY DESTROYS the encrypted file. Irreversible!': 'CẢNH BÁO: nhập mật khẩu này khi giải mã sẽ PHÁ HỦY VĨNH VIỄN tệp đã mã hóa. Không thể hoàn tác!',
-    'Saved to the app Documents folder. Use Share / Save below to store it anywhere (iCloud Drive included).': 'Đã lưu vào thư mục Documents của ứng dụng. Dùng Chia sẻ / Lưu bên dưới để cất ở bất kỳ đâu (kể cả iCloud Drive).',
-    'Statistics are stored locally on this device only. No file names, passwords or paths are ever recorded.': 'Thống kê chỉ lưu cục bộ trên thiết bị này. Không bao giờ ghi tên tệp, mật khẩu hay đường dẫn.',
-    'Decoy / duress options cannot be combined with a recipient key. Clear them or remove the recipient.': 'Không thể kết hợp tùy chọn mồi / ép buộc với khóa người nhận. Hãy xóa chúng hoặc bỏ khóa người nhận.',
-    'This file carries an ML-KEM recipient channel - it can be opened with the recipient private key.': 'Tệp này có kênh người nhận ML-KEM — có thể mở bằng khóa riêng của người nhận.',
-    'Batch mode: the decoy partition is unavailable here. Encrypt files one by one to use a decoy.': 'Chế độ hàng loạt: không dùng được phân vùng mồi ở đây. Hãy mã hóa từng tệp để dùng mồi.',
-    'Entering this password during decryption reveals the decoy file instead of the real one.': 'Nhập mật khẩu này khi giải mã sẽ hiện tệp mồi thay vì tệp thật.',
-    'The decoy partition and duress password are unavailable when encrypting to a public key.': 'Không dùng được phân vùng mồi và mật khẩu ép buộc khi mã hóa tới khóa công khai.',
-    'The file does NOT match the expected checksum. It may be corrupted or tampered with.': 'Tệp KHÔNG khớp mã kiểm tra mong đợi. Có thể đã hỏng hoặc bị can thiệp.',
-    'Saved to \$dir. Share the .vctpub file with anyone who should encrypt files to you.': 'Đã lưu vào \$dir. Hãy chia sẻ tệp .vctpub với những ai cần mã hóa tệp gửi cho bạn.',
-    'Protects the .vctkey file only. Losing it loses every file encrypted to this key.': 'Chỉ bảo vệ tệp .vctkey. Mất nó là mất mọi tệp đã mã hóa cho khóa này.',
-    'This file has no password channel - only the recipient private key can open it.': 'Tệp này không có kênh mật khẩu — chỉ khóa riêng của người nhận mở được.',
-    'The .VCT file is saved to the VCTCrypt folder - open the Files app to find it.': 'Tệp .VCT được lưu vào thư mục VCTCrypt — mở ứng dụng Tệp để tìm.',
-    'No key files yet. Generate a pair or import existing .vctpub / .vctkey files.': 'Chưa có tệp khóa. Hãy tạo một cặp hoặc nhập tệp .vctpub / .vctkey có sẵn.',
-    'After you copy a generated password, the clipboard is wiped automatically.': 'Sau khi bạn sao chép mật khẩu đã tạo, clipboard tự động bị xóa.',
-    'VCTCrypt is free, open-source and ad-free. Donate to support development.': 'VCTCrypt miễn phí, mã nguồn mở và không quảng cáo. Hãy ủng hộ để phát triển dự án.',
-    'File is too large (limit 64 MB). Split or compress it before encrypting.': 'Tệp quá lớn (giới hạn 64 MB). Hãy chia nhỏ hoặc nén trước khi mã hóa.',
-    'The output path is the same as the input file. Choose a different name.': 'Đường dẫn đầu ra trùng với tệp đầu vào. Hãy chọn tên khác.',
-    'Could not check for updates. Check your connection and try again.': 'Không kiểm tra được cập nhật. Hãy kiểm tra kết nối và thử lại.',
-    'The file stays inside this browser tab - download it to keep it.': 'Tệp vẫn ở trong tab trình duyệt này — hãy tải xuống để giữ lại.',
-    'A private key cannot open this file - use the password instead.': 'Khóa riêng không mở được tệp này — hãy dùng mật khẩu.',
-    'Duress password must differ from the main and decoy passwords.': 'Mật khẩu ép buộc phải khác mật khẩu chính và mật khẩu mồi.',
-    'Nothing can open this file: no password and no recipient key.': 'Không gì mở được tệp này: không có mật khẩu và không có khóa người nhận.',
-    'Saved to the VCTCrypt folder - open the Files app to find it.': 'Đã lưu vào thư mục VCTCrypt — mở ứng dụng Tệp để tìm.',
-    'Output verification failed - original file was NOT shredded.': 'Xác minh đầu ra thất bại — tệp gốc KHÔNG bị xóa.',
-    'Select a valid .vctpub recipient key or turn the option off.': 'Hãy chọn khóa người nhận .vctpub hợp lệ hoặc tắt tùy chọn.',
-    'Pick a plausible file to show (e.g. an innocent document)': 'Chọn một tệp trông hợp lý để hiển thị (ví dụ một tài liệu vô hại)',
-    'Clears entered passwords after a period of inactivity.': 'Xóa mật khẩu đã nhập sau một khoảng không hoạt động.',
-    'Encrypt to this public key (password becomes optional)': 'Mã hóa tới khóa công khai này (mật khẩu trở nên tùy chọn)',
-    'The file is intact - it matches the expected checksum.': 'Tệp nguyên vẹn — khớp với mã kiểm tra mong đợi.',
-    'A decoy file was selected - set a decoy password too.': 'Đã chọn tệp mồi — hãy đặt cả mật khẩu mồi.',
-    'All counters will be cleared. This cannot be undone.': 'Mọi bộ đếm sẽ bị xóa. Không thể hoàn tác.',
-    'Every donation keeps the project going - thank you!': 'Mỗi khoản ủng hộ giúp dự án tiếp tục — cảm ơn bạn!',
-    'Paste the checksum you were given, then tap Compare': 'Dán mã kiểm tra được cung cấp, rồi chạm So sánh',
-    'The decoy partition is not available in batch mode.': 'Không dùng được phân vùng mồi ở chế độ hàng loạt.',
-    'Decoy password must differ from the main password.': 'Mật khẩu mồi phải khác mật khẩu chính.',
-    'Generate, import and share post-quantum key pairs': 'Tạo, nhập và chia sẻ cặp khóa hậu lượng tử',
-    'VCTCrypt \$latest is available. You have \$current.': 'VCTCrypt \$latest đã có. Bạn đang dùng \$current.',
-    'Algorithm: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)': 'Thuật toán: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
-    'Pick the palette you like. Applies instantly.': 'Chọn bảng màu bạn thích. Áp dụng ngay.',
-    'AGPL-3.0 License - free, open source, no ads': 'Giấy phép AGPL-3.0 — miễn phí, mã nguồn mở, không quảng cáo',
-    'Pick the .vctkey file and enter its password': 'Chọn tệp .vctkey và nhập mật khẩu của nó',
-    'e.g. "Laptop" or "Tommy" (shown to senders)': 'ví dụ "Laptop" hoặc "Tommy" (hiển thị cho người gửi)',
+    'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file; it is a third-party proxy. Always verify it against the SHA-256 above.':
+        'Nếu GitHub chậm hoặc bị chặn, gương (gh.dpik.top) tải cùng tệp; đây là proxy của bên thứ ba. Luôn kiểm tra tệp bằng SHA-256 ở trên.',
+    'Keys live in this browser tab and the private key stays password-wrapped. Enable browser key storage below to keep them across reloads; download a copy to back it up.':
+        'Khóa chỉ nằm trong thẻ trình duyệt này và khóa riêng vẫn được bọc bằng mật khẩu. Bật lưu trữ khóa bên dưới để giữ chúng sau khi tải lại; hãy tải một bản sao để dự phòng.',
+    'WARNING: entering this password during decryption PERMANENTLY DESTROYS the encrypted file. Irreversible!':
+        'CẢNH BÁO: nhập mật khẩu này khi giải mã sẽ PHÁ HỦY VĨNH VIỄN tệp đã mã hóa. Không thể hoàn tác!',
+    'Saved to the app Documents folder. Use Share / Save below to store it anywhere (iCloud Drive included).':
+        'Đã lưu vào thư mục Documents của ứng dụng. Dùng Chia sẻ / Lưu bên dưới để cất ở bất kỳ đâu (kể cả iCloud Drive).',
+    'Statistics are stored locally on this device only. No file names, passwords or paths are ever recorded.':
+        'Thống kê chỉ lưu cục bộ trên thiết bị này. Không bao giờ ghi tên tệp, mật khẩu hay đường dẫn.',
+    'Decoy / duress options cannot be combined with a recipient key. Clear them or remove the recipient.':
+        'Không thể kết hợp tùy chọn mồi / ép buộc với khóa người nhận. Hãy xóa chúng hoặc bỏ khóa người nhận.',
+    'This file carries an ML-KEM recipient channel - it can be opened with the recipient private key.':
+        'Tệp này có kênh người nhận ML-KEM — có thể mở bằng khóa riêng của người nhận.',
+    'Batch mode: the decoy partition is unavailable here. Encrypt files one by one to use a decoy.':
+        'Chế độ hàng loạt: không dùng được phân vùng mồi ở đây. Hãy mã hóa từng tệp để dùng mồi.',
+    'Entering this password during decryption reveals the decoy file instead of the real one.':
+        'Nhập mật khẩu này khi giải mã sẽ hiện tệp mồi thay vì tệp thật.',
+    'The decoy partition and duress password are unavailable when encrypting to a public key.':
+        'Không dùng được phân vùng mồi và mật khẩu ép buộc khi mã hóa tới khóa công khai.',
+    'The file does NOT match the expected checksum. It may be corrupted or tampered with.':
+        'Tệp KHÔNG khớp mã kiểm tra mong đợi. Có thể đã hỏng hoặc bị can thiệp.',
+    'Saved to \$dir. Share the .vctpub file with anyone who should encrypt files to you.':
+        'Đã lưu vào \$dir. Hãy chia sẻ tệp .vctpub với những ai cần mã hóa tệp gửi cho bạn.',
+    'Protects the .vctkey file only. Losing it loses every file encrypted to this key.':
+        'Chỉ bảo vệ tệp .vctkey. Mất nó là mất mọi tệp đã mã hóa cho khóa này.',
+    'This file has no password channel - only the recipient private key can open it.':
+        'Tệp này không có kênh mật khẩu — chỉ khóa riêng của người nhận mở được.',
+    'The .VCT file is saved to the VCTCrypt folder - open the Files app to find it.':
+        'Tệp .VCT được lưu vào thư mục VCTCrypt — mở ứng dụng Tệp để tìm.',
+    'No key files yet. Generate a pair or import existing .vctpub / .vctkey files.':
+        'Chưa có tệp khóa. Hãy tạo một cặp hoặc nhập tệp .vctpub / .vctkey có sẵn.',
+    'After you copy a generated password, the clipboard is wiped automatically.':
+        'Sau khi bạn sao chép mật khẩu đã tạo, clipboard tự động bị xóa.',
+    'VCTCrypt is free, open-source and ad-free. Donate to support development.':
+        'VCTCrypt miễn phí, mã nguồn mở và không quảng cáo. Hãy ủng hộ để phát triển dự án.',
+    'File is too large (limit 64 MB). Split or compress it before encrypting.':
+        'Tệp quá lớn (giới hạn 64 MB). Hãy chia nhỏ hoặc nén trước khi mã hóa.',
+    'The output path is the same as the input file. Choose a different name.':
+        'Đường dẫn đầu ra trùng với tệp đầu vào. Hãy chọn tên khác.',
+    'Could not check for updates. Check your connection and try again.':
+        'Không kiểm tra được cập nhật. Hãy kiểm tra kết nối và thử lại.',
+    'The file stays inside this browser tab - download it to keep it.':
+        'Tệp vẫn ở trong tab trình duyệt này — hãy tải xuống để giữ lại.',
+    'A private key cannot open this file - use the password instead.':
+        'Khóa riêng không mở được tệp này — hãy dùng mật khẩu.',
+    'Duress password must differ from the main and decoy passwords.':
+        'Mật khẩu ép buộc phải khác mật khẩu chính và mật khẩu mồi.',
+    'Nothing can open this file: no password and no recipient key.':
+        'Không gì mở được tệp này: không có mật khẩu và không có khóa người nhận.',
+    'Saved to the VCTCrypt folder - open the Files app to find it.':
+        'Đã lưu vào thư mục VCTCrypt — mở ứng dụng Tệp để tìm.',
+    'Output verification failed - original file was NOT shredded.':
+        'Xác minh đầu ra thất bại — tệp gốc KHÔNG bị xóa.',
+    'Select a valid .vctpub recipient key or turn the option off.':
+        'Hãy chọn khóa người nhận .vctpub hợp lệ hoặc tắt tùy chọn.',
+    'Pick a plausible file to show (e.g. an innocent document)':
+        'Chọn một tệp trông hợp lý để hiển thị (ví dụ một tài liệu vô hại)',
+    'Clears entered passwords after a period of inactivity.':
+        'Xóa mật khẩu đã nhập sau một khoảng không hoạt động.',
+    'Encrypt to this public key (password becomes optional)':
+        'Mã hóa tới khóa công khai này (mật khẩu trở nên tùy chọn)',
+    'The file is intact - it matches the expected checksum.':
+        'Tệp nguyên vẹn — khớp với mã kiểm tra mong đợi.',
+    'A decoy file was selected - set a decoy password too.':
+        'Đã chọn tệp mồi — hãy đặt cả mật khẩu mồi.',
+    'All counters will be cleared. This cannot be undone.':
+        'Mọi bộ đếm sẽ bị xóa. Không thể hoàn tác.',
+    'Every donation keeps the project going - thank you!':
+        'Mỗi khoản ủng hộ giúp dự án tiếp tục — cảm ơn bạn!',
+    'Paste the checksum you were given, then tap Compare':
+        'Dán mã kiểm tra được cung cấp, rồi chạm So sánh',
+    'The decoy partition is not available in batch mode.':
+        'Không dùng được phân vùng mồi ở chế độ hàng loạt.',
+    'Decoy password must differ from the main password.':
+        'Mật khẩu mồi phải khác mật khẩu chính.',
+    'Generate, import and share post-quantum key pairs':
+        'Tạo, nhập và chia sẻ cặp khóa hậu lượng tử',
+    'VCTCrypt \$latest is available. You have \$current.':
+        'VCTCrypt \$latest đã có. Bạn đang dùng \$current.',
+    'Algorithm: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)':
+        'Thuật toán: VCT-Crypt V5 (AES-256-GCM + Argon2id + ML-KEM-768)',
+    'Pick the palette you like. Applies instantly.':
+        'Chọn bảng màu bạn thích. Áp dụng ngay.',
+    'AGPL-3.0 License - free, open source, no ads':
+        'Giấy phép AGPL-3.0 — miễn phí, mã nguồn mở, không quảng cáo',
+    'Pick the .vctkey file and enter its password':
+        'Chọn tệp .vctkey và nhập mật khẩu của nó',
+    'e.g. "Laptop" or "Tommy" (shown to senders)':
+        'ví dụ "Laptop" hoặc "Tommy" (hiển thị cho người gửi)',
     'Deriving keys (Argon2id)...': 'Đang dẫn xuất khóa (Argon2id)...',
-    'Optional. Decoy partition and duress wipe.': 'Tùy chọn. Phân vùng mồi và xóa do ép buộc.',
-    'This private key does not match the file.': 'Khóa riêng này không khớp với tệp.',
-    'Secure any file with triple AES-256-GCM': 'Bảo vệ bất kỳ tệp nào bằng AES-256-GCM ba lớp',
-    'Or drag and drop a file here (desktop)': 'Hoặc kéo thả tệp vào đây (máy tính)',
-    'Password too short (min 8 characters).': 'Mật khẩu quá ngắn (tối thiểu 8 ký tự).',
-    'Encrypt to a Public Key (ML-KEM-768)': 'Mã hóa tới khóa công khai (ML-KEM-768)',
-    'Decrypting (chunked AES-256-GCM)...': 'Đang giải mã (AES-256-GCM theo khối)...',
-    'Encrypting (chunked AES-256-GCM)...': 'Đang mã hóa (AES-256-GCM theo khối)...',
-    'Panic lock: clear all passwords now': 'Khóa hoảng loạn: xóa mọi mật khẩu ngay',
+    'Optional. Decoy partition and duress wipe.':
+        'Tùy chọn. Phân vùng mồi và xóa do ép buộc.',
+    'This private key does not match the file.':
+        'Khóa riêng này không khớp với tệp.',
+    'Secure any file with triple AES-256-GCM':
+        'Bảo vệ bất kỳ tệp nào bằng AES-256-GCM ba lớp',
+    'Or drag and drop a file here (desktop)':
+        'Hoặc kéo thả tệp vào đây (máy tính)',
+    'Password too short (min 8 characters).':
+        'Mật khẩu quá ngắn (tối thiểu 8 ký tự).',
+    'Encrypt to a Public Key (ML-KEM-768)':
+        'Mã hóa tới khóa công khai (ML-KEM-768)',
+    'Decrypting (chunked AES-256-GCM)...':
+        'Đang giải mã (AES-256-GCM theo khối)...',
+    'Encrypting (chunked AES-256-GCM)...':
+        'Đang mã hóa (AES-256-GCM theo khối)...',
+    'Panic lock: clear all passwords now':
+        'Khóa hoảng loạn: xóa mọi mật khẩu ngay',
     'Private key (.vctkey) - keep secret': 'Khóa riêng (.vctkey) — giữ bí mật',
-    'Public key (.vctpub) - share freely': 'Khóa công khai (.vctpub) — chia sẻ tự do',
+    'Public key (.vctpub) - share freely':
+        'Khóa công khai (.vctpub) — chia sẻ tự do',
     'Securely shredding original file...': 'Đang xóa an toàn tệp gốc...',
     'Select at least one character type.': 'Hãy chọn ít nhất một loại ký tự.',
-    'Copied. Clipboard clears in \$n s.': 'Đã sao chép. Clipboard sẽ xóa sau \$n giây.',
+    'Copied. Clipboard clears in \$n s.':
+        'Đã sao chép. Clipboard sẽ xóa sau \$n giây.',
     'Enter an expected checksum first': 'Hãy nhập mã kiểm tra mong đợi trước',
     'Original file securely shredded.': 'Tệp gốc đã được xóa an toàn.',
     'Shred original after encryption': 'Xóa tệp gốc sau khi mã hóa',
     'Directories are not supported.': 'Không hỗ trợ thư mục.',
-    'Key not stored in this browser': 'Khóa không được lưu trong trình duyệt này',
+    'Key not stored in this browser':
+        'Khóa không được lưu trong trình duyệt này',
     'Not a valid VCTCrypt key file.': 'Không phải tệp khóa VCTCrypt hợp lệ.',
     'Which screen the app opens on.': 'Màn hình ứng dụng mở lúc đầu.',
     'You are on the latest version.': 'Bạn đang dùng phiên bản mới nhất.',
@@ -199,11 +295,16 @@ class AppStrings {
     'Save unencrypted copy?': 'Lưu bản sao chưa mã hóa?',
     'Website address copied': 'Đã sao chép địa chỉ trang web',
     'Checking for updates…': 'Đang kiểm tra cập nhật…',
-    'Could not reach the update server. Check your connection and try again.': 'Không kết nối được máy chủ cập nhật. Kiểm tra kết nối rồi thử lại.',
-    'The update server returned an error. Try again later.': 'Máy chủ cập nhật báo lỗi. Thử lại sau.',
-    'Could not read the update information. Try again later.': 'Không đọc được thông tin cập nhật. Thử lại sau.',
-    'SHA-256 checksum (integrity check, not a publisher signature)': 'Mã SHA-256 (kiểm tra toàn vẹn, không phải chữ ký nhà phát hành)',
-    'Could not read back the output file to verify it. The original file was NOT shredded - check your disk and try again.': 'Không đọc lại được tệp đầu ra để kiểm tra. Tệp gốc KHÔNG bị xóa — hãy kiểm tra ổ đĩa và thử lại.',
+    'Could not reach the update server. Check your connection and try again.':
+        'Không kết nối được máy chủ cập nhật. Kiểm tra kết nối rồi thử lại.',
+    'The update server returned an error. Try again later.':
+        'Máy chủ cập nhật báo lỗi. Thử lại sau.',
+    'Could not read the update information. Try again later.':
+        'Không đọc được thông tin cập nhật. Thử lại sau.',
+    'SHA-256 checksum (integrity check, not a publisher signature)':
+        'Mã SHA-256 (kiểm tra toàn vẹn, không phải chữ ký nhà phát hành)',
+    'Could not read back the output file to verify it. The original file was NOT shredded - check your disk and try again.':
+        'Không đọc lại được tệp đầu ra để kiểm tra. Tệp gốc KHÔNG bị xóa — hãy kiểm tra ổ đĩa và thử lại.',
     'Confirm recipient key': 'Xác nhận khóa người nhận',
     'No recipient selected': 'Chưa chọn người nhận',
     'Not a valid VCT file.': 'Không phải tệp VCT hợp lệ.',
@@ -452,7 +553,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v3.0.0';
+  String get appVersion => 'v3.0.1';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -515,9 +616,12 @@ class AppStrings {
       tr('Saved', '已保存', 'Enregistré', 'Gespeichert', '㐌留');
   String get noteSaveAsFile => tr('Save as file', '另存为文件',
       'Enregistrer en tant que fichier', 'Als Datei speichern', '留成集信');
-  String get noteSaveAsWarnTitle => tr('Save unencrypted copy?',
-      '保存未加密副本？', 'Enregistrer une copie non chiffrée ?',
-      'Unverschlüsselte Kopie speichern?', '留未碼化之本？');
+  String get noteSaveAsWarnTitle => tr(
+      'Save unencrypted copy?',
+      '保存未加密副本？',
+      'Enregistrer une copie non chiffrée ?',
+      'Unverschlüsselte Kopie speichern?',
+      '留未碼化之本？');
   String get noteSaveAsWarnBody => tr(
       'The decrypted note will be written to disk as PLAINTEXT. Anyone with access to that file can read it. Save it only where you accept that risk.',
       '解密后的笔记将以明文写入磁盘，任何能访问该文件的人都能读取。请仅在可接受此风险的位置保存。',
@@ -588,6 +692,7 @@ class AppStrings {
       'Protège uniquement le fichier .vctkey. Le perdre, c\'est perdre tous les fichiers chiffrés avec cette clé.',
       'Schützt nur die .vctkey-Datei. Wer es verliert, verliert alle mit diesem Schlüssel verschlüsselten Dateien.',
       '只護 .vctkey 集信本身。失它羅失每㐌用鎖尼碼化之集信。');
+
   /// v2.7.1 (audit N-02): a .vctkey is a long-term private key, so a
   /// single-character-class password (e.g. 8 digits) is flagged even
   /// though it passes the length check.
@@ -604,16 +709,14 @@ class AppStrings {
       'Faible : environ $bits bits seulement - environ $time à 10 000 essais/s. Mélangez au moins deux types de caractères.',
       'Schwach: nur etwa $bits Bit - rund $time bei 10.000 Versuchen/s. Mindestens zwei Zeichentypen mischen.',
       '弱：僅約 $bits 位，每秒一萬試約需 $time。請混用至少兩類字。');
-  String get timeMinutes =>
-      tr('minutes', '分钟', 'minutes', 'Minuten', '分');
+  String get timeMinutes => tr('minutes', '分钟', 'minutes', 'Minuten', '分');
   String get timeHours => tr('hours', '小时', 'heures', 'Stunden', '時');
   String get timeDays => tr('days', '天', 'jours', 'Tage', '日');
   String get timeYears => tr('years', '年', 'ans', 'Jahre', '年');
-  String get weakPwTitle =>
-      tr('Weak password', '密码偏弱', 'Mot de passe faible',
-          'Schwaches Passwort', '密口弱');
-  String get useAnyway => tr('Use anyway', '仍然使用', 'Utiliser quand même',
-      'Trotzdem verwenden', '仍用');
+  String get weakPwTitle => tr('Weak password', '密码偏弱', 'Mot de passe faible',
+      'Schwaches Passwort', '密口弱');
+  String get useAnyway => tr(
+      'Use anyway', '仍然使用', 'Utiliser quand même', 'Trotzdem verwenden', '仍用');
   String get keySaveFailedTitle => tr(
       'Key not stored in this browser',
       '密钥未能保存在浏览器中',
@@ -678,10 +781,10 @@ class AppStrings {
 
   /// Shown instead of the folder path in the browser build.
   String get keysWebNote => tr(
-      'Keys are kept in this browser, and the private key stays password-wrapped. Download a copy to back it up.',
-      '密钥保存在当前浏览器中，私钥始终受密码保护。可下载文件做备份。',
-      'Les clés restent dans ce navigateur et la clé privée demeure protégée par mot de passe. Téléchargez une copie pour la sauvegarder.',
-      'Schlüssel bleiben in diesem Browser, der private Schlüssel bleibt passwortgeschützt. Laden Sie eine Kopie als Backup herunter.',
+      'Keys live in this browser tab and the private key stays password-wrapped. Enable browser key storage below to keep them across reloads; download a copy to back it up.',
+      '密钥仅保存在当前浏览器标签页中，私钥始终受密码保护。可在下方开启“浏览器密钥存储”以跨刷新保留；也可下载文件做备份。',
+      'Les clés vivent dans cet onglet et la clé privée demeure protégée par mot de passe. Activez le stockage ci-dessous pour les conserver après rechargement ; téléchargez une copie pour la sauvegarder.',
+      'Schlüssel leben in diesem Browser-Tab, der private Schlüssel bleibt passwortgeschützt. Aktivieren Sie unten den Schlüsselspeicher, um sie über Reloads hinweg zu behalten; laden Sie eine Kopie als Backup herunter.',
       '鎖得留固 Browser 尼，鎖私仍得密口保護。下載一份朱備份。');
   String get mlkemLabel => 'ML-KEM-768';
 
@@ -783,11 +886,11 @@ class AppStrings {
 
   // ---- v2.5.0 (M7): V3 recipient mode has no deniability features ----
   String get recipientDeniabilityNote => tr(
-      'Recipient mode (V3) has no decoy partition and no duress password. If you need deniability, encrypt with a password only.',
-      '公钥模式（V3）不支持伪装分区与胁迫密码。如需可否认性，请仅用密码加密。',
-      'Le mode destinataire (V3) n\'a ni partition leurre ni mot de passe de contrainte. Pour la déniabilité, chiffrez uniquement par mot de passe.',
-      'Der Empfängermodus (V3) hat weder Täuschungspartition noch Zwangspasswort. Für Abstreitbarkeit nur mit Passwort verschlüsseln.',
-      '格認（V3）空固分區偽吧密口脅。如需可認，請只碼化沛密口。');
+      'Recipient mode cannot be combined with a decoy partition or duress wipe: a recipient private key always unlocks the real content. If you need deniability, encrypt with a password only.',
+      '公钥模式不能与伪装分区或胁迫销毁同时使用：收件人私钥总会解开真实内容。如需可否认性，请仅用密码加密。',
+      'Le mode destinataire ne peut pas être combiné avec une partition leurre ou une destruction de contrainte : la clé privée du destinataire ouvre toujours le contenu réel. Pour la déniabilité, chiffrez uniquement par mot de passe.',
+      'Der Empfängermodus kann nicht mit Täuschungspartition oder Zwangslöschung kombiniert werden: der private Empfängerschlüssel öffnet immer den echten Inhalt. Für Abstreitbarkeit nur mit Passwort verschlüsseln.',
+      'Chế độ người nhận không thể kết hợp với phân vùng mồi hoặc xóa do ép buộc: khóa riêng người nhận luôn mở nội dung thật. Nếu cần chối bỏ, hãy chỉ mã hóa bằng mật khẩu.');
 
   // ---- v2.6.0 (V-03): explicit recipient fingerprint confirmation ----
   String get recipientConfirmTitle => tr(
@@ -828,6 +931,12 @@ class AppStrings {
       'L\'authentification biométrique a échoué ou a été annulée.',
       'Die biometrische Authentifizierung ist fehlgeschlagen oder wurde abgebrochen.',
       'Xác thực sinh trắc học thất bại hoặc đã bị hủy.');
+  String get keychainUnavailable => tr(
+      'Biometric or device authentication is not available on this device.',
+      '此设备不支持生物识别或设备认证。',
+      'L\'authentification biométrique ou par appareil n\'est pas disponible sur cet appareil.',
+      'Biometrische oder Geräteauthentifizierung ist auf diesem Gerät nicht verfügbar.',
+      'Xác thực sinh trắc học hoặc thiết bị không khả dụng trên thiết bị này.');
   String get keychainOption => tr(
       'Store in system keychain (biometric unlock)',
       '存入系统钥匙串（生物识别解锁）',
@@ -1261,9 +1370,8 @@ class AppStrings {
       'Changelog', '更新日志', 'Journal des versions', 'Änderungsprotokoll', '更新誌');
 
   // ---- In-app update check (v2.7.6) ----
-  String get updateEntry =>
-      tr('Check for updates', '检查更新', 'Vérifier les mises à jour',
-          'Nach Updates suchen', 'Kiểm tra cập nhật');
+  String get updateEntry => tr('Check for updates', '检查更新',
+      'Vérifier les mises à jour', 'Nach Updates suchen', 'Kiểm tra cập nhật');
   String get updateChecking => tr(
       'Checking for updates…',
       '正在检查更新…',
@@ -1276,9 +1384,8 @@ class AppStrings {
       'Vous êtes à jour.',
       'Sie sind auf dem neuesten Stand.',
       'Bạn đang dùng phiên bản mới nhất.');
-  String get updateAvailableTitle =>
-      tr('Update available', '有可用更新', 'Mise à jour disponible',
-          'Update verfügbar', 'Có bản cập nhật');
+  String get updateAvailableTitle => tr('Update available', '有可用更新',
+      'Mise à jour disponible', 'Update verfügbar', 'Có bản cập nhật');
   String updateAvailableBody(String latest, String current) => tr(
       'VCTCrypt $latest is available. You have $current.',
       'VCTCrypt $latest 已发布，当前版本为 $current。',
@@ -1287,8 +1394,7 @@ class AppStrings {
       'VCTCrypt $latest đã có. Bạn đang dùng $current.');
   String get updateDownload =>
       tr('Download', '下载', 'Télécharger', 'Herunterladen', 'Tải xuống');
-  String get updateLater =>
-      tr('Later', '稍后', 'Plus tard', 'Später', 'Để sau');
+  String get updateLater => tr('Later', '稍后', 'Plus tard', 'Später', 'Để sau');
   String get updateFailed => tr(
       'Could not check for updates. Check your connection and try again.',
       '无法检查更新，请检查网络后重试。',
@@ -1325,12 +1431,8 @@ class AppStrings {
       'Somme SHA-256 (contrôle d\'intégrité, pas une signature d\'éditeur)',
       'SHA-256-Prüfsumme (Integritätsprüfung, keine Herausgebersignatur)',
       'Mã SHA-256 (kiểm tra toàn vẹn, không phải chữ ký nhà phát hành)');
-  String get updateMirror => tr(
-      'Mirror download',
-      '镜像下载',
-      'Téléchargement miroir',
-      'Spiegel-Download',
-      'Tải qua gương');
+  String get updateMirror => tr('Mirror download', '镜像下载',
+      'Téléchargement miroir', 'Spiegel-Download', 'Tải qua gương');
   String get updateMirrorHint => tr(
       'If GitHub is slow or blocked, the mirror (gh.dpik.top) downloads the same file; it is a third-party proxy. Always verify it against the SHA-256 above.',
       '若 GitHub 访问缓慢或被屏蔽，可用镜像站 gh.dpik.top 下载同一文件（该站为第三方代理）。请务必用上方 SHA-256 校验所下载文件。',
@@ -1395,12 +1497,51 @@ class AppStrings {
   String get aboutAuthor => tr('Author', '作者', 'Auteur', 'Autor', '作者');
   String get aboutAlgo =>
       tr('Algorithm', '算法', 'Algorithme', 'Algorithmus', '算法');
+  // ---- v3.0.1 web key storage + what's new ----
+  String get webKeysSection => tr(
+      'Browser key storage',
+      '浏览器密钥存储',
+      'Stockage des clés dans le navigateur',
+      'Schlüsselspeicher im Browser',
+      'Lưu trữ khóa trong trình duyệt');
+  String get webKeysPersist => tr(
+      'Remember keys in this browser',
+      '在此浏览器中记住密钥',
+      'Mémoriser les clés dans ce navigateur',
+      'Schlüssel in diesem Browser merken',
+      'Ghi nhớ khóa trong trình duyệt này');
+  String get webKeysPersistHint => tr(
+      'Off by default: keys stay in memory and are gone when the tab closes. When on, keys are saved in this browser\'s local storage.',
+      '默认关闭：密钥只保留在内存中，关闭标签页即消失。开启后会保存到本浏览器的本地存储。',
+      'Désactivé par défaut : les clés restent en mémoire et disparaissent à la fermeture de l\'onglet. Activé, elles sont enregistrées dans le stockage local de ce navigateur.',
+      'Standardmäßig aus: Schlüssel bleiben im Speicher und sind beim Schließen des Tabs weg. Aktiviert werden sie im lokalen Speicher dieses Browsers abgelegt.',
+      'Mặc định tắt: khóa chỉ nằm trong bộ nhớ và mất khi đóng thẻ. Khi bật, khóa được lưu trong bộ nhớ cục bộ của trình duyệt này.');
+  String get webKeysClear => tr(
+      'Clear stored keys',
+      '清除已存密钥',
+      'Effacer les clés stockées',
+      'Gespeicherte Schlüssel löschen',
+      'Xóa khóa đã lưu');
+  String get webKeysCleared => tr(
+      'Keys stored in this browser were cleared.',
+      '已清除存储在此浏览器中的密钥。',
+      'Les clés stockées dans ce navigateur ont été effacées.',
+      'Die in diesem Browser gespeicherten Schlüssel wurden gelöscht.',
+      'Đã xóa các khóa được lưu trong trình duyệt này.');
+  String get whatsNewTitle => tr('What\'s new in v3.0.1', 'v3.0.1 新功能',
+      'Nouveautés de la v3.0.1', 'Neu in v3.0.1', 'Có gì mới trong v3.0.1');
+  String get whatsNewBody => tr(
+      '• Fresh ocean-blue theme and a redesigned home screen\n• V5 hardening: secure random filler, duress wipes even tampered containers, decoy originals are shredded\n• Honest deniability notes, V5 file info, multi-file drag and drop\n• Web keys stay in memory unless you opt in; panic lock clears selections\n• CLI: per-command help, hidden password prompt, Termux paths fixed',
+      '• 全新海蓝主题与改版首页\n• V5 加固：安全随机填充、被篡改容器仍可触发胁迫销毁、伪装原文件一并擦除\n• 更准确的否认性说明、V5 文件信息、多文件拖放\n• 网页版密钥默认仅存内存（可手动开启保存）；紧急锁定清除已选文件\n• CLI：子命令帮助、隐藏式密码输入、修复 Termux 路径',
+      '• Nouveau thème bleu océan et écran d\'accueil repensé\n• Renforcement V5 : remplissage aléatoire sûr, contrainte même sur fichier altéré, originaux leurres effacés\n• Notes de déniabilité honnêtes, infos V5, glisser-déposer multiple\n• Clés web en mémoire sauf activation ; verrouillage d\'urgence vide la sélection\n• CLI : aide par commande, saisie masquée, chemins Termux corrigés',
+      '• Frisches Ozeanblau-Design und neu gestalteter Startbildschirm\n• V5-Härtung: sicherer Zufallsfüller, Zwangslöschung auch bei manipulierten Containern, Täuschungs-Originale werden gelöscht\n• Ehrliche Abstreitbarkeits-Hinweise, V5-Dateiinfos, Mehrfach-Drag-and-Drop\n• Web-Schlüssel nur im Speicher, außer ausdrücklich aktiviert; Panik-Sperre leert die Auswahl\n• CLI: Hilfe pro Befehl, verdeckte Passworteingabe, Termux-Pfade korrigiert',
+      '• Giao diện xanh đại dương mới và màn hình chính thiết kế lại\n• Củng cố V5: bộ lấp ngẫu nhiên an toàn, ép buộc vẫn xóa dù tệp bị sửa, xóa cả tệp gốc mồi\n• Ghi chú chối bỏ trung thực, thông tin V5, kéo thả nhiều tệp\n• Khóa web chỉ trong bộ nhớ trừ khi bật lưu; khóa hoảng loạn xóa lựa chọn\n• CLI: trợ giúp từng lệnh, nhập mật khẩu ẩn, sửa đường dẫn Termux');
   String get aboutAlgoValue => tr(
-      'VCT-Crypt v1.2\nTriple AES-256-GCM + PBKDF2\n600,000 iterations\n+ Decoy / Duress partitions\n+ ML-KEM-768 hybrid (FIPS 203)',
-      'VCT-Crypt v1.2\n三层 AES-256-GCM + PBKDF2\n60万次迭代\n+ 伪装分区 / 胁迫销毁\n+ ML-KEM-768 混合加密（FIPS 203）',
-      'VCT-Crypt v1.2\nTriple AES-256-GCM + PBKDF2\n600 000 itérations\n+ Partitions leurre / contrainte\n+ Hybride ML-KEM-768 (FIPS 203)',
-      'VCT-Crypt v1.2\nDreifach AES-256-GCM + PBKDF2\n600.000 Iterationen\n+ Täuschungs-/Zwangs-Partitionen\n+ ML-KEM-768 Hybrid (FIPS 203)',
-      'VCT-Crypt v1.2\n三層 AES-256-GCM + PBKDF2\n60萬次迭代\n+ 偽裝分區 / 脅迫除\n+ ML-KEM-768 混合碼化（FIPS 203）');
+      'VCT-Crypt v5\nChunked AES-256-GCM + Argon2id\nML-KEM-768 (FIPS 203)\n+ Streaming, multi-gigabyte files\n+ Multi-recipient & CLI',
+      'VCT-Crypt v5\n分块 AES-256-GCM + Argon2id\nML-KEM-768（FIPS 203）\n+ 流式处理，支持超大文件\n+ 多收件人 & 命令行工具',
+      'VCT-Crypt v5\nAES-256-GCM par blocs + Argon2id\nML-KEM-768 (FIPS 203)\n+ Flux continu, fichiers géants\n+ Multi-destinataires & CLI',
+      'VCT-Crypt v5\nBlockweises AES-256-GCM + Argon2id\nML-KEM-768 (FIPS 203)\n+ Streaming, riesige Dateien\n+ Mehrere Empfänger & CLI',
+      'VCT-Crypt v5\nAES-256-GCM theo khối + Argon2id\nML-KEM-768 (FIPS 203)\n+ Xử lý theo luồng, tệp khổng lồ\n+ Nhiều người nhận & CLI');
 
   // ---- Misc ----
   String get passwordStrengthWeak => tr('Weak', '弱', 'Faible', 'Schwach', '弱');
@@ -1452,9 +1593,18 @@ class AppStrings {
       'V2 (partitions avancées)', 'V2 (erweiterte Partitionen)', 'V2（高級分區）');
   String get infoFormatV3 => tr('V3 (ML-KEM hybrid)', 'V3（ML-KEM 混合格式）',
       'V3 (hybride ML-KEM)', 'V3 (ML-KEM-Hybrid)', 'V3（ML-KEM 混式）');
-  String get infoFormatV4 => tr(
-      'V4 (authenticated header)', 'V4（认证头部）', 'V4 (en-tête authentifié)',
-      'V4 (authentifizierter Header)', 'V4（認證場頭）');
+  String get infoFormatV4 => tr('V4 (authenticated header)', 'V4（认证头部）',
+      'V4 (en-tête authentifié)', 'V4 (authentifizierter Header)', 'V4（認證場頭）');
+  String get infoFormatV5 => tr('V5 (streaming chunks)', 'V5（流式分块）',
+      'V5 (blocs en continu)', 'V5 (gestreamte Blöcke)', 'V5（隨流分塊）');
+  String get infoAlgoV5 => tr('AES-256-GCM (chunked)', 'AES-256-GCM（分块流式）',
+      'AES-256-GCM (par blocs)', 'AES-256-GCM (blockweise)', 'AES-256-GCM（分塊）');
+  String get infoKdfV5 => tr(
+      'Argon2id · 19 MiB · t=2',
+      'Argon2id · 19 MiB · t=2',
+      'Argon2id · 19 MiB · t=2',
+      'Argon2id · 19 MiB · t=2',
+      'Argon2id · 19 MiB · t=2');
   String get infoChannelPassword => tr('Password channel', '密码通道',
       'Canal mot de passe', 'Passwortkanal', '密口通道');
   String get infoChannelKem => tr('ML-KEM recipient channel', 'ML-KEM 收件人通道',
@@ -1476,11 +1626,11 @@ class AppStrings {
   String get infoModified => tr('Last modified', '修改时间',
       'Dernière modification', 'Zuletzt geändert', '改時');
   String get infoDeniableNote => tr(
-      'V2, V3 and V4 files always contain all advanced slots. It is impossible to tell from this file whether a decoy or duress password is set - that is by design.',
-      'V2、V3 与 V4 文件始终包含全部高级分区。仅凭此文件无法判断是否设置了伪装或胁迫密码——这是有意为之的设计。',
-      'Les fichiers V2, V3 et V4 contiennent toujours toutes les partitions avancées. Il est impossible de savoir depuis ce fichier si un mot de passe leurre ou de contrainte est défini — c\'est voulu.',
-      'V2-, V3- und V4-Dateien enthalten immer alle erweiterten Partitionen. Anhand dieser Datei ist nicht erkennbar, ob ein Täuschungs- oder Zwangs-Passwort gesetzt ist – das ist beabsichtigt.',
-      'V2、V3 吧 V4 集信常含每高級分區。空得從集信尼知固設偽或脅密口或空——底羅有意設計。');
+      'V5 files always contain real and decoy bodies of identical length (random filler when no decoy is configured), and older formats always contain all advanced slots. It is impossible to tell from this file whether a decoy or duress password is set - that is by design.',
+      'V5 文件始终包含等长的真实与伪装数据区（未设置伪装时填充密码学安全随机数据），旧格式也始终包含全部高级分区。仅凭此文件无法判断是否设置了伪装或胁迫密码——这是有意为之的设计。',
+      'Les fichiers V5 contiennent toujours des partitions réelle et leurre de même longueur (remplissage aléatoire cryptographique sans leurre), et les formats plus anciens contiennent toujours toutes les partitions avancées. Il est impossible de savoir depuis ce fichier si un mot de passe leurre ou de contrainte est défini — c\'est voulu.',
+      'V5-Dateien enthalten immer echte und Täuschungspartition gleicher Länge (kryptografischer Zufallsfüller ohne Täuschung), und ältere Formate enthalten immer alle erweiterten Partitionen. Anhand dieser Datei ist nicht erkennbar, ob ein Täuschungs- oder Zwangs-Passwort gesetzt ist – das ist beabsichtigt.',
+      'Tệp V5 luôn chứa phần thật và phần mồi dài bằng nhau (khi không có mồi thì lấp bằng dữ liệu ngẫu nhiên mật mã), các định dạng cũ luôn chứa đủ mọi vị trí nâng cao. Không thể biết từ tệp này liệu có đặt mật khẩu mồi hay mật khẩu ép buộc — đó là chủ ý.');
 
   // ---- Checksum / Hash (v2.3.0) ----
   String get hashTitle => tr('Checksum (SHA)', '哈希校验（SHA）',
@@ -1737,6 +1887,8 @@ class AppStrings {
         return errCorrupt;
       case 'TOO_MANY_RECIPIENTS':
         return errTooManyRecipients;
+      case 'DECOY_WITH_RECIPIENTS':
+        return errHybridAdvanced;
       default:
         return code;
     }

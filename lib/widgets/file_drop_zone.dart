@@ -56,13 +56,16 @@ class _FileSelectionCardState extends State<FileSelectionCard> {
       onDragEntered: (_) => setState(() => _isDragging = true),
       onDragExited: (_) => setState(() => _isDragging = false),
       onDragDone: (details) {
-        if (details.files.isNotEmpty) {
-          final file = details.files.first;
-          importDroppedFile(file.path, file.name).then((path) {
-            if (path != null && mounted) widget.onFileDropped(path);
-          });
-        }
+        // v3.0.1 (AF-18): dropping several files used to silently ignore all
+        // but the first one. Import them in order and hand each to the screen.
+        final dropped = List.of(details.files);
         setState(() => _isDragging = false);
+        () async {
+          for (final file in dropped) {
+            final path = await importDroppedFile(file.path, file.name);
+            if (path != null && mounted) widget.onFileDropped(path);
+          }
+        }();
       },
       child: Material(
         color: bgColor,

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math' show Random;
 import 'dart:typed_data';
 
@@ -9,15 +10,22 @@ const _prefix = 'vctcrypt.devicekey.';
 
 const _storage = FlutterSecureStorage(
   aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock_this_device),
+  iOptions:
+      IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   mOptions: MacOsOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device),
 );
 
 final _localAuth = LocalAuthentication();
 
-bool get keyVaultSupported => true;
+/// v3.0.1 (AF-13): local_auth (BiometricPrompt / Touch ID / Windows Hello)
+/// has no Linux implementation, so the keychain option is only offered on
+/// platforms that can actually gate the device key.
+bool get keyVaultSupported =>
+    Platform.isAndroid ||
+    Platform.isIOS ||
+    Platform.isMacOS ||
+    Platform.isWindows;
 
 /// True when the device exposes a usable biometric / system-auth check.
 Future<bool> biometricAvailable() async {
@@ -30,11 +38,13 @@ Future<bool> biometricAvailable() async {
   }
 }
 
-/// Ask for biometric / device-credential confirmation. Returns true when
-/// the user authenticated (or no gate is available on this platform).
+/// Ask for biometric / device-credential confirmation. Returns true only
+/// when the user authenticated. v3.0.1 (AF-13): when no gate is available
+/// this returns false instead of silently skipping authentication - a
+/// keychain key must not be readable with zero gating.
 Future<bool> authenticateBiometric(String reason) async {
   try {
-    if (!await biometricAvailable()) return true;
+    if (!await biometricAvailable()) return false;
     return await _localAuth.authenticate(
       localizedReason: reason,
       options: const AuthenticationOptions(

@@ -22,6 +22,7 @@ import '../utils/password_generator.dart';
 import '../widgets/password_strength.dart';
 import '../utils/usage_stats.dart';
 import '../widgets/file_drop_zone.dart';
+import '../widgets/hero_header.dart';
 import 'help_screen.dart';
 
 class EncryptScreen extends StatefulWidget {
@@ -139,13 +140,25 @@ class _EncryptScreenState extends State<EncryptScreen> {
     _decoyPw2Controller.clear();
     _duressPwController.clear();
     _duressPw2Controller.clear();
+    // v3.0.1 (AF-14): drop the selected input/decoy paths as well as the
+    // result. On the web these are in-memory plaintext copies, so wipe the
+    // store entries too (native paths point at the user's real files and
+    // must never be deleted).
     if (isWebPlatform) {
-      for (final path in _okPaths) {
+      for (final path in <String?>{
+        ..._files,
+        _decoyFilePath,
+        ..._okPaths,
+        _outputPath,
+      }) {
+        if (path == null) continue;
         try {
           deleteAt(path);
         } catch (_) {}
       }
     }
+    _files.clear();
+    _decoyFilePath = null;
     _resultText = null;
     _isError = false;
     _outputPath = null;
@@ -305,12 +318,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
   /// old per-screen score could call "abcd1234" medium while the notes
   /// screen called it weak, and it compared display STRINGS to pick a
   /// colour - both are gone.
-  String _passwordStrength(String pw) =>
-      pw.isEmpty ? '' : PasswordStrength.label(_strings, PasswordStrength.quality(pw));
+  String _passwordStrength(String pw) => pw.isEmpty
+      ? ''
+      : PasswordStrength.label(_strings, PasswordStrength.quality(pw));
 
   Color _strengthColor(String pw) {
     if (pw.isEmpty) return Colors.transparent;
-    return PasswordStrength.color(Theme.of(context), PasswordStrength.quality(pw));
+    return PasswordStrength.color(
+        Theme.of(context), PasswordStrength.quality(pw));
   }
 
   Future<void> _encrypt() async {
@@ -351,6 +366,13 @@ class _EncryptScreenState extends State<EncryptScreen> {
     }
 
     // ---- Advanced option validation ----
+    // v3.0.1 (AF-11): a recipient private key would bypass the decoy and open
+    // the real content, so recipient mode cannot carry decoy/duress options.
+    if (useKem &&
+        (decoyPw.isNotEmpty || _decoyFilePath != null || duressPw.isNotEmpty)) {
+      _showSnackBar(strings.errHybridAdvanced, isError: true);
+      return;
+    }
     {
       if (decoyPw.isNotEmpty) {
         // v1.3.0: the decoy partition is single-file only.
@@ -580,14 +602,9 @@ class _EncryptScreenState extends State<EncryptScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Subtitle
-                Text(
-                  strings.encryptSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
+                // v3.0.1: gradient hero replacing the plain subtitle.
+                HeroHeader(strings: strings),
+                const SizedBox(height: 22),
 
                 // File selection (multi-select for batch mode)
                 FileSelectionCard(
@@ -599,9 +616,9 @@ class _EncryptScreenState extends State<EncryptScreen> {
                   icon: Icons.upload_file,
                   onTap: _pickFile,
                   onFileDropped: (path) => setState(() {
-                    _files
-                      ..clear()
-                      ..add(path);
+                    // v3.0.1 (AF-18): append dropped files (deduplicated)
+                    // instead of replacing the current selection.
+                    if (!_files.contains(path)) _files.add(path);
                     _resultText = null;
                     _failures = [];
                   }),
@@ -685,8 +702,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                           color: _recipientOn
                               ? theme.colorScheme.tertiary
                               : theme.colorScheme.onSurfaceVariant,
-                          fontWeight:
-                              _recipientOn ? FontWeight.w600 : null,
+                          fontWeight: _recipientOn ? FontWeight.w600 : null,
                         ),
                       ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -919,43 +935,45 @@ class _EncryptScreenState extends State<EncryptScreen> {
 
                         // ---- Secure shred (native only) ----
                         if (!isWebPlatform)
-                        Card(
-                          margin: EdgeInsets.zero,
-                          color: theme.colorScheme.secondaryContainer,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 4),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SwitchListTile(
-                                  contentPadding: EdgeInsets.zero,
-                                  title: Text(
-                                    strings.shredOption,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: theme
-                                          .colorScheme.onSecondaryContainer,
+                          Card(
+                            margin: EdgeInsets.zero,
+                            color: theme.colorScheme.secondaryContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      strings.shredOption,
+                                      style:
+                                          theme.textTheme.titleSmall?.copyWith(
+                                        color: theme
+                                            .colorScheme.onSecondaryContainer,
+                                      ),
+                                    ),
+                                    value: _shredOriginal,
+                                    onChanged: (v) =>
+                                        setState(() => _shredOriginal = v),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                        left: 4, right: 4, bottom: 12),
+                                    child: Text(
+                                      strings.shredHint,
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: theme
+                                            .colorScheme.onSecondaryContainer,
+                                      ),
                                     ),
                                   ),
-                                  value: _shredOriginal,
-                                  onChanged: (v) =>
-                                      setState(() => _shredOriginal = v),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.only(
-                                      left: 4, right: 4, bottom: 12),
-                                  child: Text(
-                                    strings.shredHint,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme
-                                          .colorScheme.onSecondaryContainer,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -1171,8 +1189,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                                 ),
                             ],
                             // v1.4.0: share / save outputs (mobile)
-                            if ((isMobileApp) &&
-                                _okPaths.isNotEmpty) ...[
+                            if ((isMobileApp) && _okPaths.isNotEmpty) ...[
                               const SizedBox(height: 12),
                               // v1.5.0: primary full-width action on
                               // mobile - the guaranteed way to get the

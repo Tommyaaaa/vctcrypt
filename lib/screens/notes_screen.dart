@@ -93,7 +93,9 @@ class _NotesScreenState extends State<NotesScreen> {
 
   void _showSnackBar(String msg, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: isError ? Colors.redAccent : null),
+      SnackBar(
+          content: Text(msg),
+          backgroundColor: isError ? Colors.redAccent : null),
     );
   }
 
@@ -147,7 +149,8 @@ class _NotesScreenState extends State<NotesScreen> {
       text,
       pw,
       (msg) {
-        if (mounted) setState(() => _statusText = _strings.progressMessage(msg));
+        if (mounted)
+          setState(() => _statusText = _strings.progressMessage(msg));
       },
       outputPath: outputPath,
     );
@@ -206,7 +209,8 @@ class _NotesScreenState extends State<NotesScreen> {
       _filePath!,
       _dPwController.text,
       (msg) {
-        if (mounted) setState(() => _statusText = _strings.progressMessage(msg));
+        if (mounted)
+          setState(() => _statusText = _strings.progressMessage(msg));
       },
     );
 
@@ -244,6 +248,9 @@ class _NotesScreenState extends State<NotesScreen> {
   Future<void> _copyNote() async {
     if (_noteText == null) return;
     await Clipboard.setData(ClipboardData(text: _noteText!));
+    // v3.0.1 (AF-14): decrypted note plaintext on the clipboard must obey
+    // the same auto-clear as generated passwords.
+    if (mounted) VCTCryptApp.of(context).armClipboardClear();
     if (mounted) _showSnackBar(_strings.genCopied);
   }
 
@@ -374,10 +381,12 @@ class _NotesScreenState extends State<NotesScreen> {
       children: [
         Row(
           children: [
-            Icon(Icons.sticky_note_2_outlined, color: theme.colorScheme.primary),
+            Icon(Icons.sticky_note_2_outlined,
+                color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(strings.noteEncrypt, style: theme.textTheme.titleMedium),
+              child:
+                  Text(strings.noteEncrypt, style: theme.textTheme.titleMedium),
             ),
           ],
         ),
@@ -419,7 +428,8 @@ class _NotesScreenState extends State<NotesScreen> {
                   },
                 ),
                 IconButton(
-                  icon: Icon(_obscurePw ? Icons.visibility_off : Icons.visibility),
+                  icon: Icon(
+                      _obscurePw ? Icons.visibility_off : Icons.visibility),
                   onPressed: () => setState(() => _obscurePw = !_obscurePw),
                 ),
               ],
@@ -458,7 +468,8 @@ class _NotesScreenState extends State<NotesScreen> {
             Icon(Icons.lock_open_outlined, color: theme.colorScheme.primary),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(strings.noteDecrypt, style: theme.textTheme.titleMedium),
+              child:
+                  Text(strings.noteDecrypt, style: theme.textTheme.titleMedium),
             ),
           ],
         ),
@@ -497,8 +508,12 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   Widget _buildResultCard(ThemeData theme, AppStrings strings) {
-    final color = _isError ? theme.colorScheme.errorContainer : theme.colorScheme.primaryContainer;
-    final fg = _isError ? theme.colorScheme.onErrorContainer : theme.colorScheme.onPrimaryContainer;
+    final color = _isError
+        ? theme.colorScheme.errorContainer
+        : theme.colorScheme.primaryContainer;
+    final fg = _isError
+        ? theme.colorScheme.onErrorContainer
+        : theme.colorScheme.onPrimaryContainer;
 
     return Card(
       color: color,
@@ -509,9 +524,14 @@ class _NotesScreenState extends State<NotesScreen> {
           children: [
             Row(
               children: [
-                Icon(_isError ? Icons.error_outline : Icons.check_circle_outline, color: fg),
+                Icon(
+                    _isError ? Icons.error_outline : Icons.check_circle_outline,
+                    color: fg),
                 const SizedBox(width: 8),
-                Expanded(child: Text(_resultText!, style: theme.textTheme.titleMedium?.copyWith(color: fg))),
+                Expanded(
+                    child: Text(_resultText!,
+                        style:
+                            theme.textTheme.titleMedium?.copyWith(color: fg))),
               ],
             ),
             // ---- encrypt result: where the .VCT went ----

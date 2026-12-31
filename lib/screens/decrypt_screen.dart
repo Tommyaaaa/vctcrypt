@@ -73,7 +73,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
 
   void _onLaunchIntent() {
     final intent = launchIntent.value;
-    if (intent == null || !intent.decrypt || identical(intent, _handledIntent)) {
+    if (intent == null ||
+        !intent.decrypt ||
+        identical(intent, _handledIntent)) {
       return;
     }
     _handledIntent = intent;
@@ -120,7 +122,10 @@ class _DecryptScreenState extends State<DecryptScreen> {
   /// in-memory web plaintext too.
   void _resetResult() {
     if (isWebPlatform) {
-      for (final out in {..._ownedOutputs, if (_outputPath != null) _outputPath!}) {
+      for (final out in {
+        ..._ownedOutputs,
+        if (_outputPath != null) _outputPath!
+      }) {
         try {
           deleteAt(out);
         } catch (_) {}
@@ -156,6 +161,19 @@ class _DecryptScreenState extends State<DecryptScreen> {
     _pwController.clear();
     _keyPwController.clear();
     _resetResult();
+    // v3.0.1 (AF-14): drop the selected container/key paths too; on the web
+    // those are in-memory copies that stayed readable after a panic lock.
+    if (isWebPlatform) {
+      for (final path in <String?>{_filePath, _keyPath}) {
+        if (path == null) continue;
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+    }
+    _filePath = null;
+    _keyPath = null;
+    _keyIsKeychain = false;
     _statusText = _strings.statusReady;
     setState(() {});
   }
@@ -261,8 +279,18 @@ class _DecryptScreenState extends State<DecryptScreen> {
         if (id == null) {
           throw const keys.KeyFileException(keys.errBadKeyFile);
         }
-        final authOk = await key_vault.authenticateBiometric(
-            strings.keychainBiometricReason);
+        if (!await key_vault.biometricAvailable()) {
+          if (!mounted) return;
+          setState(() {
+            _processing = false;
+            _resultText = strings.keychainUnavailable;
+            _isError = true;
+            _statusText = strings.statusReady;
+          });
+          return;
+        }
+        final authOk = await key_vault
+            .authenticateBiometric(strings.keychainBiometricReason);
         if (!authOk) {
           if (!mounted) return;
           setState(() {
@@ -284,7 +312,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
           });
           return;
         }
-        privateKey = await keys.VctPrivateKey.parseKeychain(keyBytes, deviceKey);
+        privateKey =
+            await keys.VctPrivateKey.parseKeychain(keyBytes, deviceKey);
       } else {
         privateKey = await keys.VctPrivateKey.parseWrapped(
             keyBytes, _keyPwController.text);
@@ -313,7 +342,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
       _filePath!,
       privateKey,
       (msg) {
-        if (mounted) setState(() => _statusText = _strings.progressMessage(msg));
+        if (mounted)
+          setState(() => _statusText = _strings.progressMessage(msg));
       },
     );
 
@@ -363,7 +393,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
       _filePath!,
       _pwController.text,
       (msg) {
-        if (mounted) setState(() => _statusText = _strings.progressMessage(msg));
+        if (mounted)
+          setState(() => _statusText = _strings.progressMessage(msg));
       },
     );
 
@@ -490,11 +521,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
                     labelText: strings.passwordLabel,
                     prefixIcon: const Icon(Icons.lock),
                     suffixIcon: IconButton(
-                      icon: Icon(_obscurePw
-                          ? Icons.visibility_off
-                          : Icons.visibility),
-                      onPressed: () =>
-                          setState(() => _obscurePw = !_obscurePw),
+                      icon: Icon(
+                          _obscurePw ? Icons.visibility_off : Icons.visibility),
+                      onPressed: () => setState(() => _obscurePw = !_obscurePw),
                     ),
                     border: const OutlineInputBorder(),
                   ),
@@ -527,8 +556,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
                           color: _keyPath != null
                               ? theme.colorScheme.tertiary
                               : theme.colorScheme.onSurfaceVariant,
-                          fontWeight:
-                              _keyPath != null ? FontWeight.w600 : null,
+                          fontWeight: _keyPath != null ? FontWeight.w600 : null,
                         ),
                       ),
                       childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -727,7 +755,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
                                               _outputPath!,
                                               name: _originalName);
                                           if (ok && mounted) {
-                                            setState(() => _webDownloaded = true);
+                                            setState(
+                                                () => _webDownloaded = true);
                                           }
                                         },
                                   icon: const Icon(Icons.download_outlined),

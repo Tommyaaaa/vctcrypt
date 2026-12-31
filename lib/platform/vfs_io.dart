@@ -36,6 +36,13 @@ Future<String> _defaultDocumentsDir() async {
 bool get isWebPlatform => false;
 bool get isMobileApp => Platform.isIOS || Platform.isAndroid;
 
+// v3.0.1 (W-10): key persistence is a browser-only concept; native builds
+// always write real files under the Documents folder.
+bool get keyPersistenceEnabled => false;
+int get persistedKeyCount => 0;
+void setKeyPersistenceEnabled(bool on) {}
+void clearPersistedKeys() {}
+
 /// Files dropped on the window come with real paths on native builds.
 Future<String?> importDroppedFile(String path, String name) async =>
     File(path).existsSync() ? path : null;
@@ -249,7 +256,13 @@ Future<void> shredAt(String path, {bool quick = false}) async {
 /// (the pickers hand us sandbox copies, so "next to the input" would be
 /// invisible to file managers).
 Future<String> outputPathFor(String safeName, String? inputPath) async {
-  if (!Platform.isIOS && !Platform.isAndroid) {
+  // v3.0.1: decide by "is this the Flutter mobile app" (providers registered
+  // in main.dart), not by platform string. A CLI binary compiled for Android
+  // and run under Termux reports Platform.isAndroid but has no picker
+  // sandbox, so it must write next to the input like the desktop CLI.
+  final mobileApp = (Platform.isIOS || Platform.isAndroid) &&
+      (_documentsDirProvider != null || _externalDirProvider != null);
+  if (!mobileApp) {
     final baseDir = p.dirname(inputPath ?? '.');
     var out = p.join(baseDir, safeName);
     if (inputPath != null && p.equals(out, inputPath)) {
@@ -271,7 +284,8 @@ Future<String> outputPathFor(String safeName, String? inputPath) async {
       baseDir = await (_documentsDirProvider?.call() ?? _defaultDocumentsDir());
     } else {
       final ext = await _externalDirProvider?.call();
-      baseDir = ext ?? await (_documentsDirProvider?.call() ?? _defaultDocumentsDir());
+      baseDir = ext ??
+          await (_documentsDirProvider?.call() ?? _defaultDocumentsDir());
     }
   } catch (_) {
     final dir = p.dirname(inputPath ?? '.');

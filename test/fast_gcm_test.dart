@@ -33,9 +33,9 @@ void main() {
     final key2 = _hex(
         'feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308');
     final iv2 = _hex('cafebabefacedbaddecaf888');
-    final pt = _hex(
-        'd9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72'
-        '1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255');
+    final pt =
+        _hex('d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72'
+            '1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255');
     final aad = _hex('feedfacedeadbeeffeedfacedeadbeefabaddad2');
     final g2 = FastAesGcm(key2);
     final r2 = g2.encrypt(pt, iv2, aad);
@@ -51,17 +51,21 @@ void main() {
 
     // Tamper detection.
     final badTag = Uint8List.fromList(r2.tag)..[0] ^= 1;
-    expect(() => g2.decrypt(r2.ct, badTag, iv2, aad), throwsA(isA<GcmAuthError>()));
+    expect(() => g2.decrypt(r2.ct, badTag, iv2, aad),
+        throwsA(isA<GcmAuthError>()));
     final badCt = Uint8List.fromList(r2.ct)..[5] ^= 1;
-    expect(() => g2.decrypt(badCt, r2.tag, iv2, aad), throwsA(isA<GcmAuthError>()));
+    expect(() => g2.decrypt(badCt, r2.tag, iv2, aad),
+        throwsA(isA<GcmAuthError>()));
   });
 
   test('FastAesGcm cross-checks cryptography package', () async {
     final rng = Random(42);
     final gcm = c.AesGcm.with256bits();
     for (var t = 0; t < 40; t++) {
-      final key = Uint8List.fromList(List.generate(32, (_) => rng.nextInt(256)));
-      final nonce = Uint8List.fromList(List.generate(12, (_) => rng.nextInt(256)));
+      final key =
+          Uint8List.fromList(List.generate(32, (_) => rng.nextInt(256)));
+      final nonce =
+          Uint8List.fromList(List.generate(12, (_) => rng.nextInt(256)));
       final aad = Uint8List.fromList(
           List.generate(rng.nextInt(80), (_) => rng.nextInt(256)));
       final pt = Uint8List.fromList(
@@ -86,6 +90,37 @@ void main() {
     }
   });
 
+  test('FastAesCtr matches AES-256-CTR keystream (openssl cross-check)', () {
+    // key = 603deb...dff4, initial counter = f0f1...feff, 64 zero bytes,
+    // verified with `openssl enc -aes-256-ctr`.
+    final key = _hex(
+        '603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4');
+    final ctr = _hex('f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff');
+    final expected =
+        _hex('0bdf7df1591716335e9a8b15c860c5025a6e699d536119065433863c8f657b94'
+            '1bc12c9c01610d5d0d8bd6a3378eca622956e1c8693536b1bee99c73a31576b6');
+    final out = Uint8List(64);
+    FastAesCtr(key, ctr).keystream(out, 64);
+    expect(_toHex(out), _toHex(expected));
+
+    // Non-block-aligned lengths keep the stream position (no rewind).
+    final two = FastAesCtr(key, ctr);
+    final a = Uint8List(5);
+    final b = Uint8List(59);
+    two.keystream(a, 5);
+    two.keystream(b, 59);
+    expect(_toHex([...a, ...b]), _toHex(expected));
+
+    // Throughput sanity: 8 MiB of filler must stay fast.
+    final big = Uint8List(8 << 20);
+    final sw = Stopwatch()..start();
+    FastAesCtr(key, ctr).keystream(big, big.length);
+    final ms = sw.elapsedMilliseconds;
+    // ignore: avoid_print
+    print('FastAesCtr 8 MiB: $ms ms');
+    expect(ms, lessThan(5000));
+  });
+
   test('FastAesGcm throughput', () {
     final key = Uint8List.fromList(List.filled(32, 1));
     final nonce = Uint8List.fromList(List.filled(12, 2));
@@ -100,7 +135,8 @@ void main() {
     }
     final ms = sw.elapsedMilliseconds;
     // ignore: avoid_print
-    print('FastAesGcm encrypt 20 MB: $ms ms (${(20000 / ms).toStringAsFixed(1)} MB/s)');
+    print(
+        'FastAesGcm encrypt 20 MB: $ms ms (${(20000 / ms).toStringAsFixed(1)} MB/s)');
     expect(ms, lessThan(20000));
   });
 }

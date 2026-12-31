@@ -86,7 +86,13 @@ void main(List<String> args) async {
   // -1 = off. Default: 5 minutes.
   final autoLockMinutes = prefs.getInt('autolock') ?? 5;
   // v1.3.0 personalization.
-  final seedColorValue = prefs.getInt('seedColor');
+  var seedColorValue = prefs.getInt('seedColor');
+  // v3.0.1: the old deep-purple default was retired for ocean blue; migrate
+  // stored purple so those users pick up the new default look.
+  if (seedColorValue == 0xFF4A148C) {
+    seedColorValue = null;
+    await prefs.remove('seedColor');
+  }
   var startTab = prefs.getInt('startTab') ?? 0;
   // v1.5.0 migration: a Notes tab was inserted at index 2, Settings
   // moved to 3. Remap old stored "2 = Settings" to 3.
@@ -110,8 +116,7 @@ void main(List<String> args) async {
     initialLang: _langFromCode(langCode),
     initialThemeIndex: themeIndex,
     initialAutoLockMinutes: autoLockMinutes,
-    initialSeedColor:
-        seedColorValue == null ? null : Color(seedColorValue),
+    initialSeedColor: seedColorValue == null ? null : Color(seedColorValue),
     initialStartTab: startTab,
     initialClipboardClearSeconds: clipboardClearSeconds,
     initialOnboarded: onboarded,
@@ -165,7 +170,8 @@ class VCTCryptApp extends StatefulWidget {
 }
 
 class _VCTCryptAppState extends State<VCTCryptApp> {
-  static const Color _defaultSeedColor = Color(0xFF4A148C);
+  // v3.0.1: ocean blue default (was deep purple).
+  static const Color _defaultSeedColor = Color(0xFF0277BD);
 
   late AppLanguage _lang;
   late int _themeIndex;
@@ -327,64 +333,14 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
     // English / Français / Deutsch / Tiếng Việt plus common Hanzi). The
     // bundled TH-Feon fallback was removed together with the Chữ Nôm
     // locale, which also cut ~25 MB from every build.
-    final lightTheme = ThemeData(
-      useMaterial3: true,
-      colorScheme: lightScheme,
-      fontFamily: 'Noto Sans SC',
-      appBarTheme: AppBarTheme(
-        centerTitle: false,
-        backgroundColor: lightScheme.surface,
-        foregroundColor: lightScheme.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 2,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        filled: true,
-      ),
-    );
-    final darkTheme = ThemeData(
-      useMaterial3: true,
-      colorScheme: darkScheme,
-      fontFamily: 'Noto Sans SC',
-      appBarTheme: AppBarTheme(
-        centerTitle: false,
-        backgroundColor: darkScheme.surface,
-        foregroundColor: darkScheme.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 2,
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        filled: true,
-      ),
-    );
+    final lightTheme = _buildTheme(lightScheme);
+    final darkTheme = _buildTheme(darkScheme);
 
     return MaterialApp(
       title: strings.appName,
       debugShowCheckedModeBanner: false,
-      theme: lightTheme.copyWith(textTheme: _bolderText(lightTheme.textTheme)),
-      darkTheme: darkTheme.copyWith(textTheme: _bolderText(darkTheme.textTheme)),
+      theme: lightTheme,
+      darkTheme: darkTheme,
       themeMode: themeMode,
       // Pointer activity anywhere in the app postpones the auto-lock.
       home: Listener(
@@ -395,6 +351,86 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
         child: HomeScreen(),
       ),
     );
+  }
+
+  /// v3.0.1: refreshed Material 3 theme - rounder cards/inputs, tonal
+  /// surfaces, pill indicators and floating snackbars.
+  ThemeData _buildTheme(ColorScheme scheme) {
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      fontFamily: 'Noto Sans SC',
+      appBarTheme: AppBarTheme(
+        centerTitle: false,
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 2,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+        ),
+        filled: true,
+      ),
+      cardTheme: CardTheme(
+        elevation: 0,
+        color: scheme.surfaceContainerLow,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: scheme.outlineVariant.withOpacity(0.45),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: BorderSide(color: scheme.outlineVariant.withOpacity(0.6)),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        indicatorColor: scheme.primaryContainer,
+        selectedIconTheme: IconThemeData(color: scheme.onPrimaryContainer),
+        selectedLabelTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelTextStyle: TextStyle(color: scheme.onSurfaceVariant),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainerLow,
+        indicatorColor: scheme.primaryContainer,
+        height: 68,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogTheme(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      ),
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant.withOpacity(0.4),
+      ),
+    );
+    return base.copyWith(textTheme: _bolderText(base.textTheme));
   }
 
   /// v2.2.1 typography: bump every Material text role two weight steps

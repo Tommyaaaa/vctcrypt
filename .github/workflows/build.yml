@@ -67,10 +67,13 @@ jobs:
         # so this takes a few minutes.
         run: flutter test --reporter expanded
 
-      - name: Build CLI + smoke test (v3.0.0)
+      - name: Build CLI + smoke test (v3.0.1)
         run: |
           dart compile exe bin/vctcrypt.dart -o /tmp/vctcrypt-cli
           /tmp/vctcrypt-cli version
+          for cmd in encrypt decrypt keygen info; do
+            /tmp/vctcrypt-cli "$cmd" --help >/dev/null
+          done
           TMP="$(mktemp -d)"
           head -c 200000 /dev/urandom > "$TMP/in.bin"
           VCTCRYPT_PASSWORD='ci-cli-pass-1' /tmp/vctcrypt-cli encrypt \
@@ -78,6 +81,11 @@ jobs:
           /tmp/vctcrypt-cli decrypt "$TMP/out.VCT" -p 'ci-cli-pass-1' \
             -o "$TMP/plain.bin"
           cmp "$TMP/in.bin" "$TMP/plain.bin"
+          printf 'ci-cli-pass-3\n' | /tmp/vctcrypt-cli encrypt \
+            "$TMP/in.bin" -o "$TMP/pipe.VCT"
+          printf 'ci-cli-pass-3\n' | /tmp/vctcrypt-cli decrypt \
+            "$TMP/pipe.VCT" -o "$TMP/pipe.bin"
+          cmp "$TMP/in.bin" "$TMP/pipe.bin"
           /tmp/vctcrypt-cli keygen Alice -p 'ci-key-wrap-1' -o "$TMP" >/dev/null
           VCTCRYPT_PASSWORD='ci-cli-pass-2' /tmp/vctcrypt-cli encrypt \
             "$TMP/in.bin" -k "$TMP/Alice.vctpub" -o "$TMP/rec.VCT"
@@ -629,6 +637,19 @@ jobs:
             | CLI (Windows) | VCTCrypt-CLI-Windows-x64.zip |
             | CLI (macOS) | VCTCrypt-CLI-macOS.zip |
             | CLI (Linux) | VCTCrypt-CLI-Linux-x64.tar.gz |
+
+            ### What's New in v3.0.1
+            - 🎨 **New look**: ocean-blue default palette (deep purple retired), gradient hero header, refined Material 3 cards/navigation, soft tab transitions and a one-shot "What's new" sheet after upgrading
+            - 🎲 **AF-01 - decoy filler is now a CSPRNG**: the no-decoy partition used a 32-bit xorshift PRNG, so "no decoy configured" was detectable and forgeable. It is now an OS-seeded AES-256-CTR keystream, indistinguishable from ciphertext
+            - 🚫 **AF-11 - recipients + decoy rejected**: a recipient private key always opens the real content, so `DECOY_WITH_RECIPIENTS` is refused by both the GUI and the engine
+            - 💣 **AF-12 - duress survives tampering**: the duress tag is checked before length/flags/version validation, so appending/truncating a byte or flipping a flag still destroys the container; first attempt still looks like a wrong password (later attempts see it gone)
+            - 🧹 **AF-15 - shred also shreds the decoy source**; **AF-14** panic lock drops selected files (web copies wiped) and decrypted-note copies arm clipboard auto-clear
+            - 🔐 **AF-13 - keychain needs a real gate**: keychain keys are only offered where biometric/device authentication exists, and unlock refuses when no gate is available
+            - 🛡️ **AF-16 - KDF caps**: decrypt-side Argon2id limited to 64 MiB / 3 passes (default 19 MiB / t=2 unchanged); **AF-05c** recipient key path scans all slots before decrypting; **AF-05d** web writer capped at 192 MiB
+            - 🌐 **W-10 - web key storage is opt-in**: keys are session-only by default, with a "Remember keys in this browser" switch and a "Clear stored keys" button
+            - 🗂️ **AF-17/18/19 - visible polish**: File Info shows V5 with chunked AES-256-GCM + Argon2id, dropping several files keeps them all, algorithm text updated in five languages
+            - 💻 **CLI 3.0.1**: hidden password prompt (or piped first line) instead of `-p` by default, per-command `--help`, fixed Android/Termux output paths, honest `--shred` caveat for SSD/COW/FUSE
+            - 📚 **Docs**: `docs/V5_SPEC.md` updated (CSPRNG filler, KDF caps, mutual exclusion, duress repeat behaviour, implementation note) and new `docs/AUDIT_IDS.md` index
 
             ### What's New in v3.0.0
             - 🚀 **Streaming V5 container**: files are encrypted in 1 MiB AES-256-GCM chunks with the chunk index and a header MAC in every AAD. The 64 MB limit is gone - multi-gigabyte videos, disk images and photo archives now encrypt in constant memory

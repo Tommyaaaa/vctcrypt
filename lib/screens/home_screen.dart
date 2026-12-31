@@ -7,10 +7,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../main.dart';
 import '../platform/vfs.dart';
 import '../utils/launch_intent.dart';
+import '../widgets/hero_header.dart';
 import '../widgets/onboarding.dart';
 import 'encrypt_screen.dart';
 import 'decrypt_screen.dart';
@@ -47,7 +49,39 @@ class _HomeScreenState extends State<HomeScreen> {
         await showOnboarding(context, firstLaunch: true);
         await VCTCryptApp.of(context).markOnboarded();
       });
+    } else {
+      // v3.0.1: one-shot "what's new" sheet after an upgrade.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowWhatsNew());
     }
+  }
+
+  Future<void> _maybeShowWhatsNew() async {
+    if (!mounted) return;
+    final strings = VCTCryptApp.of(context).strings;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getString('whatsNew') == strings.appVersion) return;
+    await prefs.setString('whatsNew', strings.appVersion);
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: Icon(Icons.auto_awesome,
+            color: Theme.of(ctx).colorScheme.primary, size: 28),
+        title: Text(strings.whatsNewTitle),
+        content: SingleChildScrollView(
+          child: Text(
+            strings.whatsNewBody,
+            style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(height: 1.6),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(strings.dialogOk),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -86,16 +120,16 @@ class _HomeScreenState extends State<HomeScreen> {
       if (isMobileApp) return child;
       return CallbackShortcuts(
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.digit1, control: true):
-              () => _switchTab(0),
-          const SingleActivator(LogicalKeyboardKey.digit2, control: true):
-              () => _switchTab(1),
-          const SingleActivator(LogicalKeyboardKey.digit3, control: true):
-              () => _switchTab(2),
-          const SingleActivator(LogicalKeyboardKey.digit4, control: true):
-              () => _switchTab(3),
-          const SingleActivator(LogicalKeyboardKey.digit5, control: true):
-              () => _switchTab(4),
+          const SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+              _switchTab(0),
+          const SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+              _switchTab(1),
+          const SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+              _switchTab(2),
+          const SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+              _switchTab(3),
+          const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
+              _switchTab(4),
           const SingleActivator(LogicalKeyboardKey.keyL, control: true): () {
             VCTCryptApp.of(context).panicLock();
             ScaffoldMessenger.of(context).showSnackBar(
@@ -127,8 +161,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(top: 24, bottom: 16),
                       child: Column(
                         children: [
-                          Icon(Icons.shield,
-                              size: 40, color: theme.colorScheme.primary),
+                          // v3.0.1: gradient app mark matching the hero card.
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              gradient: heroGradient(theme),
+                            ),
+                            child: const Icon(Icons.shield_rounded,
+                                color: Colors.white, size: 26),
+                          ),
                           const SizedBox(height: 8),
                           Text(
                             strings.appName,
@@ -169,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: screens[_currentIndex]),
+                Expanded(child: _animatedScreen(screens)),
               ],
             ),
           ));
@@ -177,11 +220,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
         // Mobile layout
         return withShortcuts(Scaffold(
-          body: screens[_currentIndex],
+          body: _animatedScreen(screens),
           bottomNavigationBar: NavigationBar(
             selectedIndex: _currentIndex,
-            onDestinationSelected: (i) =>
-                setState(() => _currentIndex = i),
+            onDestinationSelected: (i) => setState(() => _currentIndex = i),
             destinations: [
               NavigationDestination(
                 icon: const Icon(Icons.lock_outline),
@@ -214,6 +256,31 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
+
+  /// v3.0.1: soft fade/slide between tabs (keeps the single-screen lifecycle
+  /// so a screen still disposes its temporary files when you leave it).
+  Widget _animatedScreen(List<Widget> screens) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.012),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
+        ),
+      ),
+      child: KeyedSubtree(
+        key: ValueKey<int>(_currentIndex),
+        child: screens[_currentIndex],
+      ),
+    );
+  }
+
   void _switchTab(int index) {
     setState(() => _currentIndex = index.clamp(0, 4));
   }

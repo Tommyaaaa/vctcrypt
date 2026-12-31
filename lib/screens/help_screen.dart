@@ -10,8 +10,8 @@ import 'package:flutter/material.dart';
 import '../i18n/strings.dart';
 import '../main.dart';
 
-String _p(AppLanguage lang, String en, String zh, String fr, String de,
-    String vi) {
+String _p(
+    AppLanguage lang, String en, String zh, String fr, String de, String vi) {
   switch (lang) {
     case AppLanguage.english:
       return en;
@@ -156,8 +156,8 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.speed,
-        _p(lang, 'Password strength meter', '密码强度指示条',
-            'Indicateur de force', 'Passwortstärke', 'Đo độ mạnh mật khẩu'),
+        _p(lang, 'Password strength meter', '密码强度指示条', 'Indicateur de force',
+            'Passwortstärke', 'Đo độ mạnh mật khẩu'),
         _p(
           lang,
           'Every password field now shows a live strength meter that combines the character pool and the length, not just the length.\n\n'
@@ -271,8 +271,12 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.timer_outlined,
-        _p(lang, 'Auto-lock & panic lock', '自动锁定与紧急锁定',
-            'Verrouillage auto et d’urgence', 'Auto- und Panik-Sperre',
+        _p(
+            lang,
+            'Auto-lock & panic lock',
+            '自动锁定与紧急锁定',
+            'Verrouillage auto et d’urgence',
+            'Auto- und Panik-Sperre',
             'Tự khóa và khóa hoảng loạn'),
         _p(
           lang,
@@ -328,15 +332,15 @@ class HelpScreen extends StatelessWidget {
         _p(
           lang,
           'After selecting a .VCT file on the Decrypt tab, tap "File Info" to read its header metadata without any password: format version, sizes, header length, cipher and modification time.\n\n'
-              'The inspector only exposes format-level facts. V4 files always contain all three slots, so it can never reveal whether a decoy or duress password is set. The real payload length is shown by design (see the README security notes).',
+              'The inspector only exposes format-level facts. V5 files always contain real and decoy bodies of identical length (CSPRNG filler when no decoy is set) and older formats always contain all advanced slots, so it can never reveal whether a decoy or duress password is set. The real payload length is shown by design (see the README security notes).',
           '在解密页选中 .VCT 文件后，点“文件信息”即可无需密码读取头部元数据：格式版本、大小、头部长度、算法与修改时间。\n\n'
-              '检查器只展示格式级信息。V4 文件始终包含全部三个分区，因此永远无法判断是否设置了伪装或胁迫密码。真实负载长度按设计会显示（见 README 安全说明）。',
+              '检查器只展示格式级信息。V5 文件始终包含等长的真实与伪装数据区（未设伪装时为 CSPRNG 随机填充），旧格式也始终包含全部高级分区，因此永远无法判断是否设置了伪装或胁迫密码。真实负载长度按设计会显示（见 README 安全说明）。',
           "Après avoir choisi un fichier .VCT dans l'onglet Déchiffrer, appuyez sur Infos fichier pour lire ses métadonnées d'en-tête sans mot de passe : version de format, tailles, longueur d'en-tête, chiffrement et date de modification.\n\n"
-              "L'inspecteur n'expose que des faits de format. Les fichiers V4 contiennent toujours les trois emplacements, il ne peut donc jamais révéler si un leurre ou un mot de passe de contrainte existe. La longueur réelle est affichée par conception (voir les notes de sécurité du README).",
+              "L'inspecteur n'expose que des faits de format. Les fichiers V5 contiennent toujours des partitions réelle et leurre de même longueur (remplissage CSPRNG sans leurre) et les formats plus anciens contiennent tous les emplacements avancés, il ne peut donc jamais révéler si un leurre ou un mot de passe de contrainte existe. La longueur réelle est affichée par conception (voir les notes de sécurité du README).",
           'Nach Auswahl einer .VCT-Datei im Tab Entschlüsseln zeigt Datei-Info die Kopf-Metadaten ohne Passwort: Formatversion, Größen, Kopflänge, Verfahren und Änderungszeit.\n\n'
-              'Der Inspektor zeigt nur Formatfakten. V4-Dateien enthalten immer alle drei Slots, daher kann er nie verraten, ob ein Täusch- oder Zwangs-Passwort gesetzt ist. Die echte Nutzlastlänge wird bewusst angezeigt (siehe Sicherheitshinweise im README).',
+              'Der Inspektor zeigt nur Formatfakten. V5-Dateien enthalten immer gleich lange Echt- und Täusch-Partitionen (CSPRNG-Füller ohne Täuschung) und ältere Formate immer alle erweiterten Slots, daher kann er nie verraten, ob ein Täusch- oder Zwangs-Passwort gesetzt ist. Die echte Nutzlastlänge wird bewusst angezeigt (siehe Sicherheitshinweise im README).',
           'Sau khi chọn tệp .VCT trong tab Giải mã, nhấn Thông tin tệp để đọc siêu dữ liệu phần đầu mà không cần mật khẩu: phiên bản định dạng, kích thước, độ dài phần đầu, thuật toán và thời gian sửa.\n\n'
-              'Trình kiểm tra chỉ hiển thị thông tin định dạng. Tệp V4 luôn có đủ ba vị trí nên không thể cho biết có mật khẩu mồi hay cưỡng bức hay không. Độ dài nội dung thật được hiển thị theo thiết kế (xem ghi chú bảo mật trong README).',
+              'Trình kiểm tra chỉ hiển thị thông tin định dạng. Tệp V5 luôn chứa phần thật và phần mồi dài bằng nhau (khi không có mồi thì lấp bằng CSPRNG) và định dạng cũ luôn có đủ mọi vị trí nâng cao, nên không thể cho biết có mật khẩu mồi hay cưỡng bức hay không. Độ dài nội dung thật được hiển thị theo thiết kế (xem ghi chú bảo mật trong README).',
         ),
       ),
       _HelpEntry(
@@ -364,8 +368,12 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.vpn_key_outlined,
-        _p(lang, 'Recipient keys (ML-KEM-768)', '收件人密钥（ML-KEM-768）',
-            'Clés destinataire (ML-KEM-768)', 'Empfänger-Schlüssel (ML-KEM-768)',
+        _p(
+            lang,
+            'Recipient keys (ML-KEM-768)',
+            '收件人密钥（ML-KEM-768）',
+            'Clés destinataire (ML-KEM-768)',
+            'Empfänger-Schlüssel (ML-KEM-768)',
             'Khóa người nhận (ML-KEM-768)'),
         _p(
           lang,
@@ -393,8 +401,12 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.description_outlined,
-        _p(lang, 'File formats & compatibility', '文件格式与兼容性',
-            'Formats et compatibilité', 'Formate und Kompatibilität',
+        _p(
+            lang,
+            'File formats & compatibility',
+            '文件格式与兼容性',
+            'Formats et compatibilité',
+            'Formate und Kompatibilität',
             'Định dạng và tương thích'),
         _p(
           lang,
@@ -427,79 +439,93 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.stream_outlined,
-        _p(lang, 'Streaming V5 container', '流式 V5 容器', 'Conteneur V5 en streaming',
-            'V5-Streaming-Container', 'Vùng chứa V5 theo luồng'),
+        _p(
+            lang,
+            'Streaming V5 container',
+            '流式 V5 容器',
+            'Conteneur V5 en streaming',
+            'V5-Streaming-Container',
+            'Vùng chứa V5 theo luồng'),
         _p(
           lang,
           'V5 encrypts the file in fixed-size chunks (1 MiB by default) instead of loading it whole. Memory use is constant, so the old 64 MB limit is gone: multi-gigabyte videos, virtual-machine images and photo archives now work.\n\n'
               'Every chunk authenticates its index, length, final flag and the header MAC in its AAD - reordering, truncating or splicing chunks is detected. A wrong file length (truncated or trailing bytes) is rejected before decryption.\n\n'
               'Passwords use Argon2id (OWASP profile: 19 MiB, t=2, p=1). Decryption always performs the real, decoy and duress derivations with identical work, so timing reveals nothing.\n\n'
-              'With no decoy configured the decoy body is random filler of the same length, keeping the file shape uniform.',
+              'With no decoy configured the decoy body is a CSPRNG keystream (OS-seeded AES-256-CTR) of the same length, keeping the file shape uniform and indistinguishable from ciphertext.',
           'V5 以固定大小分块（默认 1 MiB）加密文件，而不是整文件载入。内存占用恒定，因此旧的 64 MB 上限消失：数 GB 的视频、虚拟机镜像与相册归档现在都可以处理。\n\n'
               '每个分块都在 AAD 中认证块序号、长度、末块标志与头部 MAC——重排、截断或拼接分块都会被检测。文件长度不符（被截断或尾部有多余字节）会在解密前被拒绝。\n\n'
               '密码使用 Argon2id（OWASP 配置：19 MiB、t=2、p=1）。解密始终以相同工作量执行真实、伪装与胁迫三路派生，因此耗时不会泄露任何信息。\n\n'
-              '未设置伪装时，伪装正文是与真实正文等长的随机填充，文件外形保持一致。',
+              '未设置伪装时，伪装正文是与真实正文等长的 CSPRNG 密钥流（系统随机种子 + AES-256-CTR），文件外形保持一致，与密文不可区分。',
           'V5 chiffre le fichier par blocs de taille fixe (1 Mio par défaut) au lieu de le charger en entier. La mémoire utilisée est constante, la limite de 64 Mo disparaît : vidéos de plusieurs Go, images de machines virtuelles et archives photo fonctionnent désormais.\n\n'
               'Chaque bloc authentifie son index, sa longueur, le drapeau de dernier bloc et le MAC d’en-tête dans son AAD - réordonner, tronquer ou recoller des blocs est détecté. Une taille de fichier incorrecte (tronqué ou octets en trop) est rejetée avant le déchiffrement.\n\n'
               'Les mots de passe utilisent Argon2id (profil OWASP : 19 Mio, t=2, p=1). Le déchiffrement effectue toujours les dérivations réelle, leurre et contrainte avec le même travail, donc le temps ne révèle rien.\n\n'
-              'Sans leurre configuré, le corps leurre est un remplissage aléatoire de même longueur, gardant la forme du fichier uniforme.',
+              'Sans leurre configuré, le corps leurre est un flux CSPRNG (AES-256-CTR amorcé par l’OS) de même longueur, gardant la forme du fichier uniforme et indistinguable du chiffré.',
           'V5 verschlüsselt die Datei in festen Blöcken (standardmäßig 1 MiB), statt sie komplett zu laden. Der Speicherbedarf ist konstant, die alte 64-MB-Grenze entfällt: Videos mit mehreren GB, VM-Images und Fotoarchive funktionieren jetzt.\n\n'
               'Jeder Block authentifiziert Index, Länge, Letzter-Block-Flag und den Header-MAC in seinem AAD - Umsortieren, Kürzen oder Zusammenfügen wird erkannt. Eine falsche Dateilänge (abgeschnitten oder überzählige Bytes) wird vor dem Entschlüsseln abgelehnt.\n\n'
               'Passwörter nutzen Argon2id (OWASP-Profil: 19 MiB, t=2, p=1). Beim Entschlüsseln laufen die echte, Täusch- und Zwangs-Ableitung stets mit gleichem Aufwand, daher verrät die Dauer nichts.\n\n'
-              'Ohne Täusch-Passwort ist der Täusch-Körper gleich langer Zufallsfüllstoff, damit die Dateiform gleich bleibt.',
+              'Ohne Täusch-Passwort ist der Täusch-Körper ein gleich langer CSPRNG-Keystream (OS-gespeistes AES-256-CTR), damit die Dateiform gleich bleibt und vom Chiffrat nicht unterscheidbar ist.',
           'V5 mã hóa tệp theo các khối kích thước cố định (mặc định 1 MiB) thay vì nạp toàn bộ. Bộ nhớ dùng không đổi, giới hạn 64 MB cũ biến mất: video nhiều GB, ảnh máy ảo và kho ảnh giờ đều dùng được.\n\n'
               'Mỗi khối xác thực chỉ số, độ dài, cờ khối cuối và MAC phần đầu trong AAD - đổi thứ tự, cắt ngắn hay ghép khối đều bị phát hiện. Sai kích thước tệp (bị cắt hoặc thừa byte) bị từ chối trước khi giải mã.\n\n'
               'Mật khẩu dùng Argon2id (hồ sơ OWASP: 19 MiB, t=2, p=1). Giải mã luôn chạy ba dẫn xuất thật, mồi và cưỡng bức với cùng công sức, nên thời gian không tiết lộ gì.\n\n'
-              'Khi không đặt mồi, phần thân mồi là dữ liệu ngẫu nhiên cùng độ dài, giữ hình dạng tệp đồng nhất.',
+              'Khi không đặt mồi, phần thân mồi là dòng khóa CSPRNG (AES-256-CTR với hạt giống từ OS) cùng độ dài, giữ hình dạng tệp đồng nhất và không thể phân biệt với bản mã.',
         ),
       ),
       _HelpEntry(
         Icons.terminal,
-        _p(lang, 'Command-line tool (CLI)', '命令行工具（CLI）', 'Outil en ligne de commande (CLI)',
-            'Kommandozeilen-Werkzeug (CLI)', 'Công cụ dòng lệnh (CLI)'),
+        _p(
+            lang,
+            'Command-line tool (CLI)',
+            '命令行工具（CLI）',
+            'Outil en ligne de commande (CLI)',
+            'Kommandozeilen-Werkzeug (CLI)',
+            'Công cụ dòng lệnh (CLI)'),
         _p(
           lang,
-          'VCTCrypt 3.0.0 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
-              'vctcrypt encrypt <file> -p <password> [-k pub.vctpub ...] [-o out] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
-              'vctcrypt decrypt <file.VCT> -p <password> [-o out]\n'
-              'vctcrypt decrypt <file.VCT> -k priv.vctkey --key-password <pw> [-o out]\n'
-              'vctcrypt keygen <name> -p <wrap-password> [-o dir]\n'
+          'VCTCrypt 3.0.1 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
+              'vctcrypt encrypt <file> [--key pub.vctpub ...] [-o out] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <file.VCT> [-o out]\n'
+              'vctcrypt decrypt <file.VCT> --key priv.vctkey [-o out]\n'
+              'vctcrypt keygen <name> [-o dir]\n'
               'vctcrypt info <file.VCT>\n\n'
-              'Passwords can also come from VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, which is handy for scripts and CI.',
-          'VCTCrypt 3.0.0 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
-              'vctcrypt encrypt <文件> -p <密码> [-k pub.vctpub ...] [-o 输出] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
-              'vctcrypt decrypt <文件.VCT> -p <密码> [-o 输出]\n'
-              'vctcrypt decrypt <文件.VCT> -k priv.vctkey --key-password <密码> [-o 输出]\n'
-              'vctcrypt keygen <名称> -p <保护密码> [-o 目录]\n'
+              'Passwords are prompted with echo disabled (or read from piped stdin) by default, keeping them out of shell history and ps. For automation use VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD or VCTCRYPT_DURESS_PASSWORD. Every subcommand accepts --help. --shred overwrites and deletes the input (and the decoy source) after verification - best effort only on SSD/COW/FUSE.',
+          'VCTCrypt 3.0.1 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
+              'vctcrypt encrypt <文件> [--key pub.vctpub ...] [-o 输出] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <文件.VCT> [-o 输出]\n'
+              'vctcrypt decrypt <文件.VCT> --key priv.vctkey [-o 输出]\n'
+              'vctcrypt keygen <名称> [-o 目录]\n'
               'vctcrypt info <文件.VCT>\n\n'
-              '密码也可通过环境变量 VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD 提供，便于脚本与 CI 使用。',
-          'VCTCrypt 3.0.0 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
-              'vctcrypt encrypt <fichier> -p <motdepasse> [-k pub.vctpub ...] [-o sortie] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
-              'vctcrypt decrypt <fichier.VCT> -p <motdepasse> [-o sortie]\n'
-              'vctcrypt decrypt <fichier.VCT> -k priv.vctkey --key-password <mdp> [-o sortie]\n'
-              'vctcrypt keygen <nom> -p <mdp-protection> [-o dossier]\n'
+              '默认以隐藏输入方式提示密码（或读取管道首行），不会进入 shell 历史或 ps。自动化请使用环境变量 VCTCRYPT_PASSWORD、VCTCRYPT_KEY_PASSWORD、VCTCRYPT_DECOY_PASSWORD、VCTCRYPT_DURESS_PASSWORD。每个子命令都支持 --help。--shred 在校验后覆盖并删除输入文件（及伪装源文件）——在 SSD/COW/FUSE 上仅为尽力而为。',
+          'VCTCrypt 3.0.1 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
+              'vctcrypt encrypt <fichier> [--key pub.vctpub ...] [-o sortie] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <fichier.VCT> [-o sortie]\n'
+              'vctcrypt decrypt <fichier.VCT> --key priv.vctkey [-o sortie]\n'
+              'vctcrypt keygen <nom> [-o dossier]\n'
               'vctcrypt info <fichier.VCT>\n\n'
-              'Les mots de passe peuvent venir de VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, pratique pour scripts et CI.',
-          'VCTCrypt 3.0.0 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
-              'vctcrypt encrypt <datei> -p <passwort> [-k pub.vctpub ...] [-o ziel] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
-              'vctcrypt decrypt <datei.VCT> -p <passwort> [-o ziel]\n'
-              'vctcrypt decrypt <datei.VCT> -k priv.vctkey --key-password <pw> [-o ziel]\n'
-              'vctcrypt keygen <name> -p <schutzpasswort> [-o ordner]\n'
+              'Les mots de passe sont demandés sans écho (ou lus sur l’entrée standard) par défaut, hors historique shell et ps. Pour l’automatisation : VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Chaque sous-commande accepte --help. --shred écrase et supprime l’entrée (et la source leurre) après vérification - au mieux seulement sur SSD/COW/FUSE.',
+          'VCTCrypt 3.0.1 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
+              'vctcrypt encrypt <datei> [--key pub.vctpub ...] [-o ziel] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <datei.VCT> [-o ziel]\n'
+              'vctcrypt decrypt <datei.VCT> --key priv.vctkey [-o ziel]\n'
+              'vctcrypt keygen <name> [-o ordner]\n'
               'vctcrypt info <datei.VCT>\n\n'
-              'Passwörter können auch aus VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD kommen - praktisch für Skripte und CI.',
-          'VCTCrypt 3.0.0 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
-              'vctcrypt encrypt <tệp> -p <mậtkhẩu> [-k pub.vctpub ...] [-o đầu-ra] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
-              'vctcrypt decrypt <tệp.VCT> -p <mậtkhẩu> [-o đầu-ra]\n'
-              'vctcrypt decrypt <tệp.VCT> -k priv.vctkey --key-password <mk> [-o đầu-ra]\n'
-              'vctcrypt keygen <tên> -p <mk-bảo-vệ> [-o thư-mục]\n'
+              'Passwörter werden standardmäßig ohne Echo abgefragt (oder aus gepiptem stdin gelesen) und landen nicht in Shell-Historie oder ps. Für Automatisierung: VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Jeder Unterbefehl kennt --help. --shred überschreibt und löscht die Eingabe (und die Täuschungsquelle) nach der Prüfung - auf SSD/COW/FUSE nur nach bestem Bemühen.',
+          'VCTCrypt 3.0.1 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
+              'vctcrypt encrypt <tệp> [--key pub.vctpub ...] [-o đầu-ra] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
+              'vctcrypt decrypt <tệp.VCT> [-o đầu-ra]\n'
+              'vctcrypt decrypt <tệp.VCT> --key priv.vctkey [-o đầu-ra]\n'
+              'vctcrypt keygen <tên> [-o thư-mục]\n'
               'vctcrypt info <tệp.VCT>\n\n'
-              'Mật khẩu cũng có thể lấy từ VCTCRYPT_PASSWORD / VCTCRYPT_KEY_PASSWORD, tiện cho script và CI.',
+              'Mặc định mật khẩu được nhắc nhập ẩn (hoặc đọc dòng đầu từ stdin), không vào lịch sử shell hay ps. Cho tự động hóa: VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Mọi lệnh con hỗ trợ --help. --shred ghi đè và xóa tệp đầu vào (và tệp gốc mồi) sau khi xác minh - chỉ là nỗ lực tốt nhất trên SSD/COW/FUSE.',
         ),
       ),
       _HelpEntry(
         Icons.integration_instructions_outlined,
-        _p(lang, 'Desktop & mobile integration', '桌面与移动端集成',
-            'Intégration bureau et mobile', 'Desktop- & Mobil-Integration',
+        _p(
+            lang,
+            'Desktop & mobile integration',
+            '桌面与移动端集成',
+            'Intégration bureau et mobile',
+            'Desktop- & Mobil-Integration',
             'Tích hợp máy tính & di động'),
         _p(
           lang,
@@ -527,8 +553,12 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.help_outline,
-        _p(lang, 'I forgot my password', '忘记密码怎么办',
-            'J’ai oublié mon mot de passe', 'Passwort vergessen',
+        _p(
+            lang,
+            'I forgot my password',
+            '忘记密码怎么办',
+            'J’ai oublié mon mot de passe',
+            'Passwort vergessen',
             'Tôi quên mật khẩu'),
         _p(
           lang,
@@ -546,42 +576,50 @@ class HelpScreen extends StatelessWidget {
       ),
       _HelpEntry(
         Icons.error_outline,
-        _p(lang, '"Wrong password" causes', '“密码错误”的常见原因',
-            'Causes de « mot de passe incorrect »', 'Ursachen für „falsches Passwort“',
+        _p(
+            lang,
+            '"Wrong password" causes',
+            '“密码错误”的常见原因',
+            'Causes de « mot de passe incorrect »',
+            'Ursachen für „falsches Passwort“',
             'Nguyên nhân “sai mật khẩu”'),
         _p(
           lang,
           '1. A typo - passwords are case-sensitive.\n'
-              '2. A duress password was entered and the file has been destroyed (indistinguishable from a wrong password by design).\n'
+              '2. A duress password was entered: the first attempt looks exactly like a wrong password, and the container is destroyed (it is gone on later attempts by design).\n'
               '3. The file is corrupted or was truncated during transfer.\n'
-              '4. A V3 file has extra bytes after the encrypted body (shown as a separate error).\n\n'
+              '4. A file has extra bytes after the encrypted body (shown as a separate error).\n\n'
               'Check the file size against the original, and try the password in a plain text editor first to rule out typos.',
           '1. 输入有误——密码区分大小写。\n'
-              '2. 输入了胁迫密码，文件已被销毁（设计上与密码错误的表现完全一致）。\n'
+              '2. 输入了胁迫密码：首次尝试与密码错误的表现完全一致，同时容器被销毁（之后再次尝试时文件已不存在，这是设计使然）。\n'
               '3. 文件损坏或传输时被截断。\n'
-              '4. V3 文件在加密正文后有多余字节（会显示为单独的错误）。\n\n'
+              '4. 文件在加密正文后有多余字节（会显示为单独的错误）。\n\n'
               '可先对比文件大小是否与原始一致，并在纯文本编辑器里核对密码排除输入错误。',
           '1. Une faute de frappe - les mots de passe sont sensibles à la casse.\n'
-              '2. Un mot de passe de contrainte a été saisi et le fichier a été détruit (indiscernable d’un mauvais mot de passe par conception).\n'
+              '2. Un mot de passe de contrainte a été saisi : la première tentative ressemble exactement à un mauvais mot de passe et le conteneur est détruit (absent aux tentatives suivantes, par conception).\n'
               '3. Le fichier est corrompu ou a été tronqué pendant le transfert.\n'
-              '4. Un fichier V3 contient des octets supplémentaires après le corps (erreur distincte).\n\n'
+              '4. Un fichier contient des octets supplémentaires après le corps (erreur distincte).\n\n'
               'Comparez la taille avec l’original et vérifiez le mot de passe dans un éditeur de texte pour écarter une faute.',
           '1. Ein Tippfehler - Passwörter sind groß-/kleinschreibungsabhängig.\n'
-              '2. Ein Zwangs-Passwort wurde eingegeben und die Datei vernichtet (bewusst nicht von einem falschen Passwort unterscheidbar).\n'
+              '2. Ein Zwangs-Passwort wurde eingegeben: Der erste Versuch sieht genau wie ein falsches Passwort aus, dabei wird der Container vernichtet (bei späteren Versuchen fehlt er – beabsichtigt).\n'
               '3. Die Datei ist beschädigt oder bei der Übertragung abgeschnitten.\n'
-              '4. Eine V3-Datei enthält zusätzliche Bytes nach dem Körper (separate Meldung).\n\n'
+              '4. Eine Datei enthält zusätzliche Bytes nach dem Körper (separate Meldung).\n\n'
               'Vergleichen Sie die Größe mit dem Original und prüfen Sie das Passwort zuerst in einem Texteditor.',
           '1. Gõ sai - mật khẩu phân biệt chữ hoa chữ thường.\n'
-              '2. Đã nhập mật khẩu cưỡng bức và tệp đã bị phá hủy (theo thiết kế không thể phân biệt với sai mật khẩu).\n'
+              '2. Đã nhập mật khẩu cưỡng bức: lần thử đầu trông y hệt sai mật khẩu và vùng chứa bị phá hủy (các lần sau tệp đã biến mất theo thiết kế).\n'
               '3. Tệp bị hỏng hoặc bị cắt khi truyền.\n'
-              '4. Tệp V3 có thêm byte sau phần nội dung (hiện lỗi riêng).\n\n'
+              '4. Tệp có thêm byte sau phần nội dung (hiện lỗi riêng).\n\n'
               'Hãy so kích thước với bản gốc và kiểm tra mật khẩu trong trình soạn thảo văn bản trước.',
         ),
       ),
       _HelpEntry(
         Icons.phone_iphone,
-        _p(lang, 'Where are my files on mobile?', '手机上文件在哪里？',
-            'Où sont mes fichiers sur mobile ?', 'Wo sind meine Dateien mobil?',
+        _p(
+            lang,
+            'Where are my files on mobile?',
+            '手机上文件在哪里？',
+            'Où sont mes fichiers sur mobile ?',
+            'Wo sind meine Dateien mobil?',
             'Tệp của tôi ở đâu trên di động?'),
         _p(
           lang,
