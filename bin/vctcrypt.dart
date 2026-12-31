@@ -21,7 +21,7 @@ import 'dart:io';
 
 import 'package:vctcrypt/core/vct_core.dart';
 
-const _cliVersion = '3.0.3';
+const _cliVersion = '3.0.4';
 
 void main(List<String> argv) async {
   if (argv.isEmpty || argv.first == '-h' || argv.first == '--help') {

@@ -107,6 +107,16 @@ List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
       const _Entry(
+          '3.0.4',
+          [
+            'Thanh điều hướng M3 Expressive đúng chuẩn: dock 64dp surface-container, pill active 56x32 secondary-container, icon 24dp + nhãn dưới; cửa sổ trung bình xếp ngang và căn giữa',
+            'Bộ chọn Cài đặt làm lại theo button group chuẩn M3: ngôn ngữ chọn dọc (mục chọn tô primary dạng viên thuốc), chủ đề chọn ngang (các viên surface-container-high riêng, icon trên nhãn dưới)',
+            'Bộ chọn trên cùng trang Ghi chú dùng button group ngang M3 Expressive thay cho segmented button',
+            'Sửa khoảng trống lớn trên thẻ mật khẩu cưỡng bức: nút Outlined/Filled không còn minimum width vô hạn trong Row/Wrap, hàng chọn tệp mồi hiển thị đúng',
+            'Cập nhật thuần giao diện',
+          ],
+          major: true),
+      const _Entry(
           '3.0.3',
           [
             'Thanh điều hướng dưới nổi dạng viên thuốc kèm chỉ báo động (điện thoại/máy tính bảng/cửa sổ web thông thường); màn hình siêu rộng dùng thanh bên nổi bo tròn',
@@ -238,6 +248,16 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '3.0.4',
+          [
+            '规范 M3 Expressive 导航栏：64dp surface-container 底栏、56×32 secondary-container 选中胶囊、24dp 图标与下方文字；中等宽度窗口改为横向排列并居中',
+            '设置页选择器改为 M3 标准按钮组：语言竖向选择（选中项主色胶囊），主题横向选择（独立的 surface-container-high 胶囊，图标在上文字在下）',
+            '笔记页顶部选择器改用同一套 M3 Expressive 横向按钮组，替代原生分段按钮',
+            '修复胁迫密码卡片上方大块空白：描边/填充按钮不再在 Row/Wrap 中强制无限最小宽度，伪装文件选择行正常显示',
+            '纯界面更新，无加密/存储/格式改动',
+          ],
+          major: true),
       const _Entry(
           '3.0.3',
           [
@@ -482,6 +502,16 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '3.0.4',
+        [
+          'True M3 Expressive navigation bar: 64dp surface-container dock, 56x32 secondary-container active pill, 24dp icons and label below; horizontal centred items on medium windows',
+          'Settings selectors rebuilt as M3 standard button groups: language is a vertical selector with primary-filled stadium pill; theme is a horizontal selector of separate surface-container-high pills with icon above label',
+          'Notes screen top selector now uses the same M3 Expressive horizontal button group instead of the stock segmented button',
+          'Fixed the large blank area above the duress password card: Outlined/Filled buttons no longer force an infinite minimum width inside Rows/Wrap, so the decoy file picker renders correctly',
+          'Pure UI update; no crypto, storage or format changes',
+        ],
+        major: true),
     const _Entry(
         '3.0.3',
         [

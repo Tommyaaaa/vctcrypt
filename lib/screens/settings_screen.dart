@@ -46,13 +46,10 @@ class SettingsScreen extends StatelessWidget {
                   title: strings.languageSection,
                 ),
                 const SizedBox(height: 12),
-                // v3.0.3: M3E select field + bottom-sheet option list
-                // replaces the old radio list (every language name still
-                // reads in full, with a code badge).
-                ExpressiveSelectField<AppLanguage>(
-                  sheetTitle: strings.languageSection,
-                  leadingIcon: Icons.translate_rounded,
-                  value: appState.lang,
+                // v3.0.4: M3E vertical button group (language is a vertical
+                // selector: every language name reads in full, with a code
+                // badge and a primary-filled stadium pill for the selection).
+                ExpressiveVerticalButtonGroup<AppLanguage>(
                   options: [
                     for (final lang in AppLanguage.values)
                       ExpressiveGroupOption<AppLanguage>(
@@ -62,7 +59,8 @@ class SettingsScreen extends StatelessWidget {
                         badge: lang.code.toUpperCase(),
                       ),
                   ],
-                  onChanged: (lang) => appState.changeLanguage(lang),
+                  selected: appState.lang,
+                  onSelected: (lang) => appState.changeLanguage(lang),
                 ),
                 const SizedBox(height: 32),
 
@@ -72,8 +70,9 @@ class SettingsScreen extends StatelessWidget {
                   title: strings.themeSection,
                 ),
                 const SizedBox(height: 12),
-                // v3.0.3: M3E connected button group (2dp gaps + shape
-                // morphing selected pill), replacing SegmentedButton.
+                // v3.0.4: M3E horizontal standard button group - separate
+                // surface-container-high toggle pills with a primary-filled
+                // stadium selection (icon above label).
                 ExpressiveButtonGroup<int>(
                   options: [
                     ExpressiveGroupOption(

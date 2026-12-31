@@ -638,6 +638,13 @@ jobs:
             | CLI (macOS) | VCTCrypt-CLI-macOS.zip |
             | CLI (Linux) | VCTCrypt-CLI-Linux-x64.tar.gz |
 
+            ### What's New in v3.0.4 (pure UI)
+            - 🧭 **Correct M3 Expressive navigation bar**: 64dp surface-container dock, 56×32 secondary-container active pill around the selected icon, 24dp icons, active label in `secondary` — no more nested pill-in-pill dock; medium-width windows use centred horizontal items (icon + label inside the active pill)
+            - 🎛️ **Selectors rebuilt as M3 standard button groups**: language is a vertical selector with a primary-filled stadium pill for the active language; theme is a horizontal selector of separate surface-container-high pills with icon above label and a primary-filled stadium selection (matching the M3 Expressive reference); auto-lock / start page / clipboard choice chips share the same styling
+            - 📝 **Notes screen top selector**: replaced the stock segmented button with the same M3 Expressive horizontal button group
+            - 🩹 **Duress card blank space fixed**: global OutlinedButton / FilledButton themes no longer set an infinite minimum width, so the decoy file picker row renders correctly inside its Row and the large gap above the duress password card is gone
+            - 🔒 Pure UI update — no crypto, storage, wire-format or audit logic changes
+
             ### What's New in v3.0.3
             - 🧭 **M3 Expressive floating bottom bar**: an elevated pill navigation bar with animated active indicator on phones, tablets and typical desktop/web windows; ultra-wide windows keep a floating rounded rail
             - 🎛️ **Expressive selectors in Settings**: language select field with a tonal bottom-sheet option list, connected button group for theme mode (2dp gaps + shape-morphing selection), shape-morphing choice pills for auto-lock / start page / clipboard, animated accent swatches, and tonal section headers

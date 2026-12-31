@@ -172,9 +172,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // v3.0.3: the M3E floating pill bottom bar is the primary navigation
-        // on phones, tablets and typical desktop/web windows. Only very wide
-        // windows (>= 1600 px) switch to the adaptive floating rail.
+        // v3.0.4: the M3 Expressive flexible navigation bar is the primary
+        // navigation below 1600px; ultra-wide windows keep the adaptive rail.
         final isWide = constraints.maxWidth >= 1600;
         final scheme = theme.colorScheme;
 
@@ -252,11 +251,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ));
         }
 
-        // Phone / tablet / typical web window: M3E floating bottom bar.
+        // Phone / tablet / typical web window: M3E flexible navigation bar.
         return withShortcuts(Scaffold(
           backgroundColor: scheme.surface,
           body: _animatedScreen(screens),
-          bottomNavigationBar: ExpressiveFloatingNavBar(
+          bottomNavigationBar: ExpressiveNavBar(
             destinations: navDestinations,
             selectedIndex: _currentIndex,
             onSelected: (i) => setState(() => _currentIndex = i),

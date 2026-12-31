@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vctcrypt/widgets/expressive.dart';
 
 void main() {
-  testWidgets('floating nav bar, select field and button group render (v3.0.3)',
-      (tester) async {
+  testWidgets(
+      'M3E nav bar, horizontal/vertical button groups and choice group render '
+      '(v3.0.4)', (tester) async {
     var navIndex = 0;
     var selected = 1;
-    String? chosen;
+    var language = 'zh';
+    var autoLock = 5;
 
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(useMaterial3: true),
@@ -18,30 +20,40 @@ void main() {
             children: [
               ExpressiveButtonGroup<int>(
                 options: const [
-                  ExpressiveGroupOption(value: 0, label: 'Light'),
-                  ExpressiveGroupOption(value: 1, label: 'Dark'),
-                  ExpressiveGroupOption(value: 2, label: 'System'),
+                  ExpressiveGroupOption(
+                      value: 0, label: 'Light', icon: Icons.light_mode),
+                  ExpressiveGroupOption(
+                      value: 1, label: 'Dark', icon: Icons.dark_mode),
+                  ExpressiveGroupOption(
+                      value: 2, label: 'System', icon: Icons.auto_mode),
                 ],
                 selected: selected,
                 onSelected: (v) => setState(() => selected = v),
               ),
               const SizedBox(height: 16),
-              ExpressiveSelectField<String>(
-                sheetTitle: 'Language',
-                leadingIcon: Icons.translate_rounded,
-                value: chosen ?? 'en',
+              ExpressiveVerticalButtonGroup<String>(
                 options: const [
                   ExpressiveGroupOption(
                       value: 'en', label: 'English', badge: 'EN'),
                   ExpressiveGroupOption(
                       value: 'zh', label: '简体中文', badge: 'ZH'),
                 ],
-                onChanged: (v) => setState(() => chosen = v),
+                selected: language,
+                onSelected: (v) => setState(() => language = v),
+              ),
+              const SizedBox(height: 16),
+              ExpressiveChoiceGroup<int>(
+                options: const [
+                  ExpressiveGroupOption(value: -1, label: 'Off'),
+                  ExpressiveGroupOption(value: 5, label: '5 min'),
+                ],
+                selected: autoLock,
+                onSelected: (v) => setState(() => autoLock = v),
               ),
             ],
           ),
         ),
-        bottomNavigationBar: ExpressiveFloatingNavBar(
+        bottomNavigationBar: ExpressiveNavBar(
           destinations: const [
             ExpressiveNavDestination(
                 icon: Icons.lock_outline,
@@ -60,19 +72,64 @@ void main() {
     expect(find.text('Encrypt'), findsOneWidget);
     expect(find.text('English'), findsOneWidget);
 
-    // Button group selection updates.
+    // Horizontal standard button group: separate pill buttons, no outer
+    // container wrapping them.
     await tester.tap(find.text('Light'));
     await tester.pumpAndSettle();
     expect(selected, 0);
 
-    // Select field opens the bottom sheet and chooses an option.
+    // Vertical language selector selects in place (no modal bottom sheet).
     await tester.tap(find.text('English'));
     await tester.pumpAndSettle();
+    expect(language, 'en');
     expect(find.text('简体中文'), findsOneWidget);
-    await tester.tap(find.text('简体中文'));
+
+    // Choice group still selects.
+    await tester.tap(find.text('Off'));
     await tester.pumpAndSettle();
-    expect(chosen, 'zh');
-    expect(find.text('简体中文'), findsOneWidget);
+    expect(autoLock, -1);
+
+    // Nav bar tap updates selection.
+    await tester.tap(find.text('Decrypt'));
+    await tester.pumpAndSettle();
+    expect(navIndex, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('M3E nav bar uses horizontal items on medium widths',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: ThemeData(useMaterial3: true),
+      home: Scaffold(
+        bottomNavigationBar: ExpressiveNavBar(
+          destinations: const [
+            ExpressiveNavDestination(
+                icon: Icons.lock_outline,
+                selectedIcon: Icons.lock,
+                label: 'Encrypt'),
+            ExpressiveNavDestination(
+                icon: Icons.lock_open_outlined,
+                selectedIcon: Icons.lock_open,
+                label: 'Decrypt'),
+            ExpressiveNavDestination(
+                icon: Icons.vpn_key_outlined,
+                selectedIcon: Icons.key,
+                label: 'Keys'),
+          ],
+          selectedIndex: 1,
+          onSelected: (_) {},
+        ),
+      ),
+    ));
+    expect(find.text('Encrypt'), findsOneWidget);
+    expect(find.text('Keys'), findsOneWidget);
+    // Bar is the M3 Expressive 64dp flexible bar.
+    expect(tester.getSize(find.byType(ExpressiveNavBar)).height, 64);
     expect(tester.takeException(), isNull);
   });
 }

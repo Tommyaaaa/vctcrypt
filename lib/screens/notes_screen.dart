@@ -20,6 +20,7 @@ import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
 import '../utils/password_generator.dart';
 import '../utils/usage_stats.dart';
+import '../widgets/expressive.dart';
 import '../widgets/password_strength.dart';
 
 class NotesScreen extends StatefulWidget {
@@ -386,22 +387,24 @@ class _NotesScreenState extends State<NotesScreen> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  SegmentedButton<bool>(
-                    segments: [
-                      ButtonSegment(
+                  // v3.0.4: M3E horizontal standard button group (same
+                  // selector language as Settings: surface-container-high
+                  // pills, primary-filled stadium selection).
+                  ExpressiveButtonGroup<bool>(
+                    options: [
+                      ExpressiveGroupOption(
                         value: true,
-                        icon: const Icon(Icons.note_add_outlined),
-                        label: Text(strings.noteEncrypt),
+                        icon: Icons.note_add_outlined,
+                        label: strings.noteEncrypt,
                       ),
-                      ButtonSegment(
+                      ExpressiveGroupOption(
                         value: false,
-                        icon: const Icon(Icons.lock_open_outlined),
-                        label: Text(strings.noteDecrypt),
+                        icon: Icons.lock_open_outlined,
+                        label: strings.noteDecrypt,
                       ),
                     ],
-                    selected: {_encryptMode},
-                    onSelectionChanged: (sel) =>
-                        setState(() => _encryptMode = sel.first),
+                    selected: _encryptMode,
+                    onSelected: (v) => setState(() => _encryptMode = v),
                   ),
                   const SizedBox(height: 16),
                   Card(
@@ -521,11 +524,14 @@ class _NotesScreenState extends State<NotesScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: _pickFile,
-          icon: const Icon(Icons.folder_open),
-          label: Text(
-            _filePath == null ? strings.selectVctFile : strings.fileSelected,
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _pickFile,
+            icon: const Icon(Icons.folder_open),
+            label: Text(
+              _filePath == null ? strings.selectVctFile : strings.fileSelected,
+            ),
           ),
         ),
         const SizedBox(height: 12),

@@ -473,7 +473,9 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(54),
+          // v3.0.4: a finite minimum width keeps buttons usable inside Rows
+          // and Wrap (Size.fromHeight forced an infinite minimum width).
+          minimumSize: const Size(64, 54),
           shape: const StadiumBorder(),
           textStyle: const TextStyle(
             fontFamily: 'Noto Sans SC',
@@ -484,7 +486,7 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(50),
+          minimumSize: const Size(64, 50),
           shape: const StadiumBorder(),
           side: BorderSide(color: scheme.outlineVariant),
           textStyle: const TextStyle(
