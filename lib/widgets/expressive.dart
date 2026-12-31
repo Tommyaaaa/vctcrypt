@@ -576,7 +576,8 @@ class _GroupButton<T> extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final fg = selected ? scheme.onPrimary : scheme.onSurfaceVariant;
-    final radius = BorderRadius.circular(selected ? 28 : 18);
+    // Height is 64 in stacked mode (stadium radius 32) and 48 otherwise.
+    final radius = BorderRadius.circular(selected ? (stacked ? 32 : 24) : 18);
     final content = stacked
         ? Column(
             mainAxisSize: MainAxisSize.min,
