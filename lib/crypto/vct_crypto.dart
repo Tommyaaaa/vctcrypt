@@ -2072,9 +2072,15 @@ Future<DecryptResult> _decryptV3WithPassword(
         outputPath: outputPath);
   } on SecretBoxAuthenticationError {
     return DecryptResult(success: false, error: 'WRONG_PASSWORD');
+  } on ArgumentError {
+    return DecryptResult(success: false, error: 'CORRUPT');
+  } on FormatException {
+    return DecryptResult(success: false, error: 'CORRUPT');
+  } on StateError {
+    return DecryptResult(success: false, error: 'CORRUPT');
   } catch (_) {
-    // v3.0.2 (AF-01): body/auth failures are returned as CORRUPT by the
-    // helpers; an exception reaching here is an I/O or environment failure.
+    // v3.0.2 (AF-01) / v3.0.3 (AI-06): body/auth failures are returned as
+    // CORRUPT by the helpers; remaining exceptions are I/O or environment.
     return DecryptResult(success: false, error: 'IO_ERROR');
   }
 }
@@ -2157,6 +2163,8 @@ Future<DecryptResult> decryptFileWithKey(
     return DecryptResult(success: false, error: 'CORRUPT');
   } on ArgumentError {
     return DecryptResult(success: false, error: 'BAD_KEY_FILE');
+  } on StateError {
+    return DecryptResult(success: false, error: 'CORRUPT');
   } catch (_) {
     // v2.8.0 (audit AE-01/AE-07): key-based decryption is the most common
     // path for foreign containers, so it must not leak exception text either.
