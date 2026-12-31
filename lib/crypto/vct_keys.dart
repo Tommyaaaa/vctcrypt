@@ -39,6 +39,7 @@ const _magicLen = 8;
 const keyTypePublic = 0x01;
 const keyTypePrivate = 0x02;
 const kparMlKem768 = 0x03;
+
 /// v2.6.0 (V-14): private containers written by this version use kpar=0x04
 /// and authenticate the whole plaintext header (including the display
 /// name) as AES-GCM AAD. kpar=0x03 private containers from older releases
@@ -61,6 +62,7 @@ const _nonceLen = 12;
 const _tagLen = 16;
 const _wrapIters = 600000;
 const _maxName = 200;
+
 /// v2.6.0 (V-14): the wrap password protects a long-term ML-KEM-768
 /// private key, so it gets the same 8-character (rune-counted) floor as
 /// file passwords instead of accepting "" or "1".
@@ -202,7 +204,7 @@ String _safeKeyName(String raw) {
       break;
     }
   }
-  if (RegExp(r'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$')
+  if (RegExp(r'^(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9]|LPT[1-9])$')
       .hasMatch(name.split('.').first.toUpperCase())) {
     name = '_$name';
   }
@@ -266,8 +268,7 @@ class VctPrivateKey {
 
   /// v3.0.0: wrap [dk] with a random device key held in the OS keychain
   /// (keyed by [id]) and serialize the kpar 0x05 container.
-  Future<Uint8List> serializeKeychain(
-      String id, List<int> deviceKey) async {
+  Future<Uint8List> serializeKeychain(String id, List<int> deviceKey) async {
     if (deviceKey.length != 32) {
       throw const KeyFileException(errBadKeyFile);
     }
@@ -356,8 +357,7 @@ class VctPrivateKey {
 
     // kpar 0x04 containers authenticate their header (name included);
     // 0x03 containers from older releases have no AAD.
-    final aad =
-        kpar == kparMlKem768Authed ? data.sublist(0, bodyStart) : null;
+    final aad = kpar == kparMlKem768Authed ? data.sublist(0, bodyStart) : null;
 
     final wrap = await _pbkdf2('${password}::VCTKEY', salt, 32);
     Uint8List dk;
@@ -486,6 +486,23 @@ int sniffKeyType(Uint8List data) {
     throw const KeyFileException(errBadKeyFile);
   }
   return type;
+}
+
+/// v3.0.2 (补充-4): true for old kpar 0x03 private-key containers whose
+/// embedded display name is not authenticated (no AAD). The key material is
+/// still genuine; only the name could have been altered.
+bool isLegacyKeyNameUnauthenticated(Uint8List data) {
+  try {
+    if (data.length < _magicLen + 4) return false;
+    final magic = utf8.encode(keyMagic);
+    for (var i = 0; i < _magicLen; i++) {
+      if (data[i] != magic[i]) return false;
+    }
+    return data[_magicLen] == keyTypePrivate &&
+        data[_magicLen + 1] == kparMlKem768;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Where key files live (the same user-visible location encrypted

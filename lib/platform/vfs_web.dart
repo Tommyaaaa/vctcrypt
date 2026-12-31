@@ -120,6 +120,16 @@ bool existsAt(String path) => _store.containsKey(path);
 
 void writeBytes(String path, List<int> data) {
   final bytes = Uint8List.fromList(data);
+  // v3.0.2 (AF-02): the in-memory store is shared by every input, output
+  // and key copy, so enforce the same 256 MB ceiling the picker uses here
+  // too - not only inside the streaming ByteWriter (192 MiB).
+  var total = bytes.length;
+  _store.forEach((k, v) {
+    if (k != path) total += v.length;
+  });
+  if (total > _maxStoreBytes) {
+    throw const VfsLimitException('MEMORY_FULL');
+  }
   _store[path] = bytes;
   if (path.startsWith('$_keysDir/') && keyPersistenceEnabled) {
     try {
@@ -216,6 +226,10 @@ void clearPersistedKeys() {
       }
       ls.remove(k);
     }
+    // v3.0.2 (AH-01): the opt-in flag has a different prefix, so the old
+    // clear loop left it behind and the switch stayed "on" - newly created
+    // or imported keys then silently landed in localStorage again.
+    ls.remove(_lsPersistFlag);
   } catch (_) {}
 }
 
@@ -313,22 +327,42 @@ List<String> listKeyFiles(String dir) {
 String? storePickedFileBytes(String name, Uint8List bytes) {
   final isContainer = name.toLowerCase().endsWith('.vct');
   final perFile = isContainer ? _maxPickedVctBytes : _maxPickedBytes;
-  if (bytes.length > perFile) return null;
+  if (bytes.length > perFile) {
+    // v3.0.2 (AF-04): distinguish a single too-large file from a full
+    // in-memory store so a 1 KB rejection is not mislabelled.
+    _lastStoreRejectCode = 'FILE_TOO_LARGE';
+    return null;
+  }
   var total = bytes.length;
   for (final b in _store.values) {
     total += b.length;
   }
   // Never evict: a path may still be referenced by a screen (input or a
   // decrypted output), and silently dropping it breaks download/share.
-  if (total > _maxStoreBytes) return null;
+  if (total > _maxStoreBytes) {
+    _lastStoreRejectCode = 'MEMORY_FULL';
+    return null;
+  }
+  _lastStoreRejectCode = null;
   final path = _uniquePath(_safeName(name));
   _store[path] = bytes;
   return path;
 }
 
+String? _lastStoreRejectCode;
+
+/// Why the last `storePickedFileBytes` / `importDroppedFile` call refused a
+/// file (`FILE_TOO_LARGE` or `MEMORY_FULL`), or null on success.
+String? takeStoreRejectCode() {
+  final c = _lastStoreRejectCode;
+  _lastStoreRejectCode = null;
+  return c;
+}
+
 /// Turn a dropped blob URL into a stored virtual file. desktop_drop gives
 /// browser drops only a blob: URL plus the original name.
 Future<String?> importDroppedFile(String path, String name) async {
+  _lastStoreRejectCode = null;
   if (_store.containsKey(path)) return path;
   try {
     final req = html.HttpRequest();

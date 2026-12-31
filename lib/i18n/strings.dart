@@ -122,6 +122,9 @@ class AppStrings {
     'Clear stored keys': 'Xóa khóa đã lưu',
     'Keys stored in this browser were cleared.':
         'Đã xóa các khóa được lưu trong trình duyệt này.',
+    'What\'s new in v3.0.2': 'Có gì mới trong v3.0.2',
+    '• Material 3 Expressive-style refresh: emphasised motion, pill buttons, 28dp cards, stronger type hierarchy and new expressive list items\n• Calmer Encrypt screen: the large VCTCrypt gradient card is replaced by a compact intro row\n• Security fixes: clearing stored web keys now turns the remember switch off; duress + recipient keys are rejected\n• Honest notes: duress is a quick 4 KB wipe and rewritten KDF parameters can disable the trap\n• Old V1-V4 write errors report IO_ERROR; multi-select/drop rejections are shown; Argon2id pinned to RFC 9106 test vector':
+        '• Giao diện theo Material 3 Expressive: chuyển động nhấn mạnh, nút dạng viên thuốc, thẻ 28dp, phân cấp chữ rõ hơn và mục danh sách mới\n• Màn hình Mã hóa gọn hơn: bỏ thẻ chuyển sắc VCTCrypt lớn, thay bằng dòng giới thiệu ngắn\n• Sửa bảo mật: xóa khóa web đã lưu cũng tắt công tắc ghi nhớ; từ chối kết hợp cưỡng bức + khóa người nhận\n• Ghi chú trung thực: xóa cưỡng bức là xóa nhanh 4 KB và sửa tham số KDF có thể vô hiệu bẫy\n• Lỗi ghi V1-V4 cũ báo IO_ERROR; hiện cảnh báo khi chọn/kéo thả bị từ chối; Argon2id ghim vector RFC 9106',
     'What\'s new in v3.0.1': 'Có gì mới trong v3.0.1',
     '• Fresh ocean-blue theme and a redesigned home screen\n• V5 hardening: secure random filler, duress wipes even tampered containers, decoy originals are shredded\n• Honest deniability notes, V5 file info, multi-file drag and drop\n• Web keys stay in memory unless you opt in; panic lock clears selections\n• CLI: per-command help, hidden password prompt, Termux paths fixed':
         '• Giao diện xanh đại dương mới và màn hình chính thiết kế lại\n• Củng cố V5: bộ lấp ngẫu nhiên an toàn, ép buộc vẫn xóa dù tệp bị sửa, xóa cả tệp gốc mồi\n• Ghi chú chối bỏ trung thực, thông tin V5, kéo thả nhiều tệp\n• Khóa web chỉ trong bộ nhớ trừ khi bật lưu; khóa hoảng loạn xóa lựa chọn\n• CLI: trợ giúp từng lệnh, nhập mật khẩu ẩn, sửa đường dẫn Termux',
@@ -464,6 +467,13 @@ class AppStrings {
     'yes': 'có',
     'OK': 'OK',
     'no': 'không',
+    'Browser memory is full. Download or clear some files, then try again.':
+        'Bộ nhớ trình duyệt đã đầy. Hãy tải xuống hoặc xóa bớt tệp rồi thử lại.',
+    '\$n file(s) were skipped because they are too large or browser memory is full.':
+        'Đã bỏ qua \$n tệp vì quá lớn hoặc bộ nhớ trình duyệt đầy.',
+    'Legacy key file warning': 'Cảnh báo khóa cũ',
+    'This key file uses the old container layout (kpar 0x03), where the embedded display name is not authenticated. The key material is intact, but the name could have been altered. Generate a new key pair if the name matters.':
+        'Tệp khóa này dùng bố cục cũ (kpar 0x03), tên hiển thị bên trong không được xác thực. Khóa vẫn nguyên vẹn nhưng tên có thể đã bị sửa. Hãy tạo cặp khóa mới nếu tên quan trọng.',
   };
 
   static final List<(RegExp, List<String>, String)> _viTemplates =
@@ -553,7 +563,7 @@ class AppStrings {
 
   // ---- App ----
   String get appName => 'VCTCrypt';
-  String get appVersion => 'v3.0.1';
+  String get appVersion => 'v3.0.2';
   String get guiVersion =>
       tr('[GUI Version]', '[图形界面版]', '[Version GUI]', '[GUI-Version]', '[界面版]');
   String get author => 'Tommy';
@@ -1210,6 +1220,30 @@ class AppStrings {
       "Fichier trop volumineux pour le navigateur (64 Mo pour un fichier à chiffrer, 160 Mo pour un conteneur .VCT).",
       'Datei zu groß für den Browser (64 MB für zu verschlüsselnde Dateien, 160 MB für .VCT-Container).',
       '');
+  // v3.0.2 (AF-02/AF-04): the in-memory store itself hit its 256 MB cap.
+  String get errMemoryFull => tr(
+      'Browser memory is full. Download or clear some files, then try again.',
+      '浏览器内存已满，请先下载或清除部分文件后再试。',
+      'La mémoire du navigateur est pleine. Téléchargez ou effacez des fichiers, puis réessayez.',
+      'Der Browserspeicher ist voll. Laden Sie Dateien herunter oder entfernen Sie einige und versuchen Sie es erneut.',
+      '');
+  // v3.0.2 (AF-03): some files from a multi-select pick were refused.
+  String errPickSomeSkipped(int n) => tr(
+      '$n file(s) were skipped because they are too large or browser memory is full.',
+      '有 $n 个文件因过大或浏览器内存不足被跳过。',
+      '$n fichier(s) ignoré(s) car trop volumineux ou mémoire du navigateur pleine.',
+      '$n Datei(en) wurden übersprungen, weil sie zu groß sind oder der Browserspeicher voll ist.',
+      '');
+  // v3.0.2 (补充-4): old kpar 0x03 private-key containers do not
+  // authenticate the embedded display name.
+  String get legacyKeyWarnTitle => tr('Legacy key file warning', '旧版密钥文件提示',
+      'Avertissement : ancienne clé', 'Warnung: alter Schlüssel', '');
+  String get legacyKeyWarnBody => tr(
+      'This key file uses the old container layout (kpar 0x03), where the embedded display name is not authenticated. The key material is intact, but the name could have been altered. Generate a new key pair if the name matters.',
+      '该密钥文件使用旧版容器格式（kpar 0x03），其中内嵌的显示名称未经过认证。密钥本体完好，但名称可能被改动过。若名称重要，请重新生成一对密钥。',
+      'Ce fichier de clé utilise l\'ancienne disposition (kpar 0x03), où le nom affiché intégré n\'est pas authentifié. La clé elle-même est intacte, mais le nom a pu être modifié. Générez une nouvelle paire de clés si le nom compte.',
+      'Diese Schlüsseldatei nutzt das alte Layout (kpar 0x03), bei dem der eingebettete Anzeigename nicht authentifiziert ist. Das Schlüsselmaterial ist intakt, der Name könnte jedoch verändert worden sein. Erzeugen Sie ein neues Schlüsselpaar, wenn der Name wichtig ist.',
+      '');
   // v2.5.0 (M2): the whole file is held in memory (peak ~6x), so there is a
   // hard ceiling instead of a silent OOM kill.
   String get errFileTooLarge => tr(
@@ -1528,14 +1562,14 @@ class AppStrings {
       'Les clés stockées dans ce navigateur ont été effacées.',
       'Die in diesem Browser gespeicherten Schlüssel wurden gelöscht.',
       'Đã xóa các khóa được lưu trong trình duyệt này.');
-  String get whatsNewTitle => tr('What\'s new in v3.0.1', 'v3.0.1 新功能',
-      'Nouveautés de la v3.0.1', 'Neu in v3.0.1', 'Có gì mới trong v3.0.1');
+  String get whatsNewTitle => tr('What\'s new in v3.0.2', 'v3.0.2 新功能',
+      'Nouveautés de la v3.0.2', 'Neu in v3.0.2', 'Có gì mới trong v3.0.2');
   String get whatsNewBody => tr(
-      '• Fresh ocean-blue theme and a redesigned home screen\n• V5 hardening: secure random filler, duress wipes even tampered containers, decoy originals are shredded\n• Honest deniability notes, V5 file info, multi-file drag and drop\n• Web keys stay in memory unless you opt in; panic lock clears selections\n• CLI: per-command help, hidden password prompt, Termux paths fixed',
-      '• 全新海蓝主题与改版首页\n• V5 加固：安全随机填充、被篡改容器仍可触发胁迫销毁、伪装原文件一并擦除\n• 更准确的否认性说明、V5 文件信息、多文件拖放\n• 网页版密钥默认仅存内存（可手动开启保存）；紧急锁定清除已选文件\n• CLI：子命令帮助、隐藏式密码输入、修复 Termux 路径',
-      '• Nouveau thème bleu océan et écran d\'accueil repensé\n• Renforcement V5 : remplissage aléatoire sûr, contrainte même sur fichier altéré, originaux leurres effacés\n• Notes de déniabilité honnêtes, infos V5, glisser-déposer multiple\n• Clés web en mémoire sauf activation ; verrouillage d\'urgence vide la sélection\n• CLI : aide par commande, saisie masquée, chemins Termux corrigés',
-      '• Frisches Ozeanblau-Design und neu gestalteter Startbildschirm\n• V5-Härtung: sicherer Zufallsfüller, Zwangslöschung auch bei manipulierten Containern, Täuschungs-Originale werden gelöscht\n• Ehrliche Abstreitbarkeits-Hinweise, V5-Dateiinfos, Mehrfach-Drag-and-Drop\n• Web-Schlüssel nur im Speicher, außer ausdrücklich aktiviert; Panik-Sperre leert die Auswahl\n• CLI: Hilfe pro Befehl, verdeckte Passworteingabe, Termux-Pfade korrigiert',
-      '• Giao diện xanh đại dương mới và màn hình chính thiết kế lại\n• Củng cố V5: bộ lấp ngẫu nhiên an toàn, ép buộc vẫn xóa dù tệp bị sửa, xóa cả tệp gốc mồi\n• Ghi chú chối bỏ trung thực, thông tin V5, kéo thả nhiều tệp\n• Khóa web chỉ trong bộ nhớ trừ khi bật lưu; khóa hoảng loạn xóa lựa chọn\n• CLI: trợ giúp từng lệnh, nhập mật khẩu ẩn, sửa đường dẫn Termux');
+      '• Material 3 Expressive-style refresh: emphasised motion, pill buttons, 28dp cards, stronger type hierarchy and new expressive list items\n• Calmer Encrypt screen: the large VCTCrypt gradient card is replaced by a compact intro row\n• Security fixes: clearing stored web keys now turns the remember switch off; duress + recipient keys are rejected\n• Honest notes: duress is a quick 4 KB wipe and rewritten KDF parameters can disable the trap\n• Old V1-V4 write errors report IO_ERROR; multi-select/drop rejections are shown; Argon2id pinned to RFC 9106 test vector',
+      '• Material 3 Expressive 风格改版：强调动效、胶囊按钮、28dp 圆角卡片、更清晰的字重层级与新版列表项\n• 加密页更清爽：移除大号 VCTCrypt 渐变卡片，改为紧凑说明行\n• 安全修复：清除已存网页密钥会同时关闭“记住密钥”开关；拒绝胁迫密码与收件人公钥组合\n• 如实说明：胁迫销毁为前 4 KB 快速覆写；改写 KDF 参数可能使陷阱失效\n• 旧 V1–V4 写盘失败改报 IO_ERROR；多选/拖放被拒会有提示；Argon2id 钉住 RFC 9106 官方向量',
+      '• Refonte style Material 3 Expressive : mouvements accentués, boutons pilule, cartes 28 dp, hiérarchie typographique renforcée et nouvelles listes\n• Écran Chiffrer plus calme : la grande carte dégradée VCTCrypt laisse place à une ligne d\'introduction compacte\n• Correctifs : effacer les clés web éteint aussi le commutateur de mémorisation ; contrainte + clés destinataires refusées\n• Notes honnêtes : la contrainte est un effacement rapide de 4 Ko et des paramètres KDF réécrits peuvent désarmer le piège\n• Erreurs d\'écriture V1-V4 en IO_ERROR ; rejets multi-sélection/glisser-déposer signalés ; Argon2id épinglé au vecteur RFC 9106',
+      '• Material-3-Expressive-Update: betonte Bewegung, Pill-Buttons, 28-dp-Karten, klarere Typografie und neue ausdrucksstarke Listen\n• Ruhigerer Verschlüsseln-Bildschirm: große VCTCrypt-Verlaufskarte durch kompakte Intro-Zeile ersetzt\n• Sicherheitsfixes: Web-Schlüssel löschen schaltet „Schlüssel merken“ mit ab; Zwang + Empfängerschlüssel werden abgelehnt\n• Ehrliche Hinweise: Zwang ist ein schnelles 4-KB-Löschen, geänderte KDF-Parameter können die Falle deaktivieren\n• Alte V1-V4-Schreibfehler melden IO_ERROR; Ablehnungen bei Mehrfachauswahl/Drop werden angezeigt; Argon2id an RFC-9106-Vektor gebunden',
+      '• Giao diện theo Material 3 Expressive: chuyển động nhấn mạnh, nút dạng viên thuốc, thẻ 28dp, phân cấp chữ rõ hơn và mục danh sách mới\n• Màn hình Mã hóa gọn hơn: bỏ thẻ chuyển sắc VCTCrypt lớn, thay bằng dòng giới thiệu ngắn\n• Sửa bảo mật: xóa khóa web đã lưu cũng tắt công tắc ghi nhớ; từ chối kết hợp cưỡng bức + khóa người nhận\n• Ghi chú trung thực: xóa cưỡng bức là xóa nhanh 4 KB và sửa tham số KDF có thể vô hiệu bẫy\n• Lỗi ghi V1-V4 cũ báo IO_ERROR; hiện cảnh báo khi chọn/kéo thả bị từ chối; Argon2id ghim vector RFC 9106');
   String get aboutAlgoValue => tr(
       'VCT-Crypt v5\nChunked AES-256-GCM + Argon2id\nML-KEM-768 (FIPS 203)\n+ Streaming, multi-gigabyte files\n+ Multi-recipient & CLI',
       'VCT-Crypt v5\n分块 AES-256-GCM + Argon2id\nML-KEM-768（FIPS 203）\n+ 流式处理，支持超大文件\n+ 多收件人 & 命令行工具',
@@ -1888,7 +1922,10 @@ class AppStrings {
       case 'TOO_MANY_RECIPIENTS':
         return errTooManyRecipients;
       case 'DECOY_WITH_RECIPIENTS':
+      case 'DURESS_WITHOUT_PASSWORD':
         return errHybridAdvanced;
+      case 'MEMORY_FULL':
+        return errMemoryFull;
       default:
         return code;
     }

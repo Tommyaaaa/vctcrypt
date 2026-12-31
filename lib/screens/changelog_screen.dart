@@ -107,6 +107,19 @@ List<_Entry> _entries(AppStrings s) {
   if (s.lang == AppLanguage.vietnamese) {
     return [
       const _Entry(
+          '3.0.2',
+          [
+            'Giao diện theo Material 3 Expressive: đường cong chuyển động nhấn mạnh, chuyển trang mờ dần, nút dạng viên thuốc, thẻ bo 28dp, phân cấp chữ rõ hơn và mục danh sách kiểu mới',
+            'Màn hình Mã hóa gọn hơn: bỏ thẻ chuyển sắc VCTCrypt lớn, thay bằng dòng giới thiệu ngắn',
+            'AH-01: "Xóa khóa đã lưu" nay tắt luôn công tắc "Ghi nhớ khóa trong trình duyệt"',
+            'AH-03 / bổ sung-1: từ chối kết hợp khóa người nhận với mật khẩu cưỡng bức (DURESS_WITHOUT_PASSWORD) ở engine, GUI và CLI',
+            'AH-02 / bổ sung-3: ghi chú trung thực — xóa cưỡng bức chỉ ghi đè 4 KB đầu; sửa tham số Argon2id trong khoảng hợp lệ có thể làm bẫy không kích hoạt và tệp không mở được',
+            'Bổ sung-2: Argon2id ghim theo vector kiểm thử RFC 9106 §5.3; bổ sung-4: cảnh báo một lần cho khóa cũ kpar 0x03 (tên hiển thị không được xác thực); bổ sung-5: encapsulate(pk) luôn ngẫu nhiên CSPRNG, bản tất định chỉ dành cho kiểm thử',
+            'AF-01..07 & AG-01/03: lỗi ghi V1–V4 báo IO_ERROR, giới hạn bộ nhớ 256 MB khi ghi web kèm thông báo riêng, hiện cảnh báo khi chọn/kéo thả bị từ chối, đổi tệp giải mã xóa kết quả cũ, cổng dịch vụ phủ _p(), thêm CONIN\$/CONOUT\$, màn hình ghi chú dọn bản sao web',
+            'AH-04/05/06: CLI info ánh xạ lỗi thành mã, cắt tên UTF-8 an toàn, hỗ trợ -- và tên tệp bắt đầu bằng -',
+          ],
+          major: true),
+      const _Entry(
           '3.0.1',
           [
             'Giao diện mới: màu xanh đại dương (bỏ tím), thẻ hero chuyển sắc, thanh điều hướng và chuyển tab mượt, hộp thoại "Có gì mới"',
@@ -214,6 +227,19 @@ List<_Entry> _entries(AppStrings s) {
   final en = s.lang == AppLanguage.english;
   if (!en) {
     return [
+      const _Entry(
+          '3.0.2',
+          [
+            'Material 3 Expressive 风格改版：强调曲线动效、淡入淡出切页、胶囊按钮、28dp 圆角卡片、更清晰的字重层级与新版列表项',
+            '加密页更清爽：移除大号 VCTCrypt 渐变卡片，改为紧凑说明行',
+            'AH-01：点击“清除已存密钥”现在会同时关闭“在此浏览器中记住密钥”开关',
+            'AH-03 / 补充-1：引擎、界面与 CLI 均拒绝“收件人公钥 + 胁迫密码”组合（DURESS_WITHOUT_PASSWORD）',
+            'AH-02 / 补充-3：如实说明——胁迫销毁仅快速覆写前 4 KB；在合法范围内改写 Argon2id 参数会导致陷阱不触发且文件无法打开',
+            '补充-2：Argon2id 钉住 RFC 9106 §5.3 官方向量；补充-4：旧 kpar 0x03 私钥容器首次导入/解锁时提示名称未认证；补充-5：encapsulate(pk) 始终使用 CSPRNG，确定性版本仅用于测试',
+            'AF-01..07 与 AG-01/03：V1–V4 写盘失败报 IO_ERROR、网页写入 256 MB 总上限并区分内存已满、多选/拖放被拒有提示、切换解密容器重置旧结果、翻译门禁覆盖 _p()、补充 CONIN\$/CONOUT\$ 保留名、笔记页纳入网页内存治理',
+            'AH-04/05/06：CLI info 按类型映射错误码、输出文件名 UTF-8 边界截断统一、支持 -- 分隔符与以 - 开头的文件名',
+          ],
+          major: true),
       const _Entry(
           '3.0.1',
           [
@@ -434,6 +460,19 @@ List<_Entry> _entries(AppStrings s) {
     ];
   }
   return [
+    const _Entry(
+        '3.0.2',
+        [
+          'Material 3 Expressive-style refresh: emphasised motion curves, fade-through page transitions, pill buttons, 28dp cards, a stronger type hierarchy and new expressive list items',
+          'Calmer Encrypt screen: the large VCTCrypt gradient card is gone, replaced by a compact intro row',
+          'AH-01: "Clear stored keys" now also turns off the "Remember keys in this browser" switch',
+          'AH-03 / 补充-1: recipient keys combined with a duress password are rejected (DURESS_WITHOUT_PASSWORD) by the engine, GUI and CLI',
+          'AH-02 / 补充-3: honest notes - duress destruction is a quick 4 KB overwrite, and rewriting the Argon2id parameters inside the allowed range disables the trap and makes the file unreadable',
+          '补充-2: Argon2id pinned to the RFC 9106 §5.3 test vector; 补充-4: one-time warning for old kpar 0x03 key containers (unauthenticated display name); 补充-5: encapsulate(pk) always uses CSPRNG randomness, deterministic variant is test-only',
+          'AF-01..07 & AG-01/03: legacy V1-V4 write failures report IO_ERROR, web writeBytes enforces the 256 MB total cap with a distinct MEMORY_FULL message, multi-select/drop rejections are shown, changing the decrypt container resets the old result, the i18n gate covers help _p(), CONIN\$/CONOUT\$ reserved, notes screen wipes web copies',
+          'AH-04/05/06: CLI info maps errors to stable codes, shared UTF-8 boundary truncation for output names, and `--` / dash-prefixed file paths are accepted',
+        ],
+        major: true),
     const _Entry(
         '3.0.1',
         [

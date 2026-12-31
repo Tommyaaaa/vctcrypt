@@ -1,7 +1,7 @@
 name: vctcrypt
 description: VCTCrypt - VCT File Encryption Tool with triple AES-256-GCM encryption.
 publish_to: "none"
-version: 3.0.1+34
+version: 3.0.2+35
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

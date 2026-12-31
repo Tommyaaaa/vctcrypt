@@ -42,6 +42,7 @@ bool get keyPersistenceEnabled => false;
 int get persistedKeyCount => 0;
 void setKeyPersistenceEnabled(bool on) {}
 void clearPersistedKeys() {}
+String? takeStoreRejectCode() => null;
 
 /// Files dropped on the window come with real paths on native builds.
 Future<String?> importDroppedFile(String path, String name) async =>

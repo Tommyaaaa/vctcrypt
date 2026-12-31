@@ -102,6 +102,7 @@ int _passwordChars(String password) => password.runes.length;
 bool _passwordTooShort(String password) =>
     _passwordChars(password) < _minPasswordChars;
 const _maxFname = 512;
+
 /// v2.5.0 (M2): hard ceiling on the plaintext we will load into memory.
 ///
 /// The engine is whole-file (three nested GCM layers each copy the whole
@@ -1057,14 +1058,20 @@ Future<DecryptResult> _writeDecrypted(String vctPath, _InternalResult internal,
   // attribute, the share sheet and the success label - all of which used
   // to render bidi tricks like "photo\u202Egpj.exe" as "photoexe.jpg".
   final origName = sanitizeFileName(internal.originalName ?? 'decrypted_file');
-  final outPath = outputPath ?? await _chooseOutputPath(origName, vctPath);
-  _writeFile(outPath, internal.fileBytes!);
-  return DecryptResult(
-    success: true,
-    outputPath: outPath,
-    originalName: origName,
-    outputSize: internal.fileBytes!.length,
-  );
+  try {
+    final outPath = outputPath ?? await _chooseOutputPath(origName, vctPath);
+    _writeFile(outPath, internal.fileBytes!);
+    return DecryptResult(
+      success: true,
+      outputPath: outPath,
+      originalName: origName,
+      outputSize: internal.fileBytes!.length,
+    );
+  } catch (_) {
+    // v3.0.2 (AF-01): a write failure on the legacy V1-V4 paths is an
+    // environment/IO problem, not a damaged container.
+    return DecryptResult(success: false, error: 'IO_ERROR');
+  }
 }
 
 // ---- Public API ----
@@ -1516,8 +1523,8 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
     // tail-length + commitment fields can be rebuilt exactly as the
     // decryptor does.
     final dSalt = data.sublist(_v4DecoySaltOff, _v4DecoySaltOff + _saltSize);
-    final dN1 = data.sublist(_v4DecoySaltOff + _saltSize,
-        _v4DecoySaltOff + _saltSize + _nonceSize);
+    final dN1 = data.sublist(
+        _v4DecoySaltOff + _saltSize, _v4DecoySaltOff + _saltSize + _nonceSize);
     final dN2 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize,
         _v4DecoySaltOff + _saltSize + _nonceSize * 2);
     final dN3 = data.sublist(_v4DecoySaltOff + _saltSize + _nonceSize * 2,
@@ -1596,8 +1603,9 @@ Future<bool?> _verifyWrittenV4(String outPath, String password,
             )
           : _buildV4Aad(
               salt: dSalt, n1: dN1, n2: dN2, n3: dN3, ctLen: realCtLen);
-      final dInternal =
-          await _decryptBody(dKeys, dN1, dN2, dN3, decoyCt, decoyTag, aad: dAad);
+      final dInternal = await _decryptBody(
+          dKeys, dN1, dN2, dN3, decoyCt, decoyTag,
+          aad: dAad);
       if (!dInternal.success) return false;
       // v2.7.6 (audit Y-08): compare the recovered decoy plaintext too, not
       // just that its GCM tag verified.
@@ -2065,7 +2073,9 @@ Future<DecryptResult> _decryptV3WithPassword(
   } on SecretBoxAuthenticationError {
     return DecryptResult(success: false, error: 'WRONG_PASSWORD');
   } catch (_) {
-    return DecryptResult(success: false, error: 'CORRUPT');
+    // v3.0.2 (AF-01): body/auth failures are returned as CORRUPT by the
+    // helpers; an exception reaching here is an I/O or environment failure.
+    return DecryptResult(success: false, error: 'IO_ERROR');
   }
 }
 
@@ -2359,8 +2369,8 @@ Future<DecryptResult> _decryptV4(
           tag: decoyTag,
         ))
       : null;
-  List<int> aadFor(int slot, List<int> salt, List<int> n1, List<int> n2,
-      List<int> n3) {
+  List<int> aadFor(
+      int slot, List<int> salt, List<int> n1, List<int> n2, List<int> n3) {
     if (layoutVer >= _v4LayoutVer) {
       return _buildV4Aad(
         salt: salt,
@@ -2377,14 +2387,11 @@ Future<DecryptResult> _decryptV4(
         tailCommit: (tailBound && slot == _v4SlotReal) ? decoyCommit : null,
       );
     }
-    return _buildV4Aad(
-        salt: salt, n1: n1, n2: n2, n3: n3, ctLen: realCtLen);
+    return _buildV4Aad(salt: salt, n1: n1, n2: n2, n3: n3, ctLen: realCtLen);
   }
 
-  final realAad =
-      aadFor(_v4SlotReal, realSalt, realN1, realN2, realN3);
-  final decoyAad =
-      aadFor(_v4SlotDecoy, decoySalt, decoyN1, decoyN2, decoyN3);
+  final realAad = aadFor(_v4SlotReal, realSalt, realN1, realN2, realN3);
+  final decoyAad = aadFor(_v4SlotDecoy, decoySalt, decoyN1, decoyN2, decoyN3);
 
   onProgress?.call('VERIFYING');
 
@@ -2455,7 +2462,8 @@ Future<DecryptResult> _decryptV4(
 /// deciding which to decrypt, so a correct and a wrong password do the
 /// same PBKDF2 work — the old retry pattern ran a second full verify only
 /// on a miss, leaking correct-vs-wrong by ~2x (finding NEW-02).
-Future<bool> _verifyV1(Uint8List fileData, String password, int magicLen) async {
+Future<bool> _verifyV1(
+    Uint8List fileData, String password, int magicLen) async {
   final minSize = magicLen + _saltSize + _nonceSize * 3 + _hmacSize + _tagSize;
   if (fileData.length < minSize) return false;
   var pos = magicLen;
@@ -2478,8 +2486,7 @@ Future<bool> _verifyV1(Uint8List fileData, String password, int magicLen) async 
     ..add(n2)
     ..add(n3);
   final computed = await _hmacSha256(vk, hb.toBytes());
-  final legacyVk =
-      await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
+  final legacyVk = await _pbkdf2('$password::V', salt, _pbkdf2VItersLegacy, 32);
   final legacyComputed = await _hmacSha256(legacyVk, hb.toBytes());
   return _constantTimeEq(computed, storedHmac) ||
       _constantTimeEq(legacyComputed, storedHmac);
@@ -2655,8 +2662,10 @@ Future<DecryptResult> decryptFile(
     return DecryptResult(success: false, error: 'CORRUPT');
   } catch (_) {
     // v2.7.10 (audit AD-06): never echo internal exception text - it can
-    // contain paths or type names - for an I/O or unexpected failure.
-    return DecryptResult(success: false, error: 'CORRUPT');
+    // contain paths or type names. v3.0.2 (AF-01): structural failures are
+    // returned as CORRUPT by the helpers; reaching the catch-all means an
+    // I/O or environment failure, matching the encrypt path.
+    return DecryptResult(success: false, error: 'IO_ERROR');
   }
 }
 

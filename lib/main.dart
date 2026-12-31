@@ -3,6 +3,7 @@
 /// Material Design 3 + Adaptive Layout (mobile & desktop)
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography_flutter/cryptography_flutter.dart';
@@ -14,11 +15,43 @@ import 'package:flutter/services.dart'
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'crypto/vct_keys.dart' as keys;
 import 'i18n/strings.dart';
 import 'platform/vfs.dart' as vfs;
 import 'screens/home_screen.dart';
 import 'utils/launch_intent.dart';
 import 'utils/usage_stats.dart';
+import 'widgets/expressive.dart';
+
+/// v3.0.2 (补充-4): show a one-time warning when importing or unlocking an
+/// old kpar 0x03 private-key container, whose display name is not part of
+/// the authenticated data.
+Future<void> maybeWarnLegacyKeyName(
+    BuildContext context, AppStrings strings, Uint8List bytes) async {
+  if (!keys.isLegacyKeyNameUnauthenticated(bytes)) return;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('legacyKeyWarned') ?? false) return;
+    await prefs.setBool('legacyKeyWarned', true);
+  } catch (_) {
+    return;
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: const Icon(Icons.warning_amber_rounded),
+      title: Text(strings.legacyKeyWarnTitle),
+      content: Text(strings.legacyKeyWarnBody),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(strings.dialogOk),
+        ),
+      ],
+    ),
+  );
+}
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,14 +77,21 @@ void main(List<String> args) async {
 
   // v3.0.0: launch arguments - CLI / Windows context menu / macOS Quick
   // Action pass a file path (and optionally --decrypt).
+  // v3.0.2 (AH-06): support `--` and accept a path that itself starts with
+  // `-` (e.g. `-invoice.pdf`) instead of silently ignoring it.
   String? launchPath;
   var launchDecrypt = false;
+  var afterSeparator = false;
   for (final a in args) {
-    if (a == '--decrypt' || a == '-d') {
-      launchDecrypt = true;
-    } else if (!a.startsWith('-') && launchPath == null) {
-      launchPath = a;
+    if (!afterSeparator && a == '--') {
+      afterSeparator = true;
+      continue;
     }
+    if (!afterSeparator && (a == '--decrypt' || a == '-d')) {
+      launchDecrypt = true;
+      continue;
+    }
+    if (launchPath == null) launchPath = a;
   }
   if (launchPath != null) {
     setLaunchIntent(launchPath, decrypt: launchDecrypt);
@@ -342,6 +382,10 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: themeMode,
+      // v3.0.2: M3 Expressive-style motion theme - a slower emphasised
+      // decelerate curve for theme/dialog/route transitions.
+      themeAnimationDuration: expressiveMedium,
+      themeAnimationCurve: expressiveDecelerate,
       // Pointer activity anywhere in the app postpones the auto-lock.
       home: Listener(
         onPointerDown: (_) => registerActivity(),
@@ -353,115 +397,217 @@ class _VCTCryptAppState extends State<VCTCryptApp> {
     );
   }
 
-  /// v3.0.1: refreshed Material 3 theme - rounder cards/inputs, tonal
-  /// surfaces, pill indicators and floating snackbars.
+  /// v3.0.2: Material 3 Expressive-inspired theme - large 28dp shapes,
+  /// pill buttons, tonal elevated surfaces, emphasised motion curves and a
+  /// clearer type hierarchy (heavy display/headline, medium body).
   ThemeData _buildTheme(ColorScheme scheme) {
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Noto Sans SC',
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: ExpressivePageTransitionsBuilder(),
+          TargetPlatform.iOS: ExpressivePageTransitionsBuilder(),
+          TargetPlatform.macOS: ExpressivePageTransitionsBuilder(),
+          TargetPlatform.windows: ExpressivePageTransitionsBuilder(),
+          TargetPlatform.linux: ExpressivePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: ExpressivePageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 2,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Noto Sans SC',
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.2,
+          color: scheme.onSurface,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          minimumSize: const Size.fromHeight(54),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontFamily: 'Noto Sans SC',
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.1,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+          minimumSize: const Size.fromHeight(50),
+          shape: const StadiumBorder(),
+          side: BorderSide(color: scheme.outlineVariant),
+          textStyle: const TextStyle(
+            fontFamily: 'Noto Sans SC',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(
+            fontFamily: 'Noto Sans SC',
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
         filled: true,
+        fillColor: scheme.surfaceContainerHighest.withOpacity(0.45),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(
+            color: scheme.outlineVariant.withOpacity(0.7),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
+        ),
       ),
       cardTheme: CardTheme(
         elevation: 0,
         color: scheme.surfaceContainerLow,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(
-            color: scheme.outlineVariant.withOpacity(0.45),
-          ),
+          borderRadius: BorderRadius.circular(expressiveRadius),
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: const StadiumBorder(),
+        backgroundColor: scheme.surfaceContainerHigh,
+        selectedColor: scheme.secondaryContainer,
         side: BorderSide(color: scheme.outlineVariant.withOpacity(0.6)),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        minVerticalPadding: 8,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Noto Sans SC',
+          fontWeight: FontWeight.w700,
+          fontSize: 16,
+          color: scheme.onSurface,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontFamily: 'Noto Sans SC',
+          fontWeight: FontWeight.w500,
+          fontSize: 13,
+          color: scheme.onSurfaceVariant,
+        ),
+      ),
+      expansionTileTheme: ExpansionTileThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(expressiveRadius),
+        ),
+        collapsedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(expressiveRadius),
+        ),
+        iconColor: scheme.primary,
+        collapsedIconColor: scheme.onSurfaceVariant,
+        textColor: scheme.onSurface,
+        collapsedTextColor: scheme.onSurface,
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: scheme.surfaceContainerLow,
         indicatorColor: scheme.primaryContainer,
+        indicatorShape: const StadiumBorder(),
         selectedIconTheme: IconThemeData(color: scheme.onPrimaryContainer),
         selectedLabelTextStyle: TextStyle(
           color: scheme.onSurface,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
         ),
-        unselectedLabelTextStyle: TextStyle(color: scheme.onSurfaceVariant),
+        unselectedLabelTextStyle: TextStyle(
+          color: scheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surfaceContainerLow,
         indicatorColor: scheme.primaryContainer,
-        height: 68,
+        height: 76,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontFamily: 'Noto Sans SC',
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       dialogTheme: DialogTheme(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: scheme.surfaceContainerHigh,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant.withOpacity(0.4),
       ),
     );
-    return base.copyWith(textTheme: _bolderText(base.textTheme));
+    return base.copyWith(textTheme: _expressiveText(base.textTheme));
   }
 
-  /// v2.2.1 typography: bump every Material text role two weight steps
-  /// (400→600, 500→700, capped at 700) so Chinese reads visibly bolder
-  /// than the old thin look, while the M3 hierarchy (headline vs body
-  /// vs label) stays intact. Already-bold styles (700+) are left alone.
-  TextTheme _bolderText(TextTheme base) {
-    TextStyle? bump(TextStyle? style) {
-      if (style == null) return null;
-      const maxIndex = 6; // FontWeight.w700
-      final current = style.fontWeight?.index ?? FontWeight.w400.index;
-      final next = current >= maxIndex - 1 ? maxIndex : current + 2;
-      return style.copyWith(fontWeight: FontWeight.values[next]);
-    }
+  /// v3.0.2 Expressive typography: strong display/headline hierarchy
+  /// (w800, tighter tracking), w700 titles and medium-weight body copy,
+  /// replacing the old "bump everything by two weights" rule.
+  TextTheme _expressiveText(TextTheme base) {
+    TextStyle? s(
+      TextStyle? style,
+      FontWeight weight, {
+      double? spacing,
+      double? height,
+    }) =>
+        style?.copyWith(
+          fontWeight: weight,
+          letterSpacing: spacing,
+          height: height,
+        );
 
     return base.copyWith(
-      displayLarge: bump(base.displayLarge),
-      displayMedium: bump(base.displayMedium),
-      displaySmall: bump(base.displaySmall),
-      headlineLarge: bump(base.headlineLarge),
-      headlineMedium: bump(base.headlineMedium),
-      headlineSmall: bump(base.headlineSmall),
-      titleLarge: bump(base.titleLarge),
-      titleMedium: bump(base.titleMedium),
-      titleSmall: bump(base.titleSmall),
-      bodyLarge: bump(base.bodyLarge),
-      bodyMedium: bump(base.bodyMedium),
-      bodySmall: bump(base.bodySmall),
-      labelLarge: bump(base.labelLarge),
-      labelMedium: bump(base.labelMedium),
-      labelSmall: bump(base.labelSmall),
+      displayLarge:
+          s(base.displayLarge, FontWeight.w800, spacing: -0.8, height: 1.12),
+      displayMedium:
+          s(base.displayMedium, FontWeight.w800, spacing: -0.6, height: 1.14),
+      displaySmall:
+          s(base.displaySmall, FontWeight.w800, spacing: -0.4, height: 1.16),
+      headlineLarge:
+          s(base.headlineLarge, FontWeight.w800, spacing: -0.4, height: 1.18),
+      headlineMedium:
+          s(base.headlineMedium, FontWeight.w800, spacing: -0.3, height: 1.2),
+      headlineSmall:
+          s(base.headlineSmall, FontWeight.w800, spacing: -0.2, height: 1.22),
+      titleLarge:
+          s(base.titleLarge, FontWeight.w800, spacing: -0.2, height: 1.25),
+      titleMedium:
+          s(base.titleMedium, FontWeight.w700, spacing: -0.1, height: 1.3),
+      titleSmall: s(base.titleSmall, FontWeight.w700, height: 1.3),
+      bodyLarge: s(base.bodyLarge, FontWeight.w500, height: 1.45),
+      bodyMedium: s(base.bodyMedium, FontWeight.w500, height: 1.45),
+      bodySmall: s(base.bodySmall, FontWeight.w500, height: 1.4),
+      labelLarge: s(base.labelLarge, FontWeight.w700),
+      labelMedium: s(base.labelMedium, FontWeight.w600),
+      labelSmall: s(base.labelSmall, FontWeight.w600),
     );
   }
 }

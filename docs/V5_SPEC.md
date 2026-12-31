@@ -3,7 +3,9 @@
 Version 1 (file version byte `0x01`), introduced by VCTCrypt 3.0.0.
 VCTCrypt 3.0.1 keeps the same on-disk format and adds the cryptographic
 hardening notes marked **[3.0.1]** below (CSPRNG filler, tighter KDF caps,
-duress check ordering, recipient/decoy exclusion).
+duress check ordering, recipient/decoy exclusion). VCTCrypt 3.0.2 keeps the
+same on-disk format and adds the notes marked **[3.0.2]** (recipient/duress
+exclusion, quick-wipe scope, KDF-parameter exception).
 
 V5 replaces the legacy V1–V4 formats with a single streaming container:
 
@@ -277,8 +279,12 @@ or structure validation:
    `decoy_key = Argon2id(pw, decoy_pw_salt)`,
    `duress_key = Argon2id(pw, duress_salt)`.
 3. `duress_ok = constant_time_eq(HMAC(duress_key, "VCT5::DURESS"||duress_salt), duress_tag)`.
-   If `duress_ok`: shred the container (`quick` overwrite + unlink) and report
-   `WRONG_PASSWORD`. This happens **before** structural validation, so
+   If `duress_ok`: shred the container and report `WRONG_PASSWORD`.
+   **[3.0.2]** The shred is a *quick* wipe: overwrite the first 4 KiB with
+   random bytes, then unlink (the full-size overwrite remains opt-in for the
+   encryption "shred original" feature). It is not a physical-media erase
+   guarantee; on SSDs/CoW filesystems most ciphertext may survive until
+   overwritten. This check happens **before** structural validation, so
    appending/truncating bytes, flipping the flags byte, or changing the
    version still triggers destruction.
 4. Validate version, flags, reserved fields, `recipient_count`, header
@@ -298,9 +304,17 @@ does not reveal which password class matched.
 from a wrong password. Because the container has been destroyed, subsequent
 attempts see the file missing (or no longer a VCT container) - the deniability
 guarantee covers the attempt that triggers the destruction, not eternal
-replays. (A header whose KDF parameters were rewritten outside §7 is rejected
-as `CORRUPT` without KDF work; such a file is unreadable with every password,
-including the real one.)
+replays.
+
+**KDF-parameter exception [3.0.2].** The duress tag is derived from the
+`argon_mem_kib` / `argon_iters` / `argon_parallelism` values stored in the
+header. If an attacker rewrites those parameters *inside* the §7 accepted
+range (for example 19456 → 8192 KiB or 2 → 3 passes), the derived duress tag
+no longer matches, the trap does **not** fire, and the real/decoy passwords
+also fail - the file becomes unreadable with every password and is not
+destroyed. Parameters rewritten *outside* §7 are rejected as `CORRUPT`
+without running any KDF (also without destruction). All other byte edits
+(append, truncate, flags, version, body) still trigger destruction.
 
 ### 6.2 Recipient path
 
@@ -396,15 +410,18 @@ all normal 3.0.0 files stay readable.
 V1–V4 files remain readable by VCTCrypt 3.0.0 and later; V5 is written by
 default.
 
-### 9.1 Format-level rules added in 3.0.1
+### 9.1 Format-level rules added in 3.0.1 / 3.0.2
 
 * **Recipient slots + decoy are mutually exclusive.** A recipient private key
   always decrypts the real partition, so a file encrypted to recipients must
   not carry a decoy partition. Both the GUI and `v5EncryptFile` reject the
-  combination (`DECOY_WITH_RECIPIENTS`). Duress tagging still works in
-  recipient mode only when a password channel is also configured (the duress
-  tag is matched in the password path).
+  combination (`DECOY_WITH_RECIPIENTS`).
+* **Recipient slots + duress are mutually exclusive [3.0.2].** The duress tag
+  is only checked on the password path, and a recipient key would bypass it
+  anyway; `v5EncryptFile`, the GUI and the CLI reject the combination
+  (`DURESS_WITHOUT_PASSWORD`).
 * **Decoy filler** — CSPRNG AES-256-CTR keystream (§5).
 * **Duress check order** — before structural validation (§6.1).
+* **Duress quick wipe [3.0.2]** — first 4 KiB overwrite + unlink.
 * **KDF ceilings** — 64 MiB / 3 passes (§7).
 * **Recipient scanning** — full scan of both partitions (§6.2).

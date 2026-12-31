@@ -406,15 +406,9 @@ int _passwordChars(String s) => s.runes.length;
 // ---- Payload assembly ----
 
 Uint8List _payloadHeader(String name, int dataLen) {
-  var nameBytes = utf8.encode(name);
-  if (nameBytes.length > 0xFFFF) {
-    // Truncate on a UTF-8 boundary.
-    var cut = 0xFFFF;
-    while (cut > 0 && (nameBytes[cut] & 0xC0) == 0x80) {
-      cut--;
-    }
-    nameBytes = nameBytes.sublist(0, cut);
-  }
+  // v3.0.2 (AH-05): use the same UTF-8 boundary helper as the output-name
+  // sanitiser instead of a separate, drift-prone copy.
+  final nameBytes = utf8.encode(truncateUtf8(name, 0xFFFF));
   final b = BytesBuilder(copy: false)..add(utf8.encode(_payloadMagic));
   _addU16(b, nameBytes.length);
   b.add(nameBytes);
@@ -553,6 +547,12 @@ Future<V5EncryptResult> v5EncryptFile(
     }
   }
   if (useDuress) {
+    // v3.0.2 (AH-03 / 补充-1): the duress tag is only checked on the password
+    // path, so a recipient key would bypass it. Reject recipient + duress
+    // outright instead of silently arming a trap that can never fire.
+    if (useKem) {
+      throw const V5Exception('DURESS_WITHOUT_PASSWORD');
+    }
     if (_passwordChars(duressPw) < _minPasswordChars) {
       throw const V5Exception('PASSWORD_TOO_SHORT');
     }

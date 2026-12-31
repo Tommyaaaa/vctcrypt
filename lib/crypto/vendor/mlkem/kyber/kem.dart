@@ -85,12 +85,26 @@ class KyberKem {
   }
 
   /// Encapsulate: Client generates shared secret from pk.
-  (Uint8List ct, Uint8List ss) encapsulate(Uint8List pk, [Uint8List? nonce]) {
+  (Uint8List ct, Uint8List ss) encapsulate(Uint8List pk) {
     _validatePublicKey(pk);
+    return _encapsulate(pk, _randomBytes(32));
+  }
 
-    // 1. m <- Random(32)
-    final m = nonce ?? _randomBytes(32);
+  /// Deterministic KAT/test-only variant (v3.0.2, 补充-5).
+  ///
+  /// Never call this with a fixed nonce in production: reusing `m` for the
+  /// same public key reuses the ephemeral encryption randomness. Production
+  /// callers use [encapsulate], which always draws `m` from the CSPRNG.
+  (Uint8List ct, Uint8List ss) encapsulateDeterministic(
+      Uint8List pk, Uint8List m) {
+    if (m.length != 32) {
+      throw ArgumentError("Deterministic nonce must be 32 bytes");
+    }
+    _validatePublicKey(pk);
+    return _encapsulate(pk, m);
+  }
 
+  (Uint8List ct, Uint8List ss) _encapsulate(Uint8List pk, Uint8List m) {
     // 2. (K, r) := G(m || H(pk))
     final hPk = _h(pk);
     final input = Uint8List(32 + 32);

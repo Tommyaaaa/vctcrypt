@@ -18,6 +18,7 @@ import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
 import '../utils/launch_intent.dart';
 import '../utils/usage_stats.dart';
+import '../widgets/expressive.dart';
 import '../widgets/file_drop_zone.dart';
 import '../widgets/file_info_dialog.dart';
 import 'help_screen.dart';
@@ -84,9 +85,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
         deleteAt(_filePath!);
       } catch (_) {}
     }
+    _resetResult();
     setState(() {
       _filePath = intent.path;
-      _resultText = null;
     });
   }
 
@@ -194,7 +195,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
       // v2.8.0 (AE-02): a web pick rejected for size used to look like a
       // no-op. Tell the user; a plain cancel leaves the flag false.
       if (lastPickRejectedOversize) {
-        _showSnackBar(_strings.errPickTooLarge, isError: true);
+        _showSnackBar(
+            _strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
       }
       return;
     }
@@ -205,9 +208,11 @@ class _DecryptScreenState extends State<DecryptScreen> {
         deleteAt(_filePath!);
       } catch (_) {}
     }
+    // v3.0.2 (AF-05): a new container must not leave the previous decrypted
+    // result / download button on screen.
+    _resetResult();
     setState(() {
       _filePath = next;
-      _resultText = null;
     });
   }
 
@@ -219,7 +224,14 @@ class _DecryptScreenState extends State<DecryptScreen> {
     final picked = await pickFilesForApp(
       allowedExtensions: isMobileApp ? null : ['vctkey', 'VCTKEY'],
     );
-    if (picked == null || picked.isEmpty) return;
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize) {
+        _showSnackBar(
+            strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
+      }
+      return;
+    }
     final path = picked.first.path;
     try {
       final bytes = readBytes(path);
@@ -263,11 +275,10 @@ class _DecryptScreenState extends State<DecryptScreen> {
       return;
     }
 
+    _resetResult();
     setState(() {
       _processing = true;
       _statusText = strings.statusProcessing;
-      _resultText = null;
-      _isError = false;
     });
 
     // ---- Unwrap the private key (password PBKDF2 or OS keychain) ----
@@ -315,6 +326,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
         privateKey =
             await keys.VctPrivateKey.parseKeychain(keyBytes, deviceKey);
       } else {
+        if (mounted) await maybeWarnLegacyKeyName(context, strings, keyBytes);
         privateKey = await keys.VctPrivateKey.parseWrapped(
             keyBytes, _keyPwController.text);
       }
@@ -382,11 +394,10 @@ class _DecryptScreenState extends State<DecryptScreen> {
       return;
     }
 
+    _resetResult();
     setState(() {
       _processing = true;
       _statusText = _strings.statusProcessing;
-      _resultText = null;
-      _isError = false;
     });
 
     final result = await crypto.decryptFile(
@@ -474,11 +485,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  strings.decryptSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                CompactIntro(
+                  icon: Icons.lock_open_outlined,
+                  text: strings.decryptSubtitle,
                 ),
                 const SizedBox(height: 24),
 
@@ -490,14 +499,21 @@ class _DecryptScreenState extends State<DecryptScreen> {
                   onTap: _pickFile,
                   onFileDropped: (path) {
                     if (path.toLowerCase().endsWith('.vct')) {
-                      setState(() {
-                        _filePath = path;
-                        _resultText = null;
-                      });
+                      if (isWebPlatform &&
+                          _filePath != null &&
+                          _filePath != path) {
+                        try {
+                          deleteAt(_filePath!);
+                        } catch (_) {}
+                      }
+                      _resetResult();
+                      setState(() => _filePath = path);
                     } else {
                       _showSnackBar(_strings.errNotVct, isError: true);
                     }
                   },
+                  onFileRejected: (code) =>
+                      _showSnackBar(strings.errorMessage(code), isError: true),
                 ),
                 // v1.2.0: file inspector - header metadata, no password
                 if (_filePath != null) ...[

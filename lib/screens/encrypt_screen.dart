@@ -21,8 +21,8 @@ import '../utils/launch_intent.dart';
 import '../utils/password_generator.dart';
 import '../widgets/password_strength.dart';
 import '../utils/usage_stats.dart';
+import '../widgets/expressive.dart';
 import '../widgets/file_drop_zone.dart';
-import '../widgets/hero_header.dart';
 import 'help_screen.dart';
 
 class EncryptScreen extends StatefulWidget {
@@ -237,10 +237,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
   Future<void> _pickFile() async {
     // v1.3.0: multi-select for batch encryption.
     final picked = await pickFilesForApp(allowMultiple: true);
+    final strings = _strings;
     if (picked == null) {
       // v2.8.0 (AE-02): surface a size rejection instead of doing nothing.
+      // v3.0.2 (AF-04): distinguish a full browser memory store.
       if (lastPickRejectedOversize) {
-        _showSnackBar(_strings.errPickTooLarge, isError: true);
+        _showSnackBar(
+            strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
       }
       return;
     }
@@ -259,12 +263,25 @@ class _EncryptScreenState extends State<EncryptScreen> {
         _resultText = null;
         _failures = [];
       });
+      // v3.0.2 (AF-03): a partial multi-select rejection is no longer silent.
+      if (lastPickRejectedCount > 0) {
+        _showSnackBar(strings.errPickSomeSkipped(lastPickRejectedCount),
+            isError: true);
+      }
     }
   }
 
   Future<void> _pickDecoyFile() async {
     final picked = await pickFilesForApp();
-    if (picked != null && picked.isNotEmpty) {
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize) {
+        _showSnackBar(
+            _strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
+      }
+      return;
+    }
+    if (picked.isNotEmpty) {
       setState(() {
         _decoyFilePath = picked.first.path;
         _resultText = null;
@@ -284,7 +301,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
     final picked = await pickFilesForApp(
       allowedExtensions: isMobileApp ? null : ['vctpub', 'VCTPUB'],
     );
-    if (picked == null || picked.isEmpty) return;
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize) {
+        _showSnackBar(
+            strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
+      }
+      return;
+    }
     final path = picked.first.path;
     try {
       final bytes = readBytes(path);
@@ -602,9 +626,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // v3.0.1: gradient hero replacing the plain subtitle.
-                HeroHeader(strings: strings),
-                const SizedBox(height: 22),
+                // v3.0.2: the large gradient VCTCrypt hero card looked out
+                // of place on the working Encrypt form; use a compact
+                // expressive intro row instead.
+                CompactIntro(
+                  icon: Icons.shield_outlined,
+                  text: strings.encryptSubtitle,
+                ),
+                const SizedBox(height: 20),
 
                 // File selection (multi-select for batch mode)
                 FileSelectionCard(
@@ -622,6 +651,8 @@ class _EncryptScreenState extends State<EncryptScreen> {
                     _resultText = null;
                     _failures = [];
                   }),
+                  onFileRejected: (code) =>
+                      _showSnackBar(strings.errorMessage(code), isError: true),
                 ),
                 // v1.3.0: batch file list with per-file removal
                 if (_files.length > 1) ...[
@@ -631,33 +662,24 @@ class _EncryptScreenState extends State<EncryptScreen> {
                     child: Column(
                       children: [
                         for (var i = 0; i < _files.length; i++)
-                          ListTile(
-                            dense: true,
-                            leading: SizedBox(
-                              width: 22,
-                              child: Text(
-                                '${i + 1}',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: theme.colorScheme.primary,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                          ExpressiveListTile(
+                            leadingBackground:
+                                theme.colorScheme.secondaryContainer,
+                            leading: Text(
+                              '${i + 1}',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: theme.colorScheme.onSecondaryContainer,
                               ),
                             ),
                             title: Text(
                               p.basename(_files[i]),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall
-                                  ?.copyWith(fontWeight: FontWeight.w600),
                             ),
                             subtitle: Text(
                               _files[i],
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
                             ),
                             trailing: IconButton(
                               icon: const Icon(Icons.close, size: 18),

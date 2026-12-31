@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hashlib/hashlib.dart' as hashlib;
 import 'package:vctcrypt/core/vct_core.dart';
 
 const _fast = V5Params(
@@ -518,6 +519,69 @@ void main() {
       );
       expect(r2.success, isFalse);
       expect(r2.error, 'BAD_PARAMS');
+    } finally {
+      _rm(d);
+    }
+  });
+
+  // v3.0.2 (补充-2): pin the Argon2id implementation to the RFC 9106 §5.3
+  // official test vector so a dependency upgrade cannot silently change
+  // password derivation. (Our containers use Argon2id v1.3 without optional
+  // secret/AD; this vector additionally checks parameters/version handling.)
+  test('Argon2id matches RFC 9106 §5.3 official test vector', () {
+    final a = hashlib.Argon2(
+      type: hashlib.Argon2Type.argon2id,
+      version: hashlib.Argon2Version.v13,
+      parallelism: 4,
+      memorySizeKB: 32,
+      iterations: 3,
+      hashLength: 32,
+      salt: List<int>.filled(16, 0x02),
+      key: List<int>.filled(8, 0x03),
+      personalization: List<int>.filled(12, 0x04),
+    );
+    final out = a.convert(List<int>.filled(32, 0x01)).bytes;
+    const expected =
+        '0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659';
+    final hex = out.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    expect(hex, expected);
+  });
+
+  // v3.0.2 (AH-03 / 补充-1): a recipient key bypasses the password path's
+  // duress tag, so combining recipients with a duress password is rejected
+  // instead of silently arming a trap that can never fire.
+  test('V5 rejects recipient keys combined with a duress password', () async {
+    final d = _tmp();
+    try {
+      final input = _write(d, 'r.bin', _bytes(2000, 7));
+      final (pub, _) = generateKeyPair('Alice');
+      // KEM-only + duress.
+      final r1 = await encryptFile(
+        input,
+        '',
+        null,
+        outputPath: '${d.path}/r1.vct',
+        options: EncryptOptions(
+          recipients: [pub],
+          duressPassword: 'duress-pass-1',
+        ),
+      );
+      expect(r1.success, isFalse);
+      expect(r1.error, 'DURESS_WITHOUT_PASSWORD');
+      // Hybrid password + recipient + duress is rejected too (the key
+      // holder would bypass duress).
+      final r2 = await encryptFile(
+        input,
+        'correct-horse-1',
+        null,
+        outputPath: '${d.path}/r2.vct',
+        options: EncryptOptions(
+          recipients: [pub],
+          duressPassword: 'duress-pass-1',
+        ),
+      );
+      expect(r2.success, isFalse);
+      expect(r2.error, 'DURESS_WITHOUT_PASSWORD');
     } finally {
       _rm(d);
     }

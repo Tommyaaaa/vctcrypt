@@ -43,17 +43,19 @@ void main(List<String> args) async {
 
     // Deterministic m for the KAT (32 bytes).
     final m = Uint8List.fromList(List.generate(32, (j) => (i * 7 + j) & 0xFF));
-    final (ct, ssDart) = kem.encapsulate(ek, m);
+    final (ct, ssDart) = kem.encapsulateDeterministic(ek, m);
 
     // Independent check: Go decapsulates Dart's ciphertext (seed path).
     File('$work/ct.a$i').writeAsBytesSync(ct);
-    final dec = Process.runSync(goBin, ['decap', '$work/seed.$i', '$work/ct.a$i', '$work/ss.a$i']);
+    final dec = Process.runSync(
+        goBin, ['decap', '$work/seed.$i', '$work/ct.a$i', '$work/ss.a$i']);
     expect(dec.exitCode == 0, 'go decap failed: ${dec.stderr}');
     final ssGo = File('$work/ss.a$i').readAsBytesSync();
     expect(listEq(ssDart, ssGo), 'round A$i: shared secrets differ');
 
     // And Go's own encapsulation must agree with Dart's decapsulation.
-    final enc = Process.runSync(goBin, ['encap', '$work/ek.$i', '$work/ct.b$i', '$work/ss.b$i']);
+    final enc = Process.runSync(
+        goBin, ['encap', '$work/ek.$i', '$work/ct.b$i', '$work/ss.b$i']);
     expect(enc.exitCode == 0, 'go encap failed: ${enc.stderr}');
     final ctGo = File('$work/ct.b$i').readAsBytesSync();
     final ssGo2 = File('$work/ss.b$i').readAsBytesSync();
@@ -77,7 +79,8 @@ void main(List<String> args) async {
   }
 
   // Emit the KAT set for the checked-in test.
-  final out = File('${work}/kat.json')..writeAsStringSync(const JsonEncoder.withIndent('  ').convert(kat));
+  final out = File('${work}/kat.json')
+    ..writeAsStringSync(const JsonEncoder.withIndent('  ').convert(kat));
   stdout.writeln('KAT written: ${out.path} (${kat.length} vectors)');
   stdout.writeln('ALL_INTEROP_OK');
 }

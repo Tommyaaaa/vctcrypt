@@ -20,6 +20,7 @@ import '../main.dart';
 import '../platform/key_vault.dart' as key_vault;
 import '../platform/pick_files.dart';
 import '../platform/vfs.dart';
+import '../widgets/expressive.dart';
 import '../widgets/password_strength.dart';
 import 'help_screen.dart';
 
@@ -469,13 +470,22 @@ class _KeysScreenState extends State<KeysScreen> {
       allowedExtensions:
           isMobileApp ? null : ['vctpub', 'vctkey', 'VCTPUB', 'VCTKEY'],
     );
-    if (picked == null || picked.isEmpty) return;
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE')),
+        ));
+      }
+      return;
+    }
     final srcPath = picked.first.path;
     final srcName = picked.first.name;
 
     try {
       final bytes = readBytes(srcPath);
       keys.sniffKeyType(bytes);
+      if (mounted) await maybeWarnLegacyKeyName(context, strings, bytes);
       final dir = await keys.keysDirectory();
       final ext = p.extension(srcName).toLowerCase();
       final extOk = ext == '.vctpub' || ext == '.vctkey';
@@ -755,23 +765,25 @@ class _KeysScreenState extends State<KeysScreen> {
   }
 
   Widget _keyTile(ThemeData theme, AppStrings strings, _KeyEntry e) {
-    return ListTile(
+    final scheme = theme.colorScheme;
+    return ExpressiveListTile(
+      leadingBackground: e.valid
+          ? (e.isPublic ? scheme.primaryContainer : scheme.tertiaryContainer)
+          : scheme.errorContainer,
       leading: Icon(
         e.valid
             ? (e.isPublic ? Icons.vpn_key_outlined : Icons.key)
             : Icons.error_outline,
         color: e.valid
             ? (e.isPublic
-                ? theme.colorScheme.primary
-                : theme.colorScheme.tertiary)
-            : theme.colorScheme.error,
+                ? scheme.onPrimaryContainer
+                : scheme.onTertiaryContainer)
+            : scheme.onErrorContainer,
       ),
       title: Text(
         e.displayName,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style:
-            theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
       ),
       subtitle: Text(
         e.valid
@@ -782,12 +794,9 @@ class _KeysScreenState extends State<KeysScreen> {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: theme.textTheme.bodySmall?.copyWith(
-          color: e.valid
-              ? theme.colorScheme.onSurfaceVariant
-              : theme.colorScheme.error,
+          color: e.valid ? scheme.onSurfaceVariant : scheme.error,
         ),
       ),
-      isThreeLine: true,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

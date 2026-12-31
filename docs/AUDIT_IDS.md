@@ -9,6 +9,29 @@ version.
 Status legend: **fixed** = code + regression test (where testable);
 **documented** = accepted trade-off recorded in docs; **open** = known gap.
 
+## v3.0.2 (AH / 补充 round on 3.0.1 + earlier AF/AG debt)
+
+| ID | Finding | Status | Evidence |
+|----|---------|--------|----------|
+| AH-01 | "Clear stored keys" deleted `vctcrypt.key.*` but left the `vctcrypt.keysPersist` flag, so the switch stayed on and new keys were saved again | fixed | `vfs_web.dart` `clearPersistedKeys()` removes `_lsPersistFlag`; `test/vfs_web_test.dart` browser test |
+| AH-03 / 补充-1 | Duress tag only checked on the password path; recipient/KEM-only files could never trigger it | fixed | `v5EncryptFile` rejects recipient keys + duress (`DURESS_WITHOUT_PASSWORD`); GUI/CLI surface the code; spec §9.1; `test/v5_test.dart` |
+| AH-02 | Release notes/help implied duress survives all tampering; rewriting in-range KDF params disables the trap and makes the file unreadable | documented | Help screen duress entry (5 languages), release notes 3.0.2, `docs/V5_SPEC.md` §6.1 KDF-parameter exception |
+| 补充-3 | Duress destruction only overwrites the first 4 KiB (`quick`) | documented | Help screen + release notes + `docs/V5_SPEC.md` §6.1 / §9.1 state quick 4 KB overwrite + unlink; not a media-erase guarantee |
+| 补充-2 | Argon2id had no official reference vector | fixed | RFC 9106 §5.3 test vector KAT in `test/v5_test.dart` |
+| 补充-4 | Old kpar 0x03 private-key containers carry an unauthenticated display name | fixed | `isLegacyKeyNameUnauthenticated`; one-time warning dialog from keys import / decrypt unlock (`maybeWarnLegacyKeyName`) |
+| 补充-5 | `encapsulate(pk, [nonce])` exposed deterministic randomness on the public API | fixed | production `encapsulate(pk)` always CSPRNG; deterministic variant renamed `encapsulateDeterministic` (test/tool only) |
+| AF-01 (old) | Legacy V1-V4 write failures reported `CORRUPT` instead of `IO_ERROR` | fixed | `_writeDecrypted` + legacy decrypt catch-alls map I/O failures to `IO_ERROR` |
+| AF-02 (old) | `writeBytes` had no in-memory store ceiling | fixed | `vfs_web.dart` enforces 256 MB total and throws `VfsLimitException('MEMORY_FULL')` |
+| AF-03 / AG-01 (old) | Multi-select / drag-drop rejections were silent | fixed | `lastPickRejectedCount` / `lastPickRejectedCode`; `FileSelectionCard.onFileRejected`; snackbars on Encrypt/Decrypt/Notes |
+| AF-04 (old) | Memory full and single file too large shared one message | fixed | `FILE_TOO_LARGE` vs `MEMORY_FULL` error codes and `errMemoryFull` copy |
+| AF-05 (old) | New decrypt container kept previous result/download button | fixed | `_resetResult()` on pick, drop and launch intent |
+| AF-06 (old) | i18n gate only checked `tr()`; Help `_p()` calls unchecked | fixed | `test/i18n_coverage_test.dart` parses every `_p()` call and requires five non-empty translations |
+| AF-07 (old) | Windows reserved names missed `CONIN$` / `CONOUT$` | fixed | `vct_names.dart` / `vct_keys.dart` reserved sets + test |
+| AG-03 (old) | Notes screen was outside web memory governance | fixed | `notes_screen.dart` tracks `_ownedPaths`, wipes picked/output copies on reset, auto-lock and dispose |
+| AH-04 | CLI `info` printed raw exception text | fixed | `bin/vctcrypt.dart` maps errors to `FILE_NOT_FOUND` / `CORRUPT` / `IO_ERROR` |
+| AH-05 | >200-byte decrypted names truncated with `allowMalformed` (U+FFFD tail) | fixed | shared `truncateUtf8` in `vct_names.dart`, used by sanitizer and V5 payload header |
+| AH-06 | File names starting with `-` were skipped as options | fixed | GUI launch args accept `--` and any non-option arg; CLI `_parse` `--` documented |
+
 ## v3.0.1 (AF / W / V round, report on 3.0.0)
 
 | ID | Finding | Status | Evidence |

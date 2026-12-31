@@ -51,6 +51,105 @@ void main() {
           reason: 'duplicate keys in _vi');
     });
   });
+
+  // v3.0.2 (AF-06): Help & Usage uses its own per-language `_p(lang, en,
+  // zh, fr, de, vi)` helper instead of tr(), so the Z-06 gate never looked
+  // at those strings. Assert every `_p` call still carries all five
+  // non-empty translations.
+  group('AF-06: Help & Usage five-language coverage', () {
+    final helpFile = File('lib/screens/help_screen.dart');
+
+    test('every _p(lang, ...) call has five non-empty translations', () {
+      expect(helpFile.existsSync(), isTrue,
+          reason: 'run this test from the package root');
+      final src = helpFile.readAsStringSync();
+      final calls = _extractPCalls(src);
+      expect(calls.length, greaterThan(30),
+          reason: 'help screen _p() calls not found');
+      for (final args in calls) {
+        expect(args.length, 6,
+            reason: 'expected _p(lang, en, zh, fr, de, vi), got $args');
+        expect(args.first.trim(), 'lang');
+        for (var i = 1; i < 6; i++) {
+          expect(args[i].trim(), isNotEmpty,
+              reason: 'empty translation argument #$i in _p call: $args');
+        }
+      }
+    });
+  });
+}
+
+/// Extract the top-level argument list of every `_p(...)` call in [src]
+/// (skipping the `_p` definition itself). String literals are scanned
+/// properly so commas/parentheses inside text cannot split arguments.
+List<List<String>> _extractPCalls(String src) {
+  final out = <List<String>>[];
+  var i = 0;
+  while (true) {
+    final idx = src.indexOf('_p(', i);
+    if (idx < 0) break;
+    i = idx + 2;
+    // Skip the function definition `String _p(`.
+    if (idx > 0 && _isIdentChar(src[idx - 1])) continue;
+    var k = idx - 1;
+    while (k >= 0 && (src[k] == ' ' || src[k] == '\t')) {
+      k--;
+    }
+    if (k >= 5 && src.substring(k - 5, k + 1) == 'String') continue;
+    final open = idx + 2;
+    var j = open + 1;
+    final args = <String>[];
+    final cur = StringBuffer();
+    var hasToken = false;
+    var closed = false;
+    while (j < src.length) {
+      final c = src[j];
+      if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+        j++;
+        continue;
+      }
+      if (c == "'" || c == '"') {
+        final quote = c;
+        j++;
+        hasToken = true;
+        while (j < src.length) {
+          final ch = src[j];
+          if (ch == '\\' && j + 1 < src.length) {
+            cur.write(ch);
+            cur.write(src[j + 1]);
+            j += 2;
+            continue;
+          }
+          if (ch == quote) {
+            j++;
+            break;
+          }
+          cur.write(ch);
+          j++;
+        }
+        continue;
+      }
+      if (c == ',') {
+        args.add(cur.toString());
+        cur.clear();
+        hasToken = false;
+        j++;
+        continue;
+      }
+      if (c == ')') {
+        if (hasToken || cur.isNotEmpty) args.add(cur.toString());
+        j++;
+        closed = true;
+        break;
+      }
+      cur.write(c);
+      hasToken = true;
+      j++;
+    }
+    if (closed) out.add(args);
+    i = j;
+  }
+  return out;
 }
 
 /// Extract the raw (still-escaped) first argument of every `tr(...)` call in

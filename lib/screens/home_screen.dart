@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../main.dart';
 import '../platform/vfs.dart';
 import '../utils/launch_intent.dart';
+import '../widgets/expressive.dart';
 import '../widgets/hero_header.dart';
 import '../widgets/onboarding.dart';
 import 'encrypt_screen.dart';
@@ -161,7 +162,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(top: 24, bottom: 16),
                       child: Column(
                         children: [
-                          // v3.0.1: gradient app mark matching the hero card.
+                          // v3.0.2: gradient app mark (the large hero card was
+                          // removed from the Encrypt screen).
                           Container(
                             width: 46,
                             height: 46,
@@ -259,19 +261,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// v3.0.1: soft fade/slide between tabs (keeps the single-screen lifecycle
   /// so a screen still disposes its temporary files when you leave it).
+  /// v3.0.2: M3 Expressive fade-through: emphasised decelerate curve with a
+  /// gentle shared-axis slide + scale morph.
   Widget _animatedScreen(List<Widget> screens) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      duration: expressiveMedium,
+      switchInCurve: expressiveDecelerate,
+      switchOutCurve: expressiveAccelerate,
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0, 0.012),
+            begin: const Offset(0.035, 0),
             end: Offset.zero,
           ).animate(animation),
-          child: child,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.97, end: 1.0).animate(animation),
+            child: child,
+          ),
         ),
       ),
       child: KeyedSubtree(

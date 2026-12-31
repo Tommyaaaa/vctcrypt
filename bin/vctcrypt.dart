@@ -21,7 +21,7 @@ import 'dart:io';
 
 import 'package:vctcrypt/core/vct_core.dart';
 
-const _cliVersion = '3.0.1';
+const _cliVersion = '3.0.2';
 
 void main(List<String> argv) async {
   if (argv.isEmpty || argv.first == '-h' || argv.first == '--help') {
@@ -77,6 +77,7 @@ void _usage([String? cmd]) {
   -h, --help                 Show this help
 
 Decoy/duress options cannot be combined with --key.
+Use -- before a file name that starts with '-' (e.g. -- -invoice.pdf).
 $envNote''');
     return;
   }
@@ -426,8 +427,26 @@ int _info(List<String> argv) {
     if (info.realCtLen != null) stdout.writeln('payload: ${info.realCtLen}');
     stdout.writeln('modified: ${info.modified.toIso8601String()}');
     return info.isValid ? 0 : 1;
+  } on V5Exception catch (e) {
+    stderr.writeln('Error: ${e.code}');
+    return 1;
+  } on FileSystemException catch (e) {
+    // v3.0.2 (AH-04): never echo raw exception text (it carries paths and
+    // internal types); map to the same stable codes the GUI uses.
+    final os = e.osError?.errorCode;
+    if (os == 2 || os == 3) {
+      stderr.writeln('Error: FILE_NOT_FOUND');
+      return 1;
+    }
+    stderr.writeln('Error: IO_ERROR');
+    return 1;
   } catch (e) {
-    stderr.writeln('Error: $e');
+    final s = e.toString();
+    if (s.contains('RangeError') || s.contains('FormatException')) {
+      stderr.writeln('Error: CORRUPT');
+    } else {
+      stderr.writeln('Error: IO_ERROR');
+    }
     return 1;
   }
 }

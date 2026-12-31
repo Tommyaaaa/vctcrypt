@@ -39,9 +39,10 @@ String sanitizeFileName(String raw) {
   // 4) Characters illegal on Windows (and never desired elsewhere).
   name = name.replaceAll(RegExp(r'[<>:"\\/|?*]'), '_');
 
-  // 5) Avoid Windows reserved device names (CON, PRN, AUX, NUL, COM1-9, LPT1-9).
+  // 5) Avoid Windows reserved device names (CON, PRN, AUX, NUL, CONIN$,
+  // CONOUT$, COM1-9, LPT1-9).
   const reserved = {
-    'CON', 'PRN', 'AUX', 'NUL', //
+    'CON', 'PRN', 'AUX', 'NUL', 'CONIN\$', 'CONOUT\$', //
     'COM1', 'COM2', 'COM3', 'COM4', 'COM5', 'COM6', 'COM7', 'COM8', 'COM9',
     'LPT1', 'LPT2', 'LPT3', 'LPT4', 'LPT5', 'LPT6', 'LPT7', 'LPT8', 'LPT9',
   };
@@ -49,10 +50,21 @@ String sanitizeFileName(String raw) {
     name = '_$name';
   }
 
-  // 6) Truncate by UTF-8 bytes (encoding first avoids splitting a character).
-  final bytes = utf8.encode(name);
-  if (bytes.length > 200) {
-    name = utf8.decode(bytes.sublist(0, 200), allowMalformed: true);
-  }
+  // 6) Truncate by UTF-8 bytes on a character boundary (v3.0.2, AH-05: the
+  // old allowMalformed decode could end the name with U+FFFD).
+  name = truncateUtf8(name, 200);
   return name.isEmpty ? fallback : name;
+}
+
+/// Cut [s] to at most [maxBytes] UTF-8 bytes without splitting a character.
+/// Shared by the V5 payload header (65535 bytes), decrypted output names
+/// (200 bytes) and the key-name sanitiser so every writer truncates alike.
+String truncateUtf8(String s, int maxBytes) {
+  final bytes = utf8.encode(s);
+  if (bytes.length <= maxBytes) return s;
+  var cut = maxBytes;
+  while (cut > 0 && (bytes[cut] & 0xC0) == 0x80) {
+    cut--;
+  }
+  return utf8.decode(bytes.sublist(0, cut));
 }

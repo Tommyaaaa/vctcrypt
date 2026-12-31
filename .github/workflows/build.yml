@@ -638,18 +638,22 @@ jobs:
             | CLI (macOS) | VCTCrypt-CLI-macOS.zip |
             | CLI (Linux) | VCTCrypt-CLI-Linux-x64.tar.gz |
 
+            ### What's New in v3.0.2
+            - 🎨 **Material 3 Expressive-style refresh**: emphasised motion curves, fade-through page transitions, pill buttons, 28dp cards, stronger display/headline hierarchy and new expressive list items. (This is a Flutter app, so the Android Compose Material 3 alpha dependency does not apply; the expressive layer is implemented on Flutter 3.24 Material 3)
+            - 🧹 **Calmer Encrypt screen**: the large VCTCrypt gradient card looked out of place on a working form - it is replaced by a compact intro row
+            - 🔑 **AH-01 - Clear stored keys now turns the switch off**: besides removing the saved entries, it deletes the `vctcrypt.keysPersist` flag, so new keys no longer silently land back in localStorage
+            - 🚫 **AH-03 / 补充-1 - duress + recipient keys rejected**: the duress tag only exists on the password path, so a KEM-only file (or any key holder) could never trigger it; `DURESS_WITHOUT_PASSWORD` is now thrown by the engine and surfaced by the GUI/CLI
+            - 📝 **AH-02 / 补充-3 - honest limits**: release notes and Help now state that duress destruction is a quick 4 KB overwrite + unlink, and that rewriting the Argon2id header parameters inside the accepted range (8-64 MiB, 1-3 passes) disables the duress trap and makes the file unreadable with every password. Appending/truncating bytes or changing flags/version still destroys the container
+            - 🧪 **补充-2 - Argon2id pinned**: new RFC 9106 §5.3 official test-vector KAT guards against a dependency changing derivation
+            - 🗝️ **补充-4/5**: old kpar 0x03 key containers show a one-time warning that their display name is unauthenticated; `encapsulate(pk)` now always draws CSPRNG randomness and the deterministic variant is test-only
+            - 🩹 **old debt cleared**: legacy V1-V4 write failures report `IO_ERROR` (AF-01); web `writeBytes` enforces the 256 MB store cap (AF-02); multi-select/drag-drop rejections show `FILE_TOO_LARGE` vs `MEMORY_FULL` (AF-03/04, AG-01); selecting another decrypt container resets the old result (AF-05); the i18n gate now also checks every Help `_p()` call (AF-06); `CONIN$`/`CONOUT$` added to reserved names (AF-07); notes screen copies are wiped on reset/lock/dispose (AG-03)
+            - 💻 **CLI**: `info` maps exceptions to stable error codes (AH-04), output names share UTF-8 boundary truncation (AH-05), and `--` / dash-prefixed file paths are accepted by CLI and GUI launch args (AH-06)
+
             ### What's New in v3.0.1
-            - 🎨 **New look**: ocean-blue default palette (deep purple retired), gradient hero header, refined Material 3 cards/navigation, soft tab transitions and a one-shot "What's new" sheet after upgrading
-            - 🎲 **AF-01 - decoy filler is now a CSPRNG**: the no-decoy partition used a 32-bit xorshift PRNG, so "no decoy configured" was detectable and forgeable. It is now an OS-seeded AES-256-CTR keystream, indistinguishable from ciphertext
-            - 🚫 **AF-11 - recipients + decoy rejected**: a recipient private key always opens the real content, so `DECOY_WITH_RECIPIENTS` is refused by both the GUI and the engine
-            - 💣 **AF-12 - duress survives tampering**: the duress tag is checked before length/flags/version validation, so appending/truncating a byte or flipping a flag still destroys the container; first attempt still looks like a wrong password (later attempts see it gone)
-            - 🧹 **AF-15 - shred also shreds the decoy source**; **AF-14** panic lock drops selected files (web copies wiped) and decrypted-note copies arm clipboard auto-clear
-            - 🔐 **AF-13 - keychain needs a real gate**: keychain keys are only offered where biometric/device authentication exists, and unlock refuses when no gate is available
-            - 🛡️ **AF-16 - KDF caps**: decrypt-side Argon2id limited to 64 MiB / 3 passes (default 19 MiB / t=2 unchanged); **AF-05c** recipient key path scans all slots before decrypting; **AF-05d** web writer capped at 192 MiB
-            - 🌐 **W-10 - web key storage is opt-in**: keys are session-only by default, with a "Remember keys in this browser" switch and a "Clear stored keys" button
-            - 🗂️ **AF-17/18/19 - visible polish**: File Info shows V5 with chunked AES-256-GCM + Argon2id, dropping several files keeps them all, algorithm text updated in five languages
-            - 💻 **CLI 3.0.1**: hidden password prompt (or piped first line) instead of `-p` by default, per-command `--help`, fixed Android/Termux output paths, honest `--shred` caveat for SSD/COW/FUSE
-            - 📚 **Docs**: `docs/V5_SPEC.md` updated (CSPRNG filler, KDF caps, mutual exclusion, duress repeat behaviour, implementation note) and new `docs/AUDIT_IDS.md` index
+            - 🎨 **New look**: ocean-blue default palette (deep purple retired), refined Material 3 cards/navigation, soft tab transitions and a one-shot "What's new" sheet after upgrading
+            - 🎲 **AF-01 - decoy filler is now a CSPRNG**: the no-decoy partition now uses an OS-seeded AES-256-CTR keystream instead of a 32-bit xorshift PRNG
+            - 🚫 **AF-11 - recipients + decoy rejected**; 💣 **AF-12 - duress survives tampering**; 🛡️ **AF-16 - KDF caps (64 MiB / 3 passes)**; 🧹 **AF-15** shreds the decoy source; 🔐 **AF-13** keychain needs a real gate; 🌐 **W-10** web key storage is opt-in
+            - 💻 **CLI 3.0.1**: hidden password prompt, per-command `--help`, fixed Android/Termux output paths, honest `--shred` caveat; 📚 docs/V5_SPEC.md + docs/AUDIT_IDS.md updated
 
             ### What's New in v3.0.0
             - 🚀 **Streaming V5 container**: files are encrypted in 1 MiB AES-256-GCM chunks with the chunk index and a header MAC in every AAD. The 64 MB limit is gone - multi-gigabyte videos, disk images and photo archives now encrypt in constant memory

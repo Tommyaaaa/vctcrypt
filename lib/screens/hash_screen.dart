@@ -46,7 +46,16 @@ class _HashScreenState extends State<HashScreen> {
 
   Future<void> _pickFile() async {
     final picked = await pickFilesForApp();
-    if (picked == null || picked.isEmpty) return;
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize && mounted) {
+        final strings = VCTCryptApp.of(context).strings;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(
+              strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE')),
+        ));
+      }
+      return;
+    }
     final path = picked.first.path;
     setState(() {
       _path = path;
@@ -229,8 +238,7 @@ class _HashScreenState extends State<HashScreen> {
                                     '${_formatBytes(_path!)}, '
                                     '${_algoLabel(strings)}',
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color:
-                                          theme.colorScheme.onSurfaceVariant,
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                               ],
@@ -285,7 +293,8 @@ class _HashScreenState extends State<HashScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.calculate_outlined),
-                  label: Text(_busy ? strings.hashComputing : strings.hashCompute),
+                  label:
+                      Text(_busy ? strings.hashComputing : strings.hashCompute),
                 ),
                 if (_busy || _hash != null) ...[
                   const SizedBox(height: 12),

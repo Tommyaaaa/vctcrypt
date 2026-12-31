@@ -51,6 +51,9 @@ class _NotesScreenState extends State<NotesScreen> {
   String? _outputPath; // encrypt: the .VCT produced
   String? _noteText; // decrypt: decrypted note content
   String? _noteName; // decrypt: embedded original name
+  // v3.0.2 (AG-03): web copies produced/picked by this screen, wiped on
+  // reset, panic lock and dispose like the decrypt screen does.
+  final Set<String> _ownedPaths = <String>{};
   bool _lockBound = false;
   ValueNotifier<int>? _lockPulse;
 
@@ -67,6 +70,19 @@ class _NotesScreenState extends State<NotesScreen> {
   @override
   void dispose() {
     _lockPulse?.removeListener(_onAutoLock);
+    if (isWebPlatform) {
+      for (final path in <String?>{
+        ..._ownedPaths,
+        _filePath,
+        _outputPath,
+      }) {
+        if (path == null) continue;
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+      _ownedPaths.clear();
+    }
     _textController.dispose();
     _pwController.dispose();
     _pw2Controller.dispose();
@@ -86,6 +102,12 @@ class _NotesScreenState extends State<NotesScreen> {
     _textController.clear();
     _statusText = '';
     _resetResult();
+    if (isWebPlatform && _filePath != null) {
+      try {
+        deleteAt(_filePath!);
+      } catch (_) {}
+    }
+    _filePath = null;
     setState(() {});
   }
 
@@ -100,6 +122,18 @@ class _NotesScreenState extends State<NotesScreen> {
   }
 
   void _resetResult() {
+    if (isWebPlatform) {
+      for (final path in <String?>{
+        ..._ownedPaths,
+        _outputPath,
+      }) {
+        if (path == null) continue;
+        try {
+          deleteAt(path);
+        } catch (_) {}
+      }
+      _ownedPaths.clear();
+    }
     _resultText = null;
     _isError = false;
     _outputPath = null;
@@ -163,6 +197,9 @@ class _NotesScreenState extends State<NotesScreen> {
         _resultText = _strings.noteEncrypted;
         _isError = false;
         _outputPath = result.outputPath;
+        if (isWebPlatform && result.outputPath != null) {
+          _ownedPaths.add(result.outputPath!);
+        }
         _textController.clear();
         _pwController.clear();
         _pw2Controller.clear();
@@ -181,12 +218,22 @@ class _NotesScreenState extends State<NotesScreen> {
     final picked = await pickFilesForApp(
       allowedExtensions: isMobileApp ? null : ['VCT', 'vct'],
     );
-    if (picked != null && picked.isNotEmpty) {
-      setState(() {
-        _filePath = picked.first.path;
-        _resetResult();
-      });
+    if (picked == null || picked.isEmpty) {
+      if (lastPickRejectedOversize) {
+        _showSnackBar(
+            _strings.errorMessage(lastPickRejectedCode ?? 'FILE_TOO_LARGE'),
+            isError: true);
+      }
+      return;
     }
+    final next = picked.first.path;
+    if (isWebPlatform && _filePath != null && _filePath != next) {
+      try {
+        deleteAt(_filePath!);
+      } catch (_) {}
+    }
+    _resetResult();
+    setState(() => _filePath = next);
   }
 
   Future<void> _decryptNote() async {

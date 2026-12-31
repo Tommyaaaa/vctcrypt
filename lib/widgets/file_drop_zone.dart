@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import '../platform/vfs.dart';
+import 'expressive.dart';
 
 class FileSelectionCard extends StatefulWidget {
   final String? filePath;
@@ -18,6 +19,10 @@ class FileSelectionCard extends StatefulWidget {
   final VoidCallback onTap;
   final ValueChanged<String> onFileDropped;
 
+  /// v3.0.2 (AG-01): called with an error code when a dropped file could not
+  /// be imported (too large or memory full); previously this failed silently.
+  final ValueChanged<String>? onFileRejected;
+
   const FileSelectionCard({
     super.key,
     this.filePath,
@@ -26,6 +31,7 @@ class FileSelectionCard extends StatefulWidget {
     this.icon = Icons.upload_file,
     required this.onTap,
     required this.onFileDropped,
+    this.onFileRejected,
   });
 
   @override
@@ -63,80 +69,91 @@ class _FileSelectionCardState extends State<FileSelectionCard> {
         () async {
           for (final file in dropped) {
             final path = await importDroppedFile(file.path, file.name);
-            if (path != null && mounted) widget.onFileDropped(path);
+            if (!mounted) return;
+            if (path != null) {
+              widget.onFileDropped(path);
+            } else {
+              widget.onFileRejected
+                  ?.call(takeStoreRejectCode() ?? 'FILE_TOO_LARGE');
+            }
           }
         }();
       },
-      child: Material(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            constraints: const BoxConstraints(minHeight: 130),
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: _isDragging
-                  ? Border.all(
-                      color: theme.colorScheme.primary,
-                      width: 2,
-                    )
-                  : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  selected ? Icons.check_circle_rounded : widget.icon,
-                  size: 48,
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 12),
-                if (hasFile) ...[
-                  Text(
-                    fileName!,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+      child: ExpressiveScale(
+        active: _isDragging,
+        child: Material(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(expressiveRadius),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(expressiveRadius),
+            child: AnimatedContainer(
+              duration: expressiveFast,
+              curve: expressiveDecelerate,
+              constraints: const BoxConstraints(minHeight: 136),
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(expressiveRadius),
+                border: _isDragging
+                    ? Border.all(
+                        color: theme.colorScheme.primary,
+                        width: 2,
+                      )
+                    : null,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected ? Icons.check_circle_rounded : widget.icon,
+                    size: 48,
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    widget.filePath!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 12),
+                  if (hasFile) ...[
+                    Text(
+                      fileName!,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ] else if (isMulti) ...[
-                  Text(
-                    widget.multiLabel!,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSecondaryContainer,
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.filePath!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                ] else ...[
-                  Text(
-                    widget.hint,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  ] else if (isMulti) ...[
+                    Text(
+                      widget.multiLabel!,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSecondaryContainer,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
+                  ] else ...[
+                    Text(
+                      widget.hint,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

@@ -231,19 +231,24 @@ class HelpScreen extends StatelessWidget {
           lang,
           'If you may be forced to hand over a password, arm a duress password in advance.\n\n'
               'Entering it during decryption PERMANENTLY DESTROYS the .VCT file. The app then behaves exactly as if the password had been wrong - an attacker cannot tell the trap was triggered.\n\n'
-              'This is irreversible: the file cannot be recovered afterwards, even with the correct password.',
+              'This is irreversible: the file cannot be recovered afterwards, even with the correct password.\n\n'
+              'Honest limits: duress destruction is a quick wipe - it overwrites only the first 4 KB of the container and then deletes it, so on SSDs or copy-on-write filesystems most ciphertext may remain in free space until overwritten. The duress tag also depends on the Argon2id parameters stored in the header: if someone rewrites those parameters within the accepted range (8-64 MiB, 1-3 passes), the trap will not fire and the file becomes unreadable with every password. Appending/truncating bytes or flipping flags/version still triggers destruction. Duress cannot be combined with recipient keys.',
           '如果你可能被强迫交出密码，可预先设置胁迫密码。\n\n'
               '解密时输入胁迫密码，.VCT 文件将被永久销毁。此后应用的表现与“密码错误”完全一致，攻击者无法察觉陷阱已被触发。\n\n'
-              '此操作不可逆：即使之后拿到正确密码，文件也无法恢复。',
+              '此操作不可逆：即使之后拿到正确密码，文件也无法恢复。\n\n'
+              '诚实的边界：胁迫销毁是快速擦除——只覆写容器前 4 KB 再删除，因此在 SSD 或写时复制文件系统上，大部分密文可能仍留在空闲空间，直到被系统覆盖。另外，胁迫标签依赖文件头中保存的 Argon2id 参数：若有人在允许范围内（8–64 MiB、1–3 轮）改写这些参数，陷阱不会触发，且文件用任何密码都无法解开。追加/截断字节或修改 flags/版本仍会触发销毁。胁迫密码不能与收件人公钥同时使用。',
           "Si vous risquez d'être contraint de remettre un mot de passe, armez à l'avance un mot de passe de contrainte.\n\n"
               "Le saisir pendant le déchiffrement DÉTRUIT DÉFINITIVEMENT le fichier .VCT. L'application se comporte alors exactement comme si le mot de passe était faux - un attaquant ne peut pas savoir que le piège s'est déclenché.\n\n"
-              "C'est irréversible : le fichier ne pourra plus être récupéré, même avec le bon mot de passe.",
+              "C'est irréversible : le fichier ne pourra plus être récupéré, même avec le bon mot de passe.\n\n"
+              "Limites honnêtes : la destruction est un effacement rapide - seuls les 4 premiers Ko du conteneur sont écrasés avant suppression ; sur SSD ou systèmes copy-on-write, la majeure partie du chiffré peut subsister dans l'espace libre. La balise de contrainte dépend aussi des paramètres Argon2id inscrits dans l'en-tête : si quelqu'un les réécrit dans la plage acceptée (8-64 Mio, 1-3 passes), le piège ne se déclenche pas et le fichier devient illisible avec tous les mots de passe. Ajouter/tronquer des octets ou modifier les drapeaux/la version déclenche toujours la destruction. La contrainte ne peut pas être combinée avec des clés de destinataire.",
           'Wenn Sie gezwungen werden könnten, ein Passwort herauszugeben, legen Sie vorab ein Zwangs-Passwort fest.\n\n'
               'Seine Eingabe beim Entschlüsseln VERNICHTET die .VCT-Datei DAUERHAFT. Die App verhält sich danach genau wie bei einem falschen Passwort - ein Angreifer kann nicht erkennen, dass die Falle ausgelöst wurde.\n\n'
-              'Das ist unwiderruflich: Die Datei ist danach nicht mehr wiederherstellbar, auch nicht mit dem richtigen Passwort.',
+              'Das ist unwiderruflich: Die Datei ist danach nicht mehr wiederherstellbar, auch nicht mit dem richtigen Passwort.\n\n'
+              'Ehrliche Grenzen: Die Zwangslöschung ist ein Schnelllöschen - nur die ersten 4 KB des Containers werden überschrieben und dann gelöscht; auf SSDs oder Copy-on-Write-Dateisystemen kann der größte Teil des Chiffrats im freien Speicher verbleiben. Das Zwangs-Tag hängt außerdem von den Argon2id-Parametern im Header ab: Werden diese innerhalb des zulässigen Bereichs (8-64 MiB, 1-3 Durchläufe) umgeschrieben, löst die Falle nicht aus und die Datei ist mit keinem Passwort mehr lesbar. Anhängen/Kürzen von Bytes oder Ändern von Flags/Version löst weiterhin die Zerstörung aus. Zwang lässt sich nicht mit Empfängerschlüsseln kombinieren.',
           'Nếu có thể bị ép giao mật khẩu, hãy đặt trước mật khẩu cưỡng bức.\n\n'
               'Nhập nó khi giải mã sẽ PHÁ HỦY VĨNH VIỄN tệp .VCT. Ứng dụng sau đó hành xử y như mật khẩu sai - kẻ tấn công không thể biết bẫy đã kích hoạt.\n\n'
-              'Không thể đảo ngược: tệp không thể khôi phục, kể cả với mật khẩu đúng.',
+              'Không thể đảo ngược: tệp không thể khôi phục, kể cả với mật khẩu đúng.\n\n'
+              'Giới hạn trung thực: xóa cưỡng bức là xóa nhanh - chỉ ghi đè 4 KB đầu của tệp rồi xóa, nên trên SSD hoặc hệ thống copy-on-write phần lớn bản mã có thể còn trong không gian trống. Thẻ cưỡng bức cũng phụ thuộc vào tham số Argon2id trong header: nếu ai đó sửa các tham số trong phạm vi hợp lệ (8-64 MiB, 1-3 vòng), bẫy sẽ không kích hoạt và tệp không mở được bằng bất kỳ mật khẩu nào. Thêm/cắt byte hoặc đổi cờ/phiên bản vẫn kích hoạt hủy. Không thể kết hợp cưỡng bức với khóa người nhận.',
         ),
       ),
       _HelpEntry(
@@ -481,35 +486,35 @@ class HelpScreen extends StatelessWidget {
             'Công cụ dòng lệnh (CLI)'),
         _p(
           lang,
-          'VCTCrypt 3.0.1 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
+          'VCTCrypt 3.0.2 ships a pure-Dart CLI that links the same core library as the GUI (releases include Linux, macOS and Windows builds).\n\n'
               'vctcrypt encrypt <file> [--key pub.vctpub ...] [-o out] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <file.VCT> [-o out]\n'
               'vctcrypt decrypt <file.VCT> --key priv.vctkey [-o out]\n'
               'vctcrypt keygen <name> [-o dir]\n'
               'vctcrypt info <file.VCT>\n\n'
               'Passwords are prompted with echo disabled (or read from piped stdin) by default, keeping them out of shell history and ps. For automation use VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD or VCTCRYPT_DURESS_PASSWORD. Every subcommand accepts --help. --shred overwrites and deletes the input (and the decoy source) after verification - best effort only on SSD/COW/FUSE.',
-          'VCTCrypt 3.0.1 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
+          'VCTCrypt 3.0.2 附带纯 Dart 命令行工具，与 GUI 共用同一核心库（发布包提供 Linux、macOS 与 Windows 版本）。\n\n'
               'vctcrypt encrypt <文件> [--key pub.vctpub ...] [-o 输出] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <文件.VCT> [-o 输出]\n'
               'vctcrypt decrypt <文件.VCT> --key priv.vctkey [-o 输出]\n'
               'vctcrypt keygen <名称> [-o 目录]\n'
               'vctcrypt info <文件.VCT>\n\n'
               '默认以隐藏输入方式提示密码（或读取管道首行），不会进入 shell 历史或 ps。自动化请使用环境变量 VCTCRYPT_PASSWORD、VCTCRYPT_KEY_PASSWORD、VCTCRYPT_DECOY_PASSWORD、VCTCRYPT_DURESS_PASSWORD。每个子命令都支持 --help。--shred 在校验后覆盖并删除输入文件（及伪装源文件）——在 SSD/COW/FUSE 上仅为尽力而为。',
-          'VCTCrypt 3.0.1 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
+          'VCTCrypt 3.0.2 fournit un CLI en Dart pur qui partage la même bibliothèque que l’interface (versions Linux, macOS et Windows dans les releases).\n\n'
               'vctcrypt encrypt <fichier> [--key pub.vctpub ...] [-o sortie] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <fichier.VCT> [-o sortie]\n'
               'vctcrypt decrypt <fichier.VCT> --key priv.vctkey [-o sortie]\n'
               'vctcrypt keygen <nom> [-o dossier]\n'
               'vctcrypt info <fichier.VCT>\n\n'
               'Les mots de passe sont demandés sans écho (ou lus sur l’entrée standard) par défaut, hors historique shell et ps. Pour l’automatisation : VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Chaque sous-commande accepte --help. --shred écrase et supprime l’entrée (et la source leurre) après vérification - au mieux seulement sur SSD/COW/FUSE.',
-          'VCTCrypt 3.0.1 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
+          'VCTCrypt 3.0.2 enthält ein CLI in reinem Dart, das dieselbe Kernbibliothek wie die GUI nutzt (Releases für Linux, macOS und Windows).\n\n'
               'vctcrypt encrypt <datei> [--key pub.vctpub ...] [-o ziel] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <datei.VCT> [-o ziel]\n'
               'vctcrypt decrypt <datei.VCT> --key priv.vctkey [-o ziel]\n'
               'vctcrypt keygen <name> [-o ordner]\n'
               'vctcrypt info <datei.VCT>\n\n'
               'Passwörter werden standardmäßig ohne Echo abgefragt (oder aus gepiptem stdin gelesen) und landen nicht in Shell-Historie oder ps. Für Automatisierung: VCTCRYPT_PASSWORD, VCTCRYPT_KEY_PASSWORD, VCTCRYPT_DECOY_PASSWORD, VCTCRYPT_DURESS_PASSWORD. Jeder Unterbefehl kennt --help. --shred überschreibt und löscht die Eingabe (und die Täuschungsquelle) nach der Prüfung - auf SSD/COW/FUSE nur nach bestem Bemühen.',
-          'VCTCrypt 3.0.1 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
+          'VCTCrypt 3.0.2 có CLI thuần Dart dùng chung thư viện lõi với giao diện (bản phát hành gồm Linux, macOS và Windows).\n\n'
               'vctcrypt encrypt <tệp> [--key pub.vctpub ...] [-o đầu-ra] [--decoy-password ... --decoy-file ...] [--duress-password ...] [--shred]\n'
               'vctcrypt decrypt <tệp.VCT> [-o đầu-ra]\n'
               'vctcrypt decrypt <tệp.VCT> --key priv.vctkey [-o đầu-ra]\n'

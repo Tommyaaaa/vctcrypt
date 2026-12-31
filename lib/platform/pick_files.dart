@@ -13,6 +13,12 @@ class PickedFileEntry {
 /// instead of looking unresponsive. A cancelled picker leaves it false.
 bool lastPickRejectedOversize = false;
 
+/// v3.0.2 (AF-03/AF-04): how many files the last pick refused and the error
+/// code (FILE_TOO_LARGE vs MEMORY_FULL), so partially-rejected multi-select
+/// picks are reported too.
+int lastPickRejectedCount = 0;
+String? lastPickRejectedCode;
+
 /// Pick one or more files and return paths the crypto engine can read.
 ///
 /// Browser pickers never expose a durable path, so the bytes are loaded
@@ -23,6 +29,8 @@ Future<List<PickedFileEntry>?> pickFilesForApp({
   List<String>? allowedExtensions,
 }) async {
   lastPickRejectedOversize = false;
+  lastPickRejectedCount = 0;
+  lastPickRejectedCode = null;
   final result = await FilePicker.platform.pickFiles(
     allowMultiple: allowMultiple,
     withData: isWebPlatform,
@@ -46,6 +54,11 @@ Future<List<PickedFileEntry>?> pickFilesForApp({
       final stored = storePickedFileBytes(file.name, bytes);
       if (stored == null) {
         lastPickRejectedOversize = true;
+        lastPickRejectedCount++;
+        final code = takeStoreRejectCode() ?? 'FILE_TOO_LARGE';
+        if (lastPickRejectedCode == null || code == 'MEMORY_FULL') {
+          lastPickRejectedCode = code;
+        }
         continue;
       }
       out.add(PickedFileEntry(path: stored, name: file.name));

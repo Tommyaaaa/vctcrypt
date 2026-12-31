@@ -25,6 +25,7 @@ import 'package:vctcrypt/crypto/vendor/mlkem/mlkem.dart';
 
 import 'package:vctcrypt/crypto/vct_crypto.dart' as crypto;
 import 'package:vctcrypt/crypto/vct_keys.dart' as keys;
+import 'package:vctcrypt/crypto/vct_names.dart' as names;
 import 'package:vctcrypt/i18n/strings.dart';
 import 'package:vctcrypt/widgets/password_strength.dart';
 
@@ -41,7 +42,6 @@ File _tmpFile(String name, List<int> bytes) {
   f.writeAsBytesSync(bytes, flush: true);
   return f;
 }
-
 
 /// v3.0.0: these legacy tests exercise the V4 container; inject the
 /// legacyV4 flag so they keep covering the old format while the default
@@ -183,7 +183,7 @@ void main() {
         final ct = _unhex(kat[i]['ct'] as String);
         final ss = _unhex(kat[i]['ss'] as String);
 
-        final (outCt, outSs) = kem.encapsulate(ek, m);
+        final (outCt, outSs) = kem.encapsulateDeterministic(ek, m);
         expect(outCt, equals(ct));
         expect(outSs, equals(ss));
       });
@@ -775,9 +775,10 @@ void main() {
       expect(dec.error, 'CORRUPT');
     });
 
-    test('V-05: the encrypted output name does not echo the original', () async {
-      final src = _tmpFile('offshore-bank-credentials.docx',
-          utf8.encode('top secret'));
+    test('V-05: the encrypted output name does not echo the original',
+        () async {
+      final src =
+          _tmpFile('offshore-bank-credentials.docx', utf8.encode('top secret'));
       final enc = await _encryptV4(src.path, 'pass1234', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
 
@@ -865,8 +866,7 @@ void main() {
   // ============================================================
   group('G-3 - truncated / flipped ciphertext fails closed', () {
     test('V4 truncated tag is rejected and the input is untouched', () async {
-      final payload =
-          List.generate(1024, (i) => (i * 7 + 3) & 0xFF);
+      final payload = List.generate(1024, (i) => (i * 7 + 3) & 0xFF);
       final src = _tmpFile('g3_v4_src.bin', payload);
       final enc = await _encryptV4(src.path, 'g3-pass-2026', null);
       expect(enc.success, isTrue, reason: enc.error ?? '');
@@ -875,8 +875,8 @@ void main() {
       // Cut the real partition's tag (and everything after it). A one-byte
       // cut would only damage the unused decoy tail, which the real
       // password cannot authenticate - that is not a real truncation.
-      final realCtLen = ByteData.sublistView(original, 14, 22)
-          .getUint64(0, Endian.little);
+      final realCtLen =
+          ByteData.sublistView(original, 14, 22).getUint64(0, Endian.little);
       final broken = _tmpFile(
         'g3_v4_trunc.VCT',
         original.sublist(0, 334 + realCtLen.toInt()),
@@ -928,8 +928,7 @@ void main() {
 
       final decPw = await crypto.decryptFile(broken.path, 'g3-pass-2026', null);
       expect(decPw.success, isFalse);
-      final decKey =
-          await crypto.decryptFileWithKey(broken.path, priv, null);
+      final decKey = await crypto.decryptFileWithKey(broken.path, priv, null);
       expect(decKey.success, isFalse);
       expect(File(broken.path).readAsBytesSync(), equals(before));
     });
@@ -978,8 +977,8 @@ void main() {
 
       final dec = await crypto.decryptFile(broken.path, 'x01-pass-2026', null);
       expect(dec.success, isTrue, reason: dec.error ?? '');
-      expect(File(dec.outputPath!).readAsBytesSync(),
-          utf8.encode('flags test'));
+      expect(
+          File(dec.outputPath!).readAsBytesSync(), utf8.encode('flags test'));
     });
 
     test('X-01: flipped V3 flags do not break key decrypt', () async {
@@ -1016,8 +1015,7 @@ void main() {
       // (two extra 600K PBKDF2 runs), then the test opens both again.
       // On a 2-core CI runner this exceeds the default 30 s limit.
       final src = _tmpFile('x05_real.bin', utf8.encode('real data here'));
-      final decoy =
-          _tmpFile('x05_decoy.bin', utf8.encode('decoy data here'));
+      final decoy = _tmpFile('x05_decoy.bin', utf8.encode('decoy data here'));
       final enc = await _encryptV4(
         src.path,
         'x05-pass-2026',
@@ -1110,6 +1108,46 @@ void main() {
       expect(en.settingsTitle, 'Settings');
       expect(en.updateAvailableBody('v2.7.6', 'v2.7.5'),
           'VCTCrypt v2.7.6 is available. You have v2.7.5.');
+    });
+  });
+
+  // ============================================================
+  // 13. v3.0.2 regressions (AF-07 / AH-05 / 补充-4)
+  // ============================================================
+  group('v3.0.2 name and legacy-key regressions', () {
+    test('AF-07: CONIN\$ / CONOUT\$ are treated as Windows reserved names', () {
+      expect(names.sanitizeFileName('CONIN\$.txt'), '_CONIN\$.txt');
+      expect(names.sanitizeFileName('conout\$.log'), '_conout\$.log');
+      expect(names.sanitizeFileName('CON.txt'), '_CON.txt');
+    });
+
+    test('AH-05: UTF-8 truncation stops on a character boundary', () {
+      final long = '中' * 100; // 300 UTF-8 bytes
+      final cut = names.truncateUtf8(long, 200);
+      expect(utf8.encode(cut).length, 198);
+      expect(cut.contains('\uFFFD'), isFalse);
+      final safe = names.sanitizeFileName(long);
+      expect(utf8.encode(safe).length, lessThanOrEqualTo(200));
+      expect(safe.contains('\uFFFD'), isFalse);
+      final ascii = names.truncateUtf8('a' * 250, 200);
+      expect(ascii.length, 200);
+    });
+
+    test('补充-4: legacy kpar 0x03 private containers are flagged', () {
+      final legacy = Uint8List.fromList([
+        ...utf8.encode(keys.keyMagic),
+        keys.keyTypePrivate,
+        keys.kparMlKem768,
+        0,
+        0,
+      ]);
+      final authed = Uint8List.fromList(legacy)
+        ..[keys.keyMagic.length + 1] = keys.kparMlKem768Authed;
+      final pub = Uint8List.fromList(legacy)
+        ..[keys.keyMagic.length] = keys.keyTypePublic;
+      expect(keys.isLegacyKeyNameUnauthenticated(legacy), isTrue);
+      expect(keys.isLegacyKeyNameUnauthenticated(authed), isFalse);
+      expect(keys.isLegacyKeyNameUnauthenticated(pub), isFalse);
     });
   });
 }

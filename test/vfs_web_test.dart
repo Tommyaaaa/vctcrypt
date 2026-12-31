@@ -49,4 +49,17 @@ void main() {
     expect(listKeyFiles(dir), isNot(contains(other)));
     deleteAt(other);
   });
+
+  test('clearPersistedKeys turns the persistence flag off (AH-01)', () async {
+    setKeyPersistenceEnabled(true);
+    final dir = await keysDirectory();
+    final p = '$dir/ah01.vctkey';
+    writeBytes(p, [9, 8, 7]);
+    expect(keyPersistenceEnabled, isTrue);
+    expect(persistedKeyCount, greaterThan(0));
+    clearPersistedKeys();
+    expect(persistedKeyCount, 0);
+    expect(keyPersistenceEnabled, isFalse);
+    deleteAt(p);
+  });
 }
